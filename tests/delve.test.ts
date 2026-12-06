@@ -3,7 +3,6 @@ import {
   autoResolve,
   canDescend,
   canExtract,
-  chooseImprint,
   createNewMeta,
   createRng,
   descend,
@@ -71,10 +70,6 @@ describe('room layouts', () => {
 /** Drive a run with the AI fighting for the crew, always taking the first path. */
 function autopilot(run: RunState, stopAt: (run: RunState) => boolean, maxRooms = 30): void {
   for (let i = 0; i < maxRooms && !stopAt(run); i++) {
-    if (run.phase === 'loot') {
-      chooseImprint(run, run.imprintChoices[0]!.options[0]!);
-      continue;
-    }
     if (run.phase !== 'map') return;
     const next = nextRooms(run)[0];
     if (!next) return;

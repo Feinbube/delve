@@ -59,13 +59,14 @@ describe('AI', () => {
     giveTurn(state, 'a');
     expect(decide(state).at(-1)).toMatchObject({ skillId: 'stabilize' });
 
+    // A badly wounded foe carrying a skill the crew lacks: a sure capture beats a shot.
     const weak = arena(OPEN_ROOM, [
       spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle']),
-      spawn('b', 'hostile', { x: 2, y: 2 }, ['shock_maul'], {}, 5),
+      spawn('b', 'hostile', { x: 2, y: 3 }, ['shock_maul'], {}, 5),
       spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
     ]);
     giveTurn(weak, 'a');
-    expect(decide(weak).at(-1)).toMatchObject({ skillId: 'siphon' });
+    expect(decide(weak).at(-1)).toMatchObject({ skillId: 'siphon', target: { x: 2, y: 3 } });
   });
 });
 

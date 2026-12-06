@@ -8,17 +8,21 @@
  *   2. If the best plan is worth it, return [move?, useSkill].
  *   3. Otherwise advance towards the nearest foe (dashing if nothing else to do), then end turn.
  */
-import { getSkill, getStatus, getSurface } from '../content';
+import { getProp, getSkill, getStatus, getSurface } from '../content';
 import { averageDice } from '../dice';
-import { chebyshev, MELEE, octile, vecEq, vecKey, type Vec } from '../geometry';
+import { chebyshev, DIRS8, MELEE, octile, vecEq, vecKey, type Vec } from '../geometry';
 import { isBehindCover } from '../grid/los';
-import { surfaceAt } from '../grid/map';
+import { propAt, surfaceAt } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
+import { connectedSurface, elementOf } from './environment';
 import {
   activeUnit,
   affectedUnits,
+  areaTiles,
   areFoes,
   attackContext,
+  capturePercent,
+  circleArea,
   critChance,
   foesOf,
   hasStatus,
@@ -26,17 +30,20 @@ import {
   isActive,
   isHarmful,
   movementRange,
+  newSkillsOn,
   predictForcedMove,
   provokers,
+  saveBonus,
   saveFailChance,
   skillBlocker,
   stat,
+  survivesFall,
   targetBlocker,
   unitAt,
   validTargets,
 } from './queries';
 import type { Command, CombatState, CombatUnit } from './state';
-import type { EffectDef, SkillDef } from '../types';
+import type { BurstDef, DamageType, EffectDef, Element, SkillDef } from '../types';
 
 export interface AiPlan {
   commands: Command[];
@@ -52,6 +59,8 @@ const STATUS_VALUE: Record<string, number> = {
   rooted: 4,
   burning: 4,
   corroded: 5,
+  chilled: 3,
+  shocked: 4,
   overclocked: 5,
   fortified: 4,
   regenerating: 5,
@@ -139,7 +148,8 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         }
         const landing = predictForcedMove(state, target, origin, effect.distance, effect.type);
         let gain = 0.25;
-        if (landing.blocked) gain = 3.5;
+        if (landing.falls) gain = survivesFall(target) ? 9 : 15 + target.hp * threatOf(target);
+        else if (landing.blocked) gain = 3.5;
         const surface = surfaceAt(state.map, landing.pos);
         if (surface && getSurface(surface.surface).applies) gain += 6;
         value += gain * applyP;
@@ -148,13 +158,184 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
       case 'revive':
         if (!foe && target.state === 'downed') value += 25;
         break;
-      case 'siphon':
-        // Executing is always good; crew AI also values the capture itself.
-        value += 12 + target.hp + (caster.faction === 'crew' ? 6 : 0);
+      case 'siphon': {
+        // A capture is a kill plus a skill; a failed roll costs 1d6 backlash.
+        const p = capturePercent(target) / 100;
+        const fresh = newSkillsOn(state, target).length > 0;
+        value += p * (10 + target.hp * threatOf(target) + (fresh ? 20 : 4)) - (1 - p) * 4;
         break;
+      }
       default:
         break;
     }
+  }
+  return value;
+}
+
+// ---------------------------------------------------------------------------
+// Environment: what blowing things up and setting things alight is worth
+// ---------------------------------------------------------------------------
+
+/** Per-decision memo of environment values (the state does not change while planning). */
+interface EnvContext {
+  caster: CombatUnit;
+  active: boolean;
+  props: Map<string, number>;
+  slicks: Map<string, number>;
+}
+
+function makeEnvContext(state: CombatState, caster: CombatUnit): EnvContext {
+  const reactive = Object.values(state.map.surfaces).some((s) => {
+    const def = getSurface(s.surface);
+    return def.flammable || def.conductive || s.surface === 'fire';
+  });
+  return { caster, active: reactive || Object.keys(state.map.props).length > 0, props: new Map(), slicks: new Map() };
+}
+
+/** Value of `dmg` (+ optional status) landing on a unit, from the caster's side. */
+function hurtValue(ctx: EnvContext, unit: CombatUnit, dmg: number, status: string | null, statusP: number): number {
+  const v = Math.min(dmg, unit.hp + unit.shield) * threatOf(unit) + (dmg >= unit.hp ? 8 : 0) + (status ? (STATUS_VALUE[status] ?? 3) * statusP : 0);
+  return areFoes(ctx.caster, unit) ? v : -1.5 * v;
+}
+
+function propDestroyedBy(prop: { prop: string; hp: number | null }, amount: number, type: DamageType): boolean {
+  if (prop.hp === null) return false;
+  return (getProp(prop.prop).volatile?.includes(type) ?? false) || amount >= prop.hp;
+}
+
+/** Expected value of a burst going off at `center` (including the chains it starts). */
+function burstValue(state: CombatState, ctx: EnvContext, burst: BurstDef, center: Vec, seen: Set<string>): number {
+  let value = 0;
+  const tiles = circleArea(state.map, center, burst.radius);
+  for (const p of tiles) {
+    const u = unitAt(state, p);
+    if (!u || !isActive(u)) continue;
+    let fail = 1;
+    if (burst.save) fail = 1 - Math.min(1, Math.max(0, (21 - (burst.save.dc - saveBonus(u, burst.save.save))) / 20));
+    const dmg = burst.damage ? averageDice(burst.damage.dice) * (fail + (1 - fail) * 0.5) : 0;
+    value += hurtValue(ctx, u, dmg, burst.status?.status ?? null, fail);
+  }
+  if (burst.damage) {
+    const avg = averageDice(burst.damage.dice);
+    for (const p of tiles) {
+      const prop = propAt(state.map, p);
+      if (prop && propDestroyedBy(prop, avg, burst.damage.damageType)) value += propValue(state, ctx, p, seen);
+    }
+  }
+  const element: Element | null = burst.element ?? (burst.surface?.surface === 'fire' ? 'thermal' : burst.surface?.surface === 'coolant' ? 'cold' : null);
+  if (element) value += elementValue(state, ctx, tiles, element, seen);
+  return value;
+}
+
+/** Value of destroying the prop at `pos`. */
+function propValue(state: CombatState, ctx: EnvContext, pos: Vec, seen: Set<string>): number {
+  const key = vecKey(pos);
+  if (seen.has(key)) return 0;
+  const top = seen.size === 0;
+  if (top && ctx.props.has(key)) return ctx.props.get(key)!;
+  const prop = propAt(state.map, pos);
+  const burst = prop ? getProp(prop.prop).burst : undefined;
+  seen.add(key);
+  const value = burst ? burstValue(state, ctx, burst, pos, seen) : 0;
+  if (top) {
+    ctx.props.set(key, value);
+    seen.clear();
+  }
+  return value;
+}
+
+/** Value of setting off (thermal/energy) or quenching (cold) the surfaces on these tiles. */
+function elementValue(state: CombatState, ctx: EnvContext, tiles: Vec[], element: Element, seen: Set<string>): number {
+  if (!ctx.active) return 0;
+  const map = state.map;
+  if (element === 'cold') {
+    let value = 0;
+    for (const p of tiles) {
+      const u = map.surfaces[vecKey(p)]?.surface === 'fire' ? unitAt(state, p) : undefined;
+      if (u && isActive(u)) value += areFoes(ctx.caster, u) ? -2 : 4;
+    }
+    return value;
+  }
+  const matches = element === 'thermal' ? (id: string) => getSurface(id).flammable === true : (id: string) => id === 'coolant';
+  let value = 0;
+  for (const p of tiles) {
+    const s = map.surfaces[vecKey(p)];
+    if (!s || !matches(s.surface) || seen.has(`s${vecKey(p)}`)) continue;
+    const slick = connectedSurface(map, [p], matches);
+    for (const t of slick) seen.add(`s${vecKey(t)}`);
+    value += slickValue(state, ctx, slick, element, seen);
+  }
+  return value;
+}
+
+function slickValue(state: CombatState, ctx: EnvContext, slick: Vec[], element: Element, seen: Set<string>): number {
+  const memoKey = element + slick.map(vecKey).sort()[0];
+  const cached = ctx.slicks.get(memoKey);
+  if (cached !== undefined) return cached;
+  const dmg = element === 'thermal' ? 3.5 : 4.5;
+  const status = element === 'thermal' ? 'burning' : 'shocked';
+  const type: DamageType = element === 'thermal' ? 'thermal' : 'energy';
+  let value = 0;
+  for (const p of slick) {
+    const u = unitAt(state, p);
+    if (u && isActive(u)) value += hurtValue(ctx, u, dmg, status, 1);
+  }
+  const near = new Set<string>();
+  for (const p of slick) {
+    for (const d of DIRS8) {
+      const n = { x: p.x + d.x, y: p.y + d.y };
+      const prop = propAt(state.map, n);
+      if (prop && !near.has(vecKey(n)) && propDestroyedBy(prop, dmg, type)) near.add(vecKey(n));
+    }
+  }
+  for (const key of near) {
+    const [x, y] = key.split(',').map(Number) as [number, number];
+    value += propValue(state, ctx, { x, y }, seen);
+  }
+  ctx.slicks.set(memoKey, value);
+  return value;
+}
+
+/** Environmental value of a cast: props destroyed, slicks ignited, pools electrified, valves opened. */
+function environmentValue(state: CombatState, ctx: EnvContext, unit: CombatUnit, skill: SkillDef, target: Vec, from: Vec): number {
+  if (!ctx.active) return 0;
+  let value = 0;
+  const tiles = areaTiles(state, skill, target, from);
+  const damage = skill.effects.filter((e): e is Extract<EffectDef, { type: 'damage' }> => e.type === 'damage');
+  for (const p of tiles) {
+    const prop = propAt(state.map, p);
+    if (!prop || damage.length === 0) continue;
+    const destroyed = damage.some((e) => propDestroyedBy(prop, (averageDice(e.dice) + (e.scaling ? stat(unit, 'power') : 0)) * (skill.hits ?? 1), e.damageType));
+    if (destroyed) value += propValue(state, ctx, p, new Set());
+  }
+  const seen = new Set<string>();
+  for (const e of damage) {
+    const element = elementOf(e.damageType);
+    if (!element) continue;
+    // Area attacks touch every tile; single-target hits only what the victim stands in.
+    const touched = skill.targeting.area ? tiles : unitAt(state, target) ? [target] : [];
+    value += elementValue(state, ctx, touched, element, seen) * (skill.targeting.area ? 1 : 0.7);
+  }
+  for (const e of skill.effects) {
+    if (e.type === 'createSurface') {
+      const element = e.surface === 'fire' ? 'thermal' : e.surface === 'coolant' ? 'cold' : null;
+      if (element) value += elementValue(state, ctx, tiles, element, seen);
+    } else if (e.type === 'interact') {
+      const prop = propAt(state.map, target);
+      const interaction = prop ? getProp(prop.prop).interaction : undefined;
+      if (interaction) value += burstValue(state, ctx, interaction.burst, target, new Set([vecKey(target)])) + interactionSetupValue(state, ctx, interaction.burst, target);
+    }
+  }
+  return value;
+}
+
+/** Spilling fuel or coolant has no immediate effect; value it by who ends up standing in it. */
+function interactionSetupValue(state: CombatState, ctx: EnvContext, burst: BurstDef, center: Vec): number {
+  if (!burst.surface || burst.damage) return 0;
+  let value = 0;
+  for (const p of circleArea(state.map, center, burst.radius)) {
+    const u = unitAt(state, p);
+    if (u && isActive(u)) value += areFoes(ctx.caster, u) ? 2.5 : -2;
   }
   return value;
 }
@@ -165,6 +346,11 @@ function positionValue(state: CombatState, unit: CombatUnit, pos: Vec, rangedBia
   const surface = surfaceAt(state.map, pos);
   if (surface && getSurface(surface.surface).applies) value -= 6;
   if (surface && getSurface(surface.surface).obscures) value += 1.5;
+  if (surface && getSurface(surface.surface).flammable) value -= 1.5;
+  for (const d of DIRS8) {
+    const prop = propAt(state.map, { x: pos.x + d.x, y: pos.y + d.y });
+    if (prop && getProp(prop.prop).volatile) value -= 1;
+  }
   for (const foe of foesOf(state, unit)) {
     const dist = chebyshev(foe.pos, pos);
     if (rangedBias && dist <= 1) value -= 3;
@@ -186,7 +372,7 @@ function nearestFoeDistance(state: CombatState, unit: CombatUnit, pos: Vec): num
  * Target tiles worth evaluating. Unit-targeted and self skills use every legal target;
  * ground-targeted areas only need tiles that could catch a relevant unit.
  */
-function candidateTargets(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec): Vec[] {
+function candidateTargets(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec, ctx: EnvContext): Vec[] {
   const t = skill.targeting;
   if (t.kind !== 'tile' || !t.area || skill.effects.some((e) => e.type === 'teleport')) {
     return validTargets(state, unit, skill, from);
@@ -209,16 +395,24 @@ function candidateTargets(state: CombatState, unit: CombatUnit, skill: SkillDef,
       consider(u.pos); // aim cones and lines at units
     }
   }
+  if (ctx.active) {
+    // Props and reactive surfaces are targets in their own right.
+    const keys = [...Object.keys(state.map.props), ...Object.keys(state.map.surfaces)];
+    for (const key of keys) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      consider({ x, y });
+    }
+  }
   return out;
 }
 
-function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec): { target: Vec; value: number } | null {
+function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec, ctx: EnvContext): { target: Vec; value: number } | null {
   let best: { target: Vec; value: number } | null = null;
   const harmful = isHarmful(skill);
   const teleports = skill.effects.some((e) => e.type === 'teleport');
   const surface = skill.effects.find((e) => e.type === 'createSurface');
   const ranged = isRanged(unit);
-  for (const target of candidateTargets(state, unit, skill, from)) {
+  for (const target of candidateTargets(state, unit, skill, from, ctx)) {
     let value = 0;
     if (teleports) {
       // Mobility: melee units want to close in, ranged units want a safer spot.
@@ -227,6 +421,7 @@ function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, f
     }
     const origin = skill.targeting.area?.shape === 'circle' && skill.targeting.kind !== 'self' ? target : from;
     for (const t of affectedUnits(state, unit, skill, target, from)) value += valueAgainst(state, unit, t, skill, from, origin);
+    value += environmentValue(state, ctx, unit, skill, target, from);
     if (surface?.type === 'createSurface' && getSurface(surface.surface).obscures) {
       // Smoke is worth it when it shelters allies.
       value += affectedUnits(state, unit, { ...skill, affects: 'allies' }, target, from).length * 2;
@@ -252,11 +447,12 @@ export function bestSkillPlan(state: CombatState, unit: CombatUnit): AiPlan | nu
   }
 
   let best: AiPlan | null = null;
+  const ctx = makeEnvContext(state, unit);
   for (const spot of standing) {
     const moveCost = spot.cost === 0 ? 0 : spot.cost * 0.15 + provokers(state, unit, pathTo(range, spot.pos) ?? []).length * 4;
     const posValue = positionValue(state, unit, spot.pos, ranged);
     for (const skill of usable) {
-      const scored = scoreSkillFrom(state, unit, skill, spot.pos);
+      const scored = scoreSkillFrom(state, unit, skill, spot.pos, ctx);
       if (!scored) continue;
       // Bonus actions are "free" relative to actions: nudge them up so units use both.
       const economyBias = skill.cost === 'bonus' ? 0.5 : 0;

@@ -2,22 +2,27 @@
  * State mutation: applying damage, statuses, forced movement and whole skills.
  * Every change is mirrored by a CombatEvent so clients can animate and log it.
  */
-import { getSkill, getStatus, getSurface } from '../content';
+import { getStatus, getSurface } from '../content';
 import { rollD20, rollDice } from '../dice';
-import { vecKey, type Vec } from '../geometry';
-import { isWalkable, surfaceAt } from '../grid/map';
-import type { DamageType, EffectDef, SkillDef, StatusId } from '../types';
+import { type Vec } from '../geometry';
+import { surfaceAt } from '../grid/map';
+import { nextInt } from '../rng';
+import type { DamageType, EffectDef, SkillDef, SkillId, StatusId } from '../types';
+import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } from './environment';
 import {
   affectedUnits,
   areaTiles,
   attackContext,
   autoFailsSave,
+  bestCaptureOption,
+  capturePercent,
+  damageablePropAt,
   isActive,
+  newSkillsOn,
   predictForcedMove,
   saveBonus,
   saveDC,
   stat,
-  unitAt,
 } from './queries';
 import type { CombatEvent, CombatState, CombatUnit } from './state';
 
@@ -54,6 +59,9 @@ export function dealDamage(
   target.hp -= hpLost;
   events.push({ type: 'damaged', unitId: target.id, hpLost, shieldLost, damageType, sourceId });
   if (target.hp <= 0) incapacitate(state, target, sourceId, events);
+  // Fire and current spread through what the target is standing in.
+  const element = elementOf(damageType);
+  if (element && rawAmount > 0) applyElement(state, [target.pos], element, sourceId, events);
 }
 
 function incapacitate(_state: CombatState, unit: CombatUnit, byId: string | null, events: Events): void {
@@ -119,20 +127,68 @@ export function forcedMove(
 ): void {
   if (!isActive(unit)) return;
   const from = { ...unit.pos };
-  const { path, blocked } = predictForcedMove(state, unit, origin, distance, mode);
-  for (const step of path) {
+  const { path, blocked, falls } = predictForcedMove(state, unit, origin, distance, mode);
+  const steps = falls ? path.slice(0, -1) : path;
+  for (const step of steps) {
     unit.pos = { ...step };
     applySurfaceAt(state, unit, events);
   }
-  if (path.length > 0) events.push({ type: 'forcedMove', unitId: unit.id, from, to: { ...unit.pos } });
+  if (steps.length > 0) events.push({ type: 'forcedMove', unitId: unit.id, from, to: { ...unit.pos } });
+  if (falls && isActive(unit)) fall(state, unit, path[path.length - 1]!, sourceId, events);
   if (blocked) dealDamage(state, unit, rollDice(state.rng, '1d6'), 'kinetic', sourceId, events);
+}
+
+// ---------------------------------------------------------------------------
+// Neural Siphon
+// ---------------------------------------------------------------------------
+
+/**
+ * d100 against capturePercent. Success: the target dies, the skill is recorded for
+ * imprinting, and the siphoner can use it for the rest of the fight (its "echo").
+ * Failure: psionic backlash.
+ */
+export function attemptSiphon(state: CombatState, caster: CombatUnit, target: CombatUnit, option: SkillId | undefined, events: Events): void {
+  const skillId = option ?? bestCaptureOption(state, target);
+  if (!skillId) return;
+  const chance = capturePercent(target);
+  const roll = nextInt(state.rng, 1, 100);
+  const success = roll <= chance;
+  events.push({ type: 'siphonAttempt', unitId: caster.id, targetId: target.id, skillId, chance, roll, success });
+  if (!success) {
+    dealDamage(state, caster, rollDice(state.rng, '1d6'), 'psionic', target.id, events);
+    return;
+  }
+  const isNew = newSkillsOn(state, target).includes(skillId);
+  state.siphoned.push({ by: caster.id, templateId: target.sourceId, skillId, isNew });
+  events.push({ type: 'siphoned', unitId: caster.id, targetId: target.id, templateId: target.sourceId, skillId, isNew });
+  target.hp = 0;
+  target.state = 'dead';
+  target.statuses = [];
+  events.push({ type: 'killed', unitId: target.id, byId: caster.id });
+
+  if (!caster.skills.includes(skillId)) {
+    const replaced = caster.echo;
+    if (replaced) caster.skills = caster.skills.filter((id) => id !== replaced);
+    caster.skills.push(skillId);
+    caster.echo = skillId;
+    caster.cooldowns[skillId] = 0;
+    events.push({ type: 'echoGained', unitId: caster.id, skillId, replaced });
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Skill execution
 // ---------------------------------------------------------------------------
 
-const PER_CAST = new Set<EffectDef['type']>(['teleport', 'createSurface', 'dash']);
+const PER_CAST = new Set<EffectDef['type']>(['teleport', 'createSurface', 'dash', 'interact']);
+
+interface EffectOptions {
+  crit: boolean;
+  halved: boolean;
+  negateRiders: boolean;
+  /** Neural Siphon: the skill to capture. */
+  option?: SkillId;
+}
 
 function applyEffectToUnit(
   state: CombatState,
@@ -140,7 +196,7 @@ function applyEffectToUnit(
   target: CombatUnit,
   effect: EffectDef,
   origin: Vec,
-  opts: { crit: boolean; halved: boolean; negateRiders: boolean },
+  opts: EffectOptions,
   events: Events,
 ): void {
   const scale = (dice: string, scaling?: boolean) =>
@@ -176,22 +232,13 @@ function applyEffectToUnit(
         events.push({ type: 'revived', unitId: target.id, hp: target.hp });
       }
       return;
-    case 'siphon': {
-      state.siphoned.push({
-        by: caster.id,
-        templateId: target.sourceId,
-        skills: target.skills.filter((id) => getSkill(id).capturable),
-      });
-      events.push({ type: 'siphoned', unitId: caster.id, targetId: target.id, templateId: target.sourceId });
-      target.hp = 0;
-      target.state = 'dead';
-      target.statuses = [];
-      events.push({ type: 'killed', unitId: target.id, byId: caster.id });
+    case 'siphon':
+      attemptSiphon(state, caster, target, opts.option, events);
       return;
-    }
     case 'teleport':
     case 'createSurface':
     case 'dash':
+    case 'interact':
       return; // per-cast, handled in executeSkill
   }
 }
@@ -204,6 +251,7 @@ export function resolveAgainst(
   skill: SkillDef,
   origin: Vec,
   events: Events,
+  option?: SkillId,
 ): void {
   const effects = skill.effects.filter((e) => !PER_CAST.has(e.type));
   const res = skill.resolution;
@@ -248,15 +296,16 @@ export function resolveAgainst(
 
   for (const effect of effects) {
     if (!isActive(target) && effect.type !== 'revive') break;
-    applyEffectToUnit(state, caster, target, effect, origin, { crit, halved, negateRiders }, events);
+    applyEffectToUnit(state, caster, target, effect, origin, { crit, halved, negateRiders, option }, events);
   }
 }
 
 /**
- * Execute a validated skill. Order: pay costs -> per-cast effects (teleport, dash) ->
- * per-target resolution (x hits) -> surfaces -> self effects.
+ * Execute a validated skill. Order: pay costs -> per-cast effects (teleport, dash,
+ * interact) -> per-target resolution (x hits) -> props in the area -> surfaces ->
+ * elements (area thermal/energy damage ignites slicks, electrifies pools) -> self effects.
  */
-export function executeSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, target: Vec, events: Events): void {
+export function executeSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, target: Vec, events: Events, option?: SkillId): void {
   if (skill.cost === 'action') caster.economy.action = false;
   else caster.economy.bonus = false;
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
@@ -274,6 +323,8 @@ export function executeSkill(state: CombatState, caster: CombatUnit, skill: Skil
       const extra = stat(caster, 'speed');
       caster.economy.movement += extra;
       events.push({ type: 'dashed', unitId: caster.id, movement: extra });
+    } else if (effect.type === 'interact') {
+      operateProp(state, caster, target, events);
     }
   }
 
@@ -284,18 +335,30 @@ export function executeSkill(state: CombatState, caster: CombatUnit, skill: Skil
   for (const t of affectedUnits(state, caster, skill, target, from)) {
     for (let i = 0; i < (skill.hits ?? 1); i++) {
       if (!targetsDowned && !isActive(t)) break;
-      resolveAgainst(state, caster, t, skill, origin, events);
+      resolveAgainst(state, caster, t, skill, origin, events, option);
+    }
+  }
+
+  // Props caught by the attack. They never dodge or save.
+  const damage = skill.effects.filter((e): e is Extract<EffectDef, { type: 'damage' }> => e.type === 'damage');
+  for (const p of tiles) {
+    if (damage.length === 0 || !damageablePropAt(state.map, p)) continue;
+    for (let i = 0; i < (skill.hits ?? 1); i++) {
+      for (const e of damage) {
+        const amount = rollDice(state.rng, e.dice) + (e.scaling ? stat(caster, 'power') : 0);
+        damageProp(state, p, amount, e.damageType, caster.id, events);
+      }
     }
   }
 
   for (const effect of skill.effects) {
-    if (effect.type !== 'createSurface') continue;
-    const painted = tiles.filter((p) => isWalkable(state.map, p));
-    for (const p of painted) state.map.surfaces[vecKey(p)] = { surface: effect.surface, turnsLeft: effect.duration };
-    events.push({ type: 'surfaceCreated', surface: effect.surface, tiles: painted });
-    for (const p of painted) {
-      const occupant = unitAt(state, p);
-      if (occupant && isActive(occupant)) applySurfaceAt(state, occupant, events);
+    if (effect.type === 'createSurface') paintSurface(state, tiles, effect.surface, effect.duration, caster.id, events);
+  }
+
+  if (area) {
+    for (const e of damage) {
+      const element = elementOf(e.damageType);
+      if (element) applyElement(state, tiles, element, caster.id, events);
     }
   }
 

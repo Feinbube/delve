@@ -9,6 +9,7 @@
 export type SkillId = string;
 export type StatusId = string;
 export type SurfaceId = string;
+export type PropId = string;
 export type TemplateId = string;
 export type CrewId = string;
 
@@ -99,8 +100,10 @@ export type EffectDef =
   | { type: 'dash' }
   /** Raise a downed ally. */
   | { type: 'revive'; dice: string }
-  /** Defeat the target and record its skills for capture. */
-  | { type: 'siphon' };
+  /** Capture attempt: see combat/queries.ts#captureChance. Success defeats the target and imprints a skill. */
+  | { type: 'siphon' }
+  /** Operate an interactive prop (valve, pump) on the target tile. */
+  | { type: 'interact' };
 
 export interface SkillDef {
   id: SkillId;
@@ -122,8 +125,6 @@ export interface SkillDef {
   selfEffects?: EffectDef[];
   /** Repeat resolution against each target this many times (bursts, multi-hits). */
   hits?: number;
-  /** Target must be at or below this fraction of max HP. */
-  maxTargetHpFraction?: number;
   /** Used for opportunity attacks (reaction) when an adjacent foe walks away. */
   reactionAttack?: boolean;
   /** Line of sight required to the target point (default true). */
@@ -166,7 +167,51 @@ export interface SurfaceDef {
   applies?: { status: StatusId; duration: number };
   /** Attacks against units standing here have disadvantage. */
   obscures?: boolean;
+  /** Ignites (the whole connected slick) when touched by thermal damage or fire. */
+  flammable?: boolean;
+  /** Carries energy damage through the whole connected pool; boils into steam on heat. */
+  conductive?: boolean;
   /** Purely presentational hint for clients. */
+  color: string;
+}
+
+// ---------------------------------------------------------------------------
+// Environment: props and reactions
+// ---------------------------------------------------------------------------
+
+/**
+ * Elements drive chain reactions between damage, surfaces and props:
+ * thermal ignites fuel slicks and boils coolant; energy electrifies coolant pools;
+ * cold (coolant) quenches fire into steam.
+ */
+export type Element = 'thermal' | 'energy' | 'cold';
+
+/** An area effect with no caster: prop explosions, spills and discharges. */
+export interface BurstDef {
+  radius: number;
+  damage?: { dice: string; damageType: DamageType };
+  /** Units in the area save against this; success halves damage and negates the status. */
+  save?: { save: SaveKind; dc: number };
+  status?: { status: StatusId; duration: number };
+  surface?: { surface: SurfaceId; duration: number | null };
+  element?: Element;
+}
+
+export interface PropDef {
+  id: PropId;
+  name: string;
+  description: string;
+  /** null = indestructible. */
+  hp: number | null;
+  /** Grants half cover like a crate. Every prop blocks movement. */
+  cover: boolean;
+  /** Damage types that set it off at once, whatever its HP. */
+  volatile?: DamageType[];
+  /** Triggered when destroyed. */
+  burst?: BurstDef;
+  /** One-use bonus-action interaction. */
+  interaction?: { verb: string; burst: BurstDef };
+  /** Presentational hint for clients. */
   color: string;
 }
 

@@ -2,12 +2,12 @@
  * Read-only rules queries shared by the engine, the AI and the UI. If the UI shows a
  * hit chance, it comes from here — the same numbers the resolution code uses.
  */
-import { getSkill, getStatus, getSurface } from '../content';
+import { getProp, getSkill, getStatus, getSurface } from '../content';
 import { angleBetween, chebyshev, line, MELEE, octile, stepToward, vecEq, vecKey, vecSub, type Vec } from '../geometry';
 import { hasLineOfSight, isBehindCover } from '../grid/los';
-import { elevationAt, inBounds, isWalkable, surfaceAt, tileInfo } from '../grid/map';
+import { elevationAt, inBounds, isWalkable, propAt, surfaceAt, tileInfo, type GridMap } from '../grid/map';
 import { floodFill, type PathNode } from '../grid/path';
-import type { SaveKind, SkillDef, SkillId, StatusFlag } from '../types';
+import type { SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
 import type { CombatState, CombatUnit, UnitId } from './state';
 
 // ---------------------------------------------------------------------------
@@ -102,10 +102,12 @@ export function provokers(state: CombatState, unit: CombatUnit, path: Vec[]): Co
   });
 }
 
-/** Tiles with a harmful surface are given a pathing penalty so routes avoid them. */
+/** Tiles with a harmful (or flammable) surface are given a pathing penalty so routes avoid them. */
 export function hazardPenalty(state: CombatState, p: Vec): number {
   const surface = surfaceAt(state.map, p);
-  return surface && getSurface(surface.surface).applies ? 4 : 0;
+  if (!surface) return 0;
+  const def = getSurface(surface.surface);
+  return def.applies ? 4 : def.flammable ? 1 : 0;
 }
 
 /** All tiles the unit can reach with its remaining movement (keyed by vecKey). */
@@ -120,6 +122,16 @@ export function movementRange(state: CombatState, unit: CombatUnit, budget = uni
   });
 }
 
+export interface ForcedMovePrediction {
+  /** Final tile (the chasm tile itself when the unit goes over the edge). */
+  pos: Vec;
+  path: Vec[];
+  /** A push that slammed into a wall, prop or unit (1d6 impact). */
+  blocked: boolean;
+  /** Forced over the edge of a hull breach. See resolve.ts#fall for who survives. */
+  falls: boolean;
+}
+
 /**
  * Where forced movement would leave a unit, without changing anything. Push moves
  * away from `origin`, pull towards it; a push that hits a wall/unit is `blocked`.
@@ -130,25 +142,34 @@ export function predictForcedMove(
   origin: Vec,
   distance: number,
   mode: 'push' | 'pull',
-): { pos: Vec; path: Vec[]; blocked: boolean } {
+): ForcedMovePrediction {
   let pos = { ...unit.pos };
   const path: Vec[] = [];
-  if (vecEq(pos, origin)) return { pos, path, blocked: false };
+  if (vecEq(pos, origin)) return { pos, path, blocked: false, falls: false };
   const free = (p: Vec) => {
     const occupant = unitAt(state, p);
     return isWalkable(state.map, p) && (!occupant || occupant.id === unit.id);
   };
+  const open = (p: Vec) => isWalkable(state.map, p) || tileInfo(state.map, p).chasm;
   for (let i = 0; i < distance; i++) {
     const dir = mode === 'push' ? stepToward(origin, pos) : stepToward(pos, origin);
     const next = { x: pos.x + dir.x, y: pos.y + dir.y };
     if (mode === 'pull' && vecEq(next, origin)) break;
-    const cornerOk =
-      dir.x === 0 || dir.y === 0 || (isWalkable(state.map, { x: pos.x + dir.x, y: pos.y }) && isWalkable(state.map, { x: pos.x, y: pos.y + dir.y }));
-    if (!free(next) || !cornerOk) return { pos, path, blocked: mode === 'push' };
+    const cornerOk = dir.x === 0 || dir.y === 0 || (open({ x: pos.x + dir.x, y: pos.y }) && open({ x: pos.x, y: pos.y + dir.y }));
+    if (cornerOk && tileInfo(state.map, next).chasm && !propAt(state.map, next)) {
+      path.push(next);
+      return { pos: next, path, blocked: false, falls: true };
+    }
+    if (!free(next) || !cornerOk) return { pos, path, blocked: mode === 'push', falls: false };
     pos = next;
     path.push(next);
   }
-  return { pos, path, blocked: false };
+  return { pos, path, blocked: false, falls: false };
+}
+
+/** Crew and bosses catch the ledge; everything else is lost to the void. */
+export function survivesFall(unit: CombatUnit): boolean {
+  return unit.faction === 'crew' || unit.tier === 'boss';
 }
 
 /** Destinations the unit may end its move on (reachable and unoccupied). */
@@ -188,6 +209,19 @@ export function skillBlocker(state: CombatState, unit: CombatUnit, skillId: Skil
   return null;
 }
 
+const hasEffect = (skill: SkillDef, type: SkillDef['effects'][number]['type']): boolean => skill.effects.some((e) => e.type === type);
+
+/** Weapons and other damaging enemy-targeted skills can be fired at props (fuel cells, power nodes...). */
+export function canTargetProps(skill: SkillDef): boolean {
+  return skill.targeting.kind === 'unit' && skill.targeting.who === 'enemy' && hasEffect(skill, 'damage');
+}
+
+/** A prop that can still be damaged. */
+export function damageablePropAt(map: GridMap, p: Vec): boolean {
+  const prop = propAt(map, p);
+  return prop !== undefined && prop.hp !== null;
+}
+
 /** Why `target` is not a legal target for the skill cast from `from`, or null if it is. */
 export function targetBlocker(state: CombatState, unit: CombatUnit, skill: SkillDef, target: Vec, from: Vec = unit.pos): string | null {
   const t = skill.targeting;
@@ -199,6 +233,12 @@ export function targetBlocker(state: CombatState, unit: CombatUnit, skill: Skill
   if (area && (area.shape === 'cone' || area.shape === 'line') && vecEq(target, from)) return 'Needs a direction';
 
   if (t.kind === 'tile') {
+    if (hasEffect(skill, 'interact')) {
+      const prop = propAt(state.map, target);
+      if (!prop || !getProp(prop.prop).interaction) return 'Nothing to operate there';
+      if (prop.used) return 'Already used';
+      return null;
+    }
     if (!isWalkable(state.map, target) && tileInfo(state.map, target).blocksSight) return 'Cannot target a wall';
     if (t.requireEmpty) {
       if (!isWalkable(state.map, target)) return 'Tile is not walkable';
@@ -210,7 +250,10 @@ export function targetBlocker(state: CombatState, unit: CombatUnit, skill: Skill
   }
 
   const occupant = unitAt(state, target);
-  if (!occupant) return 'No unit there';
+  if (!occupant) {
+    if (canTargetProps(skill) && damageablePropAt(state.map, target)) return null;
+    return 'No unit there';
+  }
   if (t.who === 'downedAlly') {
     if (areFoes(occupant, unit) || occupant.state !== 'downed') return 'Needs a downed ally';
     return null;
@@ -218,8 +261,9 @@ export function targetBlocker(state: CombatState, unit: CombatUnit, skill: Skill
   if (!isActive(occupant)) return 'Target is incapacitated';
   if (t.who === 'enemy' && !areFoes(occupant, unit)) return 'Needs an enemy';
   if (t.who === 'ally' && areFoes(occupant, unit)) return 'Needs an ally';
-  if (skill.maxTargetHpFraction !== undefined && occupant.hp > occupant.stats.maxHp * skill.maxTargetHpFraction) {
-    return `Target must be at or below ${Math.round(skill.maxTargetHpFraction * 100)}% HP`;
+  if (hasEffect(skill, 'siphon')) {
+    if (capturableSkills(occupant).length === 0) return 'No skills to siphon';
+    if (capturePercent(occupant) <= 0) return 'Too healthy to siphon: wound it first';
   }
   return null;
 }
@@ -233,7 +277,22 @@ export function validTargets(state: CombatState, unit: CombatUnit, skill: SkillD
       if (u.state === 'dead') continue;
       if (targetBlocker(state, unit, skill, u.pos, from) === null) out.push(u.pos);
     }
+    if (canTargetProps(skill)) {
+      for (const key of Object.keys(state.map.props)) {
+        const [x, y] = key.split(',').map(Number) as [number, number];
+        const p = { x, y };
+        if (targetBlocker(state, unit, skill, p, from) === null) out.push(p);
+      }
+    }
     return out;
+  }
+  if (hasEffect(skill, 'interact')) {
+    return Object.keys(state.map.props)
+      .map((key) => {
+        const [x, y] = key.split(',').map(Number) as [number, number];
+        return { x, y };
+      })
+      .filter((p) => targetBlocker(state, unit, skill, p, from) === null);
   }
   const r = Math.ceil(skill.range);
   for (let y = from.y - r; y <= from.y + r; y++) {
@@ -245,6 +304,22 @@ export function validTargets(state: CombatState, unit: CombatUnit, skill: SkillD
   return out;
 }
 
+function box(map: GridMap, c: Vec, r: number): Vec[] {
+  const out: Vec[] = [];
+  const ri = Math.ceil(r);
+  for (let y = Math.max(0, c.y - ri); y <= Math.min(map.height - 1, c.y + ri); y++) {
+    for (let x = Math.max(0, c.x - ri); x <= Math.min(map.width - 1, c.x + ri); x++) out.push({ x, y });
+  }
+  return out;
+}
+
+/** Tiles within `radius` of `center` that the blast can reach (not walls, in sight of the centre). */
+export function circleArea(map: GridMap, center: Vec, radius: number): Vec[] {
+  return box(map, center, radius).filter(
+    (p) => octile(center, p) <= radius && !tileInfo(map, p).blocksSight && hasLineOfSight(map, center, p),
+  );
+}
+
 /** Tiles covered by the skill's area (or just the target tile). */
 export function areaTiles(state: CombatState, skill: SkillDef, target: Vec, from: Vec): Vec[] {
   const area = skill.targeting.area;
@@ -252,24 +327,12 @@ export function areaTiles(state: CombatState, skill: SkillDef, target: Vec, from
   const map = state.map;
   const passable = (p: Vec) => inBounds(map, p) && !tileInfo(map, p).blocksSight;
 
-  const box = (c: Vec, r: number): Vec[] => {
-    const out: Vec[] = [];
-    const ri = Math.ceil(r);
-    for (let y = Math.max(0, c.y - ri); y <= Math.min(map.height - 1, c.y + ri); y++) {
-      for (let x = Math.max(0, c.x - ri); x <= Math.min(map.width - 1, c.x + ri); x++) out.push({ x, y });
-    }
-    return out;
-  };
-
   if (area.shape === 'circle') {
-    const center = skill.targeting.kind === 'self' ? from : target;
-    return box(center, area.radius).filter(
-      (p) => octile(center, p) <= area.radius && passable(p) && hasLineOfSight(map, center, p),
-    );
+    return circleArea(map, skill.targeting.kind === 'self' ? from : target, area.radius);
   }
   if (area.shape === 'cone') {
     const dir = vecSub(target, from);
-    return box(from, area.length).filter((p) => {
+    return box(map, from, area.length).filter((p) => {
       if (vecEq(p, from) || !passable(p) || octile(from, p) > area.length) return false;
       if (angleBetween(vecSub(p, from), dir) > Math.PI / 4 + 1e-6) return false;
       return hasLineOfSight(map, from, p);
@@ -404,4 +467,42 @@ export function saveFailChance(caster: CombatUnit, target: CombatUnit, skill: Sk
   const need = saveDC(caster, skill) - saveBonus(target, skill.resolution.save);
   const success = Math.min(1, Math.max(0, (21 - need) / 20));
   return 1 - success;
+}
+
+// ---------------------------------------------------------------------------
+// Skill capture (Neural Siphon)
+// ---------------------------------------------------------------------------
+
+/** Skills a siphon could rip out of this unit. */
+export function capturableSkills(unit: CombatUnit): SkillId[] {
+  return unit.skills.filter((id) => getSkill(id).capturable);
+}
+
+/** Captured skills the crew does not know yet (not archived, not siphoned earlier this fight). */
+export function newSkillsOn(state: CombatState, unit: CombatUnit): SkillId[] {
+  const known = new Set([...state.archive, ...state.siphoned.map((s) => s.skillId)]);
+  return capturableSkills(unit).filter((id) => !known.has(id));
+}
+
+/**
+ * Capture chance in whole percent (the engine rolls d100 against this exact number).
+ * 0% at 75% HP or more, rising to 100% at 25% HP. Stunned or rooted: +25%.
+ * Elites -15%, bosses -25%. Wound first, then siphon.
+ */
+export function capturePercent(target: CombatUnit): number {
+  const base = (0.75 - target.hp / target.stats.maxHp) / 0.5;
+  if (base <= 0) return 0;
+  let p = Math.min(1, base);
+  if (hasFlag(target, 'stunned') || hasFlag(target, 'rooted')) p += 0.25;
+  if (target.tier === 'elite') p -= 0.15;
+  if (target.tier === 'boss') p -= 0.25;
+  return Math.round(Math.min(1, Math.max(0, p)) * 100);
+}
+
+const CAPTURE_PRIORITY: Record<SkillSlot, number> = { elite: 0, weapon: 1, utility: 2, heal: 3, universal: 4 };
+
+/** Default pick when the player does not choose: the rarest new skill, else any capturable one. */
+export function bestCaptureOption(state: CombatState, target: CombatUnit): SkillId | null {
+  const order = (ids: SkillId[]) => [...ids].sort((a, b) => CAPTURE_PRIORITY[getSkill(a).slot] - CAPTURE_PRIORITY[getSkill(b).slot]);
+  return order(newSkillsOn(state, target))[0] ?? order(capturableSkills(target))[0] ?? null;
 }

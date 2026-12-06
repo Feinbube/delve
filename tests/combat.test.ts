@@ -33,8 +33,8 @@ describe('combat setup', () => {
 
   it('gives crew and hostiles their universal skills', () => {
     const state = arena(OPEN_ROOM, [spawn('a', 'crew', { x: 1, y: 1 }, ['shock_maul']), spawn('b', 'hostile', { x: 8, y: 4 }, ['shock_maul'])]);
-    expect(getUnit(state, 'a').skills).toEqual(['shock_maul', 'dash', 'shove', 'siphon', 'stabilize']);
-    expect(getUnit(state, 'b').skills).toEqual(['shock_maul', 'dash', 'shove']);
+    expect(getUnit(state, 'a').skills).toEqual(['shock_maul', 'dash', 'shove', 'interact', 'siphon', 'stabilize']);
+    expect(getUnit(state, 'b').skills).toEqual(['shock_maul', 'dash', 'shove', 'interact']);
   });
 });
 
@@ -241,20 +241,6 @@ describe('statuses and surfaces', () => {
 });
 
 describe('siphon, downs and outcomes', () => {
-  it('siphon needs the target at 25% HP or less and records the capture', () => {
-    const state = arena(OPEN_ROOM, [
-      spawn('a', 'crew', { x: 1, y: 1 }, ['shock_maul']),
-      spawn('b', 'hostile', { x: 2, y: 1 }, ['shock_maul', 'mag_tether']),
-      spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
-    ]);
-    giveTurn(state, 'a');
-    expect(validateCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 2, y: 1 } })).toMatch(/25%/);
-    getUnit(state, 'b').hp = 7;
-    applyCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 2, y: 1 } });
-    expect(getUnit(state, 'b').state).toBe('dead');
-    expect(state.siphoned).toEqual([{ by: 'a', templateId: 'scav_thug', skills: ['shock_maul', 'mag_tether'] }]);
-  });
-
   it('crew go down instead of dying and can be stabilised', () => {
     const state = arena(OPEN_ROOM, [
       spawn('a', 'crew', { x: 1, y: 1 }, ['shock_maul']),

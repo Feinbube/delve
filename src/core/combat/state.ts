@@ -1,7 +1,7 @@
 import type { Vec } from '../geometry';
 import type { GridMap } from '../grid/map';
 import type { RngState } from '../rng';
-import type { EnemyTier, Faction, SaveKind, SkillId, StatusId, SurfaceId, DamageType, UnitStats } from '../types';
+import type { DamageType, Element, EnemyTier, Faction, PropId, SaveKind, SkillId, StatusId, SurfaceId, UnitStats } from '../types';
 
 export type UnitId = string;
 export type UnitState = 'active' | 'downed' | 'dead';
@@ -33,18 +33,22 @@ export interface CombatUnit {
   hp: number;
   shield: number;
   stats: UnitStats;
-  /** Slotted skills followed by innate universal skills. */
+  /** Slotted skills, then innate universal skills, then an echo (if any). */
   skills: SkillId[];
+  /** A skill siphoned this fight: usable until the fight ends. Replaced by the next capture. */
+  echo: SkillId | null;
   cooldowns: Record<SkillId, number>;
   statuses: StatusInstance[];
   state: UnitState;
   economy: TurnEconomy;
 }
 
+/** One successful capture. `isNew` = not in the archive (or captured earlier this fight). */
 export interface SiphonRecord {
   by: UnitId;
   templateId: string;
-  skills: SkillId[];
+  skillId: SkillId;
+  isNew: boolean;
 }
 
 export type CombatOutcome = 'ongoing' | 'victory' | 'defeat';
@@ -62,6 +66,8 @@ export interface CombatState {
   round: number;
   rng: RngState;
   outcome: CombatOutcome;
+  /** Skills the crew already knows (archive + this run's imprints): decides what counts as new. */
+  archive: SkillId[];
   siphoned: SiphonRecord[];
 }
 
@@ -84,6 +90,8 @@ export interface CombatSetup {
   map: GridMap;
   units: UnitSpawn[];
   seed: number;
+  /** Skills the crew already knows. Default: none. */
+  archive?: SkillId[];
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +100,8 @@ export interface CombatSetup {
 
 export type Command =
   | { type: 'move'; unitId: UnitId; to: Vec }
-  | { type: 'useSkill'; unitId: UnitId; skillId: SkillId; target: Vec }
+  /** `option`: for Neural Siphon, which of the target's skills to capture (default: best new one). */
+  | { type: 'useSkill'; unitId: UnitId; skillId: SkillId; target: Vec; option?: SkillId }
   | { type: 'endTurn'; unitId: UnitId };
 
 export type CombatEvent =
@@ -120,7 +129,8 @@ export type CombatEvent =
       hit: boolean;
       crit: boolean;
     }
-  | { type: 'saveRoll'; targetId: UnitId; skillId: SkillId; save: SaveKind; natural: number; total: number; dc: number; success: boolean }
+  /** `skillId` names the skill, or the prop whose burst forced the save (`propId` set). */
+  | { type: 'saveRoll'; targetId: UnitId; skillId: SkillId; propId?: PropId; save: SaveKind; natural: number; total: number; dc: number; success: boolean }
   | { type: 'damaged'; unitId: UnitId; hpLost: number; shieldLost: number; damageType: DamageType; sourceId: UnitId | null }
   | { type: 'healed'; unitId: UnitId; amount: number }
   | { type: 'shielded'; unitId: UnitId; amount: number }
@@ -130,5 +140,15 @@ export type CombatEvent =
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }
   | { type: 'revived'; unitId: UnitId; hp: number }
-  | { type: 'siphoned'; unitId: UnitId; targetId: UnitId; templateId: string }
+  /** d100 capture roll: success when roll <= chance (both 0-100). */
+  | { type: 'siphonAttempt'; unitId: UnitId; targetId: UnitId; skillId: SkillId; chance: number; roll: number; success: boolean }
+  | { type: 'siphoned'; unitId: UnitId; targetId: UnitId; templateId: string; skillId: SkillId; isNew: boolean }
+  | { type: 'echoGained'; unitId: UnitId; skillId: SkillId; replaced: SkillId | null }
+  // Environment
+  | { type: 'fell'; unitId: UnitId; at: Vec; survived: boolean }
+  | { type: 'propDamaged'; pos: Vec; propId: PropId; amount: number; hpLeft: number }
+  | { type: 'propDestroyed'; pos: Vec; propId: PropId }
+  | { type: 'burst'; pos: Vec; propId: PropId; tiles: Vec[]; element: Element | null }
+  | { type: 'interacted'; unitId: UnitId; pos: Vec; propId: PropId; verb: string }
+  | { type: 'surfaceReaction'; reaction: 'ignite' | 'electrify' | 'quench' | 'boil'; tiles: Vec[] }
   | { type: 'combatEnded'; outcome: CombatOutcome };

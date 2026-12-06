@@ -1,7 +1,6 @@
 import {
   canDescend,
   canExtract,
-  chooseImprint,
   currentRoom,
   descend,
   enterRoom,
@@ -16,7 +15,6 @@ import {
 } from '../../core';
 import type { App } from '../app';
 import { bar, h } from '../dom';
-import { skillMeta } from '../format';
 
 const ROOM_ICON: Record<RoomKind, string> = {
   entry: '◎',
@@ -77,52 +75,6 @@ function deckMap(app: App, run: RunState): SVGSVGElement {
     root.append(g);
   }
   return root;
-}
-
-function lootModal(app: App, run: RunState): HTMLElement | null {
-  const choice = run.imprintChoices[0];
-  if (run.phase !== 'loot' || !choice) return null;
-  return h(
-    'div',
-    { class: 'modal-backdrop' },
-    h(
-      'div',
-      { class: 'modal' },
-      h('h2', null, `Neural imprint: ${choice.templateName}`),
-      h('p', { class: 'muted' }, 'Choose one skill to imprint. It joins the archive if the crew extracts alive.'),
-      h(
-        'div',
-        { class: 'imprint-options' },
-        ...choice.options.map((id) => {
-          const skill = getSkill(id);
-          return h(
-            'button',
-            {
-              class: `imprint slot-${skill.slot}`,
-              onclick: () => {
-                chooseImprint(run, id);
-                app.refresh();
-              },
-            },
-            h('strong', null, skill.name),
-            h('div', { class: 'muted' }, `${skill.slot} · ${skill.discipline} · ${skillMeta(skill)}`),
-            h('div', null, skill.description),
-          );
-        }),
-      ),
-      h(
-        'button',
-        {
-          class: 'small',
-          onclick: () => {
-            chooseImprint(run, null);
-            app.refresh();
-          },
-        },
-        'Discard imprint',
-      ),
-    ),
-  );
 }
 
 export function renderDeck(app: App, run: RunState): HTMLElement {
@@ -209,6 +161,5 @@ export function renderDeck(app: App, run: RunState): HTMLElement {
         h('div', { class: 'runlog' }, ...run.log.slice(-12).map((line) => h('div', null, line))),
       ),
     ),
-    lootModal(app, run),
   );
 }

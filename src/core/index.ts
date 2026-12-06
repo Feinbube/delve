@@ -13,6 +13,7 @@ export * from './content';
 export * from './combat/state';
 export * from './combat/queries';
 export * from './combat/engine';
+export { connectedSurface, elementOf, IGNITE_TURNS, SHOCK_TURNS, STEAM_TURNS } from './combat/environment';
 export * from './combat/ai';
 export * from './combat/autoplay';
 export * from './crew/meta';

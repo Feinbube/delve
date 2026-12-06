@@ -12,9 +12,11 @@ import { rollD20, rollDice } from '../dice';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { pathCost, pathTo } from '../grid/path';
 import { createRng } from '../rng';
+import { expireSurface } from './environment';
 import {
   activeUnit,
   canMakeOpportunityAttack,
+  capturableSkills,
   getUnit,
   hasFlag,
   isActive,
@@ -44,6 +46,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
       shield: s.stats.maxShield,
       stats: structuredClone(s.stats),
       skills: [...s.skills, ...universal.filter((u) => !s.skills.includes(u))],
+      echo: null,
       cooldowns: {},
       statuses: [],
       state: (s.hp ?? s.stats.maxHp) > 0 ? 'active' : 'downed',
@@ -78,6 +81,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
     round: 1,
     rng,
     outcome: 'ongoing',
+    archive: [...(setup.archive ?? [])],
     siphoned: [],
   };
   const events: CombatEvent[] = [
@@ -111,7 +115,15 @@ export function validateCommand(state: CombatState, cmd: Command): string | null
     case 'useSkill': {
       const blocked = skillBlocker(state, current, cmd.skillId);
       if (blocked) return blocked;
-      return targetBlocker(state, current, getSkill(cmd.skillId), cmd.target);
+      const skill = getSkill(cmd.skillId);
+      const targetProblem = targetBlocker(state, current, skill, cmd.target);
+      if (targetProblem) return targetProblem;
+      if (cmd.option !== undefined) {
+        const target = unitAt(state, cmd.target);
+        if (!skill.effects.some((e) => e.type === 'siphon') || !target) return 'This skill takes no option';
+        if (!capturableSkills(target).includes(cmd.option)) return `${target.name} does not carry that skill`;
+      }
+      return null;
     }
   }
 }
@@ -128,7 +140,7 @@ export function applyCommand(state: CombatState, cmd: Command): CombatEvent[] {
       moveUnit(state, unit, cmd.to, events);
       break;
     case 'useSkill':
-      executeSkill(state, unit, getSkill(cmd.skillId), cmd.target, events);
+      executeSkill(state, unit, getSkill(cmd.skillId), cmd.target, events, cmd.option);
       break;
     case 'endTurn':
       endTurn(state, unit, events);
@@ -231,7 +243,7 @@ function tickSurfaces(state: CombatState): void {
   for (const [key, surface] of Object.entries(state.map.surfaces)) {
     if (surface.turnsLeft === null) continue;
     surface.turnsLeft -= 1;
-    if (surface.turnsLeft <= 0) delete state.map.surfaces[key];
+    if (surface.turnsLeft <= 0) expireSurface(state.map, key, surface);
   }
 }
 

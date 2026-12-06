@@ -1,7 +1,7 @@
 /**
  * A delve run: the party's trip down the derelict, from launch to extraction or wipe.
  *
- * Loop:  map -> enterRoom -> (combat -> finishCombat -> loot/imprint choices) -> map ...
+ * Loop:  map -> enterRoom -> (combat -> finishCombat: imprint what was siphoned) -> map ...
  * Exits: extract() at an extraction point or after a deck boss (keeps captured skills),
  *        or a party wipe (loses everything captured this run).
  *
@@ -26,14 +26,16 @@ export interface RunMember {
   hp: number;
 }
 
-/** After a fight, one choice per siphoned foe: pick one of its skills to imprint. */
-export interface ImprintChoice {
-  templateId: TemplateId;
-  templateName: string;
-  options: SkillId[];
-}
+export type RunPhase = 'map' | 'combat' | 'extracted' | 'wiped';
 
-export type RunPhase = 'map' | 'combat' | 'loot' | 'extracted' | 'wiped';
+/** A skill captured this run, waiting to be archived on extraction. */
+export interface Imprint {
+  skillId: SkillId;
+  /** Enemy template it was ripped from (null for data shards). */
+  from: TemplateId | null;
+  /** Crew member who siphoned it. */
+  by: CrewId | null;
+}
 
 export interface RunState {
   seed: number;
@@ -48,8 +50,9 @@ export interface RunState {
   alert: number;
   /** Captured this run; only archived on extraction. */
   pendingImprints: SkillId[];
-  imprintChoices: ImprintChoice[];
-  /** Archive at launch plus pending imprints — used to offer only new skills. */
+  /** Where each pending imprint came from (same order). */
+  imprints: Imprint[];
+  /** Archive at launch plus pending imprints: what counts as "new" in fights. */
   knownSkills: SkillId[];
   phase: RunPhase;
   combat: CombatState | null;
@@ -82,7 +85,7 @@ export function startRun(meta: MetaState, partyIds: CrewId[], seed: number): Run
     medgel: 1,
     alert: 0,
     pendingImprints: [],
-    imprintChoices: [],
+    imprints: [],
     knownSkills: [...meta.archive],
     phase: 'map',
     combat: null,
@@ -120,8 +123,7 @@ export function enterRoom(run: RunState, roomId: string): CombatEvent[] {
       if (chance(run.rng, 0.35)) {
         const shard = randomUnknownFactionSkill(run);
         if (shard) {
-          run.pendingImprints.push(shard);
-          run.knownSkills.push(shard);
+          addImprint(run, { skillId: shard, from: null, by: null });
           run.log.push(`Recovered a neural data shard: ${getSkill(shard).name}.`);
         }
       }
@@ -140,6 +142,12 @@ export function enterRoom(run: RunState, roomId: string): CombatEvent[] {
     case 'entry':
       return [];
   }
+}
+
+function addImprint(run: RunState, imprint: Imprint): void {
+  run.pendingImprints.push(imprint.skillId);
+  run.imprints.push(imprint);
+  run.knownSkills.push(imprint.skillId);
 }
 
 function randomUnknownFactionSkill(run: RunState): SkillId | null {
@@ -170,14 +178,19 @@ function startRoomCombat(run: RunState, room: Room): CombatEvent[] {
     hp: Math.max(1, m.hp),
   }));
   const hostiles = enemySpawns(roomRng, templates, layout.hostileSpawns, run.depth);
-  const { state, events } = createCombat({ seed: forkSeed(roomRng), map: layout.map, units: [...crew, ...hostiles] });
+  const { state, events } = createCombat({
+    seed: forkSeed(roomRng),
+    map: layout.map,
+    units: [...crew, ...hostiles],
+    archive: run.knownSkills,
+  });
   run.combat = state;
   run.phase = 'combat';
   run.log.push(`${room.kind === 'boss' ? 'Boss fight' : 'Contact'}: ${templates.map((t) => t.name).join(', ')}.`);
   return events;
 }
 
-/** Wrap up a finished fight: carry HP over, offer imprints, or end the run on a wipe. */
+/** Wrap up a finished fight: carry HP over, imprint captured skills, or end the run on a wipe. */
 export function finishCombat(run: RunState): void {
   const combat = run.combat;
   if (!combat || run.phase !== 'combat') throw new Error('No combat to finish');
@@ -199,32 +212,30 @@ export function finishCombat(run: RunState): void {
   run.roomsCleared += 1;
   if (room.kind === 'elite' || room.kind === 'boss') run.medgel += 1;
 
-  const known = new Set(run.knownSkills);
-  const offered = new Set<SkillId>();
-  for (const siphon of combat.siphoned) {
-    const options = siphon.skills.filter((id) => !known.has(id) && !offered.has(id));
-    if (options.length === 0) continue;
-    options.forEach((id) => offered.add(id));
-    run.imprintChoices.push({ templateId: siphon.templateId, templateName: getEnemy(siphon.templateId).name, options });
-  }
-  run.phase = run.imprintChoices.length > 0 ? 'loot' : 'map';
+  run.phase = 'map';
   run.log.push(room.kind === 'boss' ? `Deck ${run.depth} boss defeated!` : 'Room cleared.');
+  const known = new Set(run.knownSkills);
+  for (const siphon of combat.siphoned) {
+    if (known.has(siphon.skillId)) continue;
+    known.add(siphon.skillId);
+    addImprint(run, { skillId: siphon.skillId, from: siphon.templateId, by: siphon.by });
+    const who = run.party.find((m) => m.crewId === siphon.by)?.name ?? 'The crew';
+    run.log.push(`${who} imprinted ${getSkill(siphon.skillId).name} from a ${getEnemy(siphon.templateId).name}.`);
+  }
 }
 
-/** Resolve the first pending imprint choice. `null` discards it. */
-export function chooseImprint(run: RunState, skillId: SkillId | null): void {
-  if (run.phase !== 'loot') throw new Error('No imprint to choose');
-  const choice = run.imprintChoices.shift()!;
-  if (skillId !== null) {
-    if (!choice.options.includes(skillId)) throw new Error(`${skillId} is not an option`);
-    run.pendingImprints.push(skillId);
-    run.knownSkills.push(skillId);
-    run.log.push(`Imprinted ${getSkill(skillId).name} from ${choice.templateName}.`);
+/** Skills the current deck's hostiles carry that the crew has not captured yet. */
+export function huntableSkills(run: RunState): { skillId: SkillId; carriers: TemplateId[] }[] {
+  const known = new Set(run.knownSkills);
+  const out = new Map<SkillId, TemplateId[]>();
+  for (const enemy of ENEMIES) {
+    if (enemy.faction !== run.deck.faction) continue;
+    for (const id of enemy.skills) {
+      if (known.has(id) || !getSkill(id).capturable) continue;
+      out.set(id, [...(out.get(id) ?? []), enemy.id]);
+    }
   }
-  // A later choice may have offered the same skill: drop options that are now known.
-  for (const c of run.imprintChoices) c.options = c.options.filter((id) => id !== skillId);
-  run.imprintChoices = run.imprintChoices.filter((c) => c.options.length > 0);
-  if (run.imprintChoices.length === 0) run.phase = 'map';
+  return [...out.entries()].map(([skillId, carriers]) => ({ skillId, carriers }));
 }
 
 export function useMedgel(run: RunState, crewId: CrewId): void {

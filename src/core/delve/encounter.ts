@@ -4,11 +4,11 @@
  */
 import { ENEMIES } from '../content';
 import type { UnitSpawn } from '../combat/state';
-import { vecKey, type Vec } from '../geometry';
-import { createMap, getTile, isWalkable, setTile, type GridMap, type TileKind } from '../grid/map';
+import { DIRS8, vecKey, type Vec } from '../geometry';
+import { createMap, getTile, isWalkable, placeProp, setTile, type GridMap, type TileKind } from '../grid/map';
 import { floodFill } from '../grid/path';
 import { chance, nextInt, pick, pickWeighted, shuffle, type RngState } from '../rng';
-import type { EnemyFaction, EnemyTemplate, UnitStats } from '../types';
+import type { EnemyFaction, EnemyTemplate, PropId, SurfaceId, UnitStats } from '../types';
 import type { Room } from './deck';
 
 export const ROOM_WIDTH = 16;
@@ -24,6 +24,31 @@ export interface RoomLayout {
 function fillRect(map: GridMap, x: number, y: number, w: number, h: number, kind: TileKind): void {
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) setTile(map, { x: xx, y: yy }, kind);
 }
+
+/** Grow a surface patch of up to `size` tiles from `start` over open floor. */
+function spill(rng: RngState, map: GridMap, start: Vec, size: number, surface: SurfaceId): void {
+  const open = (p: Vec) => isWalkable(map, p) && !map.surfaces[vecKey(p)] && p.x >= 3 && p.x <= map.width - 4;
+  if (!open(start)) return;
+  const patch: Vec[] = [start];
+  map.surfaces[vecKey(start)] = { surface, turnsLeft: null };
+  for (let guard = 0; patch.length < size && guard < size * 8; guard++) {
+    const from = pick(rng, patch);
+    const d = pick(rng, DIRS8);
+    const next = { x: from.x + d.x, y: from.y + d.y };
+    if (!open(next)) continue;
+    map.surfaces[vecKey(next)] = { surface, turnsLeft: null };
+    patch.push(next);
+  }
+}
+
+const PROP_WEIGHTS: { item: PropId; weight: number }[] = [
+  { item: 'fuel_cell', weight: 4 },
+  { item: 'power_node', weight: 2 },
+  { item: 'coolant_tank', weight: 2 },
+  { item: 'toxic_vat', weight: 1 },
+  { item: 'coolant_valve', weight: 1 },
+  { item: 'fuel_pump', weight: 1 },
+];
 
 function tryLayout(rng: RngState, width: number, height: number): RoomLayout | null {
   const map = createMap(width, height, 'floor');
@@ -55,19 +80,49 @@ function tryLayout(rng: RngState, width: number, height: number): RoomLayout | n
     for (let k = 0; k < len; k++) place(horizontal ? { x: p.x + k, y: p.y } : { x: p.x, y: p.y + k }, 'wall');
   }
   // Crates and consoles for half cover — also near the spawn edges.
-  for (let i = 0, n = nextInt(rng, 6, 10); i < n; i++) {
+  for (let i = 0, n = nextInt(rng, 5, 8); i < n; i++) {
     const p = { x: nextInt(rng, 2, width - 3), y: nextInt(rng, 1, height - 2) };
     place(p, 'cover');
     if (chance(rng, 0.4)) place({ x: p.x, y: p.y + 1 }, 'cover');
   }
-  // Environmental hazards: leaking plasma or sludge (permanent).
-  for (let i = 0, n = nextInt(rng, 0, 2); i < n; i++) {
-    const p = randMid();
-    const surface = chance(rng, 0.5) ? 'fire' : 'toxic';
-    for (const d of [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }]) {
-      const t = { x: p.x + d.x, y: p.y + d.y };
-      if (isWalkable(map, t)) map.surfaces[vecKey(t)] = { surface, turnsLeft: null };
+  // Hull breach: shove things in and they are gone. Kept clear of both spawn zones.
+  if (chance(rng, 0.45)) {
+    const p = { x: nextInt(rng, 5, width - 7), y: nextInt(rng, 2, height - 4) };
+    const shape = pick(rng, [
+      [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }],
+      [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 2 }],
+    ]);
+    for (const d of shape) place({ x: p.x + d.x, y: p.y + d.y }, 'void');
+  }
+  // Props: the things that explode, leak and conduct.
+  const midTile = () => {
+    for (let guard = 0; guard < 20; guard++) {
+      const p = { x: nextInt(rng, 4, width - 5), y: nextInt(rng, 1, height - 2) };
+      if (isWalkable(map, p) && !map.surfaces[vecKey(p)]) return p;
     }
+    return null;
+  };
+  let interactive = 0;
+  for (let i = 0, n = nextInt(rng, 3, 5); i < n; i++) {
+    const p = midTile();
+    if (!p) continue;
+    let prop = pickWeighted(rng, PROP_WEIGHTS);
+    if (prop === 'coolant_valve' || prop === 'fuel_pump') {
+      if (interactive >= 1) prop = 'fuel_cell';
+      interactive += 1;
+    }
+    placeProp(map, p, prop);
+    const beside = { x: p.x + pick(rng, [-1, 1]), y: p.y + pick(rng, [-1, 0, 1]) };
+    if ((prop === 'fuel_cell' || prop === 'fuel_pump') && chance(rng, 0.5)) spill(rng, map, beside, nextInt(rng, 3, 6), 'oil');
+    if ((prop === 'coolant_tank' || prop === 'coolant_valve' || prop === 'power_node') && chance(rng, 0.4)) {
+      spill(rng, map, beside, nextInt(rng, 3, 5), 'coolant');
+    }
+  }
+  // Leaking plasma or sludge (permanent).
+  if (chance(rng, 0.35)) {
+    const p = midTile();
+    if (p) spill(rng, map, p, 3, chance(rng, 0.5) ? 'fire' : 'toxic');
   }
 
   const zone = (x0: number, x1: number) => {
@@ -75,7 +130,8 @@ function tryLayout(rng: RngState, width: number, height: number): RoomLayout | n
     for (let x = x0; x <= x1; x++) {
       for (let y = 1; y < height - 1; y++) {
         const p = { x, y };
-        if (getTile(map, p) !== 'wall' && !map.surfaces[vecKey(p)]) {
+        const kind = getTile(map, p);
+        if (kind !== 'wall' && kind !== 'void' && !map.props[vecKey(p)] && !map.surfaces[vecKey(p)]) {
           if (getTile(map, p) === 'cover') setTile(map, p, 'floor');
           out.push(p);
         }
@@ -89,7 +145,8 @@ function tryLayout(rng: RngState, width: number, height: number): RoomLayout | n
   // Every spawn must be able to reach every other, and most of the room must be open.
   const reach = floodFill(map, crewSpawns[0]!, { budget: Infinity });
   if (![...crewSpawns, ...hostileSpawns].every((p) => reach.has(vecKey(p)))) return null;
-  const walkable = map.tiles.filter((t) => t === 'floor' || t === 'platform').length;
+  let walkable = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (isWalkable(map, { x, y })) walkable += 1;
   if (reach.size < walkable * 0.9) return null;
   return { map, crewSpawns, hostileSpawns };
 }

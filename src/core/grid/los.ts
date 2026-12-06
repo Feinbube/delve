@@ -1,5 +1,5 @@
 import { line, type Vec } from '../geometry';
-import { tileInfo, type GridMap } from './map';
+import { providesCover, tileInfo, type GridMap } from './map';
 
 function clear(map: GridMap, path: Vec[]): boolean {
   // Endpoints never block their own line.
@@ -9,7 +9,7 @@ function clear(map: GridMap, path: Vec[]): boolean {
   return true;
 }
 
-/** Per-map memo. Terrain never changes mid-fight; setTile() clears it for editors/generators. */
+/** Per-map memo. Walls never change mid-fight (props don't block sight); setTile() clears it. */
 const cache = new WeakMap<GridMap, Map<number, boolean>>();
 
 export function invalidateSightCache(map: GridMap): void {
@@ -39,11 +39,11 @@ export function hasLineOfSight(map: GridMap, a: Vec, b: Vec): boolean {
 }
 
 /**
- * Half cover: the target is behind a cover tile if the tile adjacent to it, on the
- * line towards the attacker, is cover. Adjacent (melee) attackers ignore cover.
+ * Half cover: the target is behind cover if the tile adjacent to it, on the line
+ * towards the attacker, is a cover tile or a cover prop. Adjacent attackers ignore cover.
  */
 export function isBehindCover(map: GridMap, attacker: Vec, target: Vec): boolean {
   const path = line(target, attacker);
   if (path.length <= 2) return false;
-  return tileInfo(map, path[1]!).cover;
+  return providesCover(map, path[1]!);
 }

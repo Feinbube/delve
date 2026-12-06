@@ -64,6 +64,17 @@ export const ENEMIES: EnemyTemplate[] = [
     skills: ['needle_pistol', 'triage', 'purge_protocol'],
   },
   {
+    id: 'scav_firebug',
+    name: 'Scav Firebug',
+    faction: 'scavengers',
+    tier: 'standard',
+    threat: 2,
+    glyph: 'F',
+    description: 'Pyromaniac with a jury-rigged flamer and a bag of accelerant.',
+    stats: stats({ maxHp: 16, defense: 12, accuracy: 3, power: 1, saves: { body: 1, reflex: 1, mind: 0 }, affinities: { thermal: 'resist' } }),
+    skills: ['flamer', 'accelerant_flask'],
+  },
+  {
     id: 'scav_warlord',
     name: 'Scav Warlord',
     faction: 'scavengers',
@@ -126,7 +137,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 1, reflex: 1, mind: 3 },
       affinities: { toxic: 'immune', energy: 'vulnerable' },
     }),
-    skills: ['arc_caster', 'shield_projector', 'smoke_canister'],
+    skills: ['arc_caster', 'cryo_canister', 'shield_projector'],
   },
   {
     id: 'demolition_bot',
@@ -146,7 +157,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 3, reflex: 0, mind: 3 },
       affinities: { toxic: 'immune' },
     }),
-    skills: ['rivet_driver', 'frag_grenade', 'incendiary_grenade'],
+    skills: ['rivet_driver', 'frag_grenade', 'incendiary_grenade', 'smoke_canister'],
   },
   {
     id: 'warden_mech',

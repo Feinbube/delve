@@ -12,7 +12,6 @@ import {
   autoResolve,
   canDescend,
   canExtract,
-  chooseImprint,
   createNewMeta,
   currentRoom,
   descend,
@@ -40,6 +39,11 @@ const baseSeed = Number(arg('seed', '1'));
 
 const fights = new Map<string, { won: number; total: number; rounds: number }>();
 const captured = new Map<string, number>();
+let siphonAttempts = 0;
+let siphonSuccesses = 0;
+let propsDestroyed = 0;
+let falls = 0;
+let reactions = 0;
 let extractions = 0;
 let deepest = 0;
 let roomsTotal = 0;
@@ -56,10 +60,6 @@ function playRun(run: RunState, seed: number): void {
   const choose = createRng(seed ^ 0x5eed);
   for (let step = 0; step < 200; step++) {
     if (run.phase === 'extracted' || run.phase === 'wiped') return;
-    if (run.phase === 'loot') {
-      chooseImprint(run, pick(choose, run.imprintChoices[0]!.options));
-      continue;
-    }
     if (canDescend(run) && run.depth < pushTo) {
       descend(run);
       continue;
@@ -79,7 +79,15 @@ function playRun(run: RunState, seed: number): void {
     const room = pick(choose, options);
     enterRoom(run, room.id);
     if (run.combat) {
-      autoResolve(run.combat, 1000);
+      const events = autoResolve(run.combat, 1000);
+      for (const e of events) {
+        if (e.type === 'siphonAttempt') {
+          siphonAttempts++;
+          if (e.success) siphonSuccesses++;
+        } else if (e.type === 'propDestroyed') propsDestroyed++;
+        else if (e.type === 'fell' && !e.survived) falls++;
+        else if (e.type === 'surfaceReaction') reactions++;
+      }
       record(`${run.deck.faction.padEnd(10)} ${room.kind}`, run.combat.outcome === 'victory', run.combat.round);
       finishCombat(run);
     }
@@ -103,6 +111,9 @@ const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 const pct = (a: number, b: number) => `${((100 * a) / Math.max(1, b)).toFixed(0)}%`.padStart(4);
 console.log(`\n${runs} runs | party: ${party.join(', ')} | push to deck ${pushTo} | ${elapsed}s`);
 console.log(`extracted ${pct(extractions, runs)} | avg rooms cleared ${(roomsTotal / runs).toFixed(1)} | deepest deck ${deepest}\n`);
+console.log(
+  `siphons ${siphonSuccesses}/${siphonAttempts} succeeded | props destroyed ${propsDestroyed} | foes lost to the void ${falls} | surface reactions ${reactions}\n`,
+);
 console.log('fight results (faction / room kind):');
 for (const [key, f] of [...fights].sort()) {
   console.log(`  ${key.padEnd(20)} won ${pct(f.won, f.total)} of ${String(f.total).padStart(4)}  avg ${(f.rounds / f.total).toFixed(1)} rounds`);
