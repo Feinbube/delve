@@ -1,0 +1,191 @@
+/**
+ * Data-definition types shared by content and rules.
+ *
+ * Design rule: crew and hostiles are built from the SAME definitions. An enemy is a
+ * stat block plus a skill bar of ordinary SkillDefs, so anything an enemy can do is a
+ * skill the crew can capture (see docs/DESIGN.md, "Skill capture").
+ */
+
+export type SkillId = string;
+export type StatusId = string;
+export type SurfaceId = string;
+export type TemplateId = string;
+export type CrewId = string;
+
+export type Faction = 'crew' | 'hostile';
+
+/** Professions. A crew member can equip skills of their discipline plus 'any'. */
+export type Discipline = 'vanguard' | 'marksman' | 'engineer' | 'medic' | 'psion';
+export const DISCIPLINES: readonly Discipline[] = ['vanguard', 'marksman', 'engineer', 'medic', 'psion'];
+
+/**
+ * - kinetic: standard.
+ * - energy:  deals double damage to shields.
+ * - thermal: standard.
+ * - toxic / psionic: bypass shields entirely.
+ */
+export type DamageType = 'kinetic' | 'energy' | 'thermal' | 'toxic' | 'psionic';
+export type SaveKind = 'body' | 'reflex' | 'mind';
+export type Affinity = 'resist' | 'vulnerable' | 'immune';
+
+export interface UnitStats {
+  maxHp: number;
+  /** Shield capacity. Shields absorb damage before HP and fully recharge between fights. */
+  maxShield: number;
+  /** Armour class: attack rolls must meet or beat it. */
+  defense: number;
+  /** Movement per turn in tiles (diagonals cost 1.5). */
+  speed: number;
+  initiative: number;
+  /** Added to d20 attack rolls. */
+  accuracy: number;
+  /** Added to scaling damage/healing; save DCs are 10 + power. */
+  power: number;
+  saves: Record<SaveKind, number>;
+  affinities?: Partial<Record<DamageType, Affinity>>;
+}
+
+// ---------------------------------------------------------------------------
+// Skills
+// ---------------------------------------------------------------------------
+
+/**
+ * Loadout slot a skill fits in (GW-style bar): 2 weapon, 1 heal, 3 utility, 1 elite.
+ * 'universal' skills (dash, shove, siphon, stabilise) are innate and never slotted.
+ */
+export type SkillSlot = 'weapon' | 'heal' | 'utility' | 'elite' | 'universal';
+
+/** BG3-style action economy. */
+export type ActionCost = 'action' | 'bonus';
+
+export type AreaDef =
+  /** All tiles within `radius` (octile) of the area's centre. */
+  | { shape: 'circle'; radius: number }
+  /** 90° cone from the caster towards the target point. */
+  | { shape: 'cone'; length: number }
+  /** Straight line from the caster towards the target point; stops at walls. */
+  | { shape: 'line'; length: number };
+
+export type TargetingDef =
+  /** Centred on the caster (area optional). */
+  | { kind: 'self'; area?: AreaDef }
+  /** A unit. 'ally' includes the caster; 'downedAlly' targets incapacitated allies. */
+  | { kind: 'unit'; who: 'enemy' | 'ally' | 'any' | 'downedAlly'; area?: AreaDef }
+  /** A ground tile. */
+  | { kind: 'tile'; area?: AreaDef; requireEmpty?: boolean };
+
+export type ResolutionDef =
+  /** d20 + accuracy (+ bonus) vs Defense; nat 20 crits (double dice), nat 1 misses. */
+  | { kind: 'attack'; accuracy?: number }
+  /** Target rolls d20 + save vs 10 + caster power (+ dcBonus). */
+  | { kind: 'save'; save: SaveKind; dcBonus?: number; onSave: 'half' | 'negate' }
+  /** Always applies. */
+  | { kind: 'auto' };
+
+export type EffectDef =
+  | { type: 'damage'; dice: string; damageType: DamageType; scaling?: boolean }
+  | { type: 'heal'; dice: string; scaling?: boolean }
+  | { type: 'shield'; dice: string; scaling?: boolean }
+  | { type: 'applyStatus'; status: StatusId; duration: number }
+  | { type: 'cleanse' }
+  /** Forced movement away from / towards the skill's origin. Blocked movement deals 1d6 impact. */
+  | { type: 'push'; distance: number }
+  | { type: 'pull'; distance: number }
+  /** Per cast: the caster appears on the target tile. Not movement — no opportunity attacks. */
+  | { type: 'teleport' }
+  /** Per cast: paint a surface on every tile of the area (or just the target tile). */
+  | { type: 'createSurface'; surface: SurfaceId; duration: number | null }
+  /** Per cast: gain extra movement equal to speed. */
+  | { type: 'dash' }
+  /** Raise a downed ally. */
+  | { type: 'revive'; dice: string }
+  /** Defeat the target and record its skills for capture. */
+  | { type: 'siphon' };
+
+export interface SkillDef {
+  id: SkillId;
+  name: string;
+  description: string;
+  slot: SkillSlot;
+  discipline: Discipline | 'any';
+  cost: ActionCost;
+  /** Usable once every N of the user's turns (0/1 = every turn). */
+  cooldown: number;
+  /** Max range in tiles (octile). Use MELEE (1.5) for adjacent. Ignored for 'self'. */
+  range: number;
+  targeting: TargetingDef;
+  /** Which units inside an area are affected. Default: enemies for harmful, allies for helpful. */
+  affects?: 'enemies' | 'allies' | 'all';
+  resolution: ResolutionDef;
+  effects: EffectDef[];
+  /** Applied once to the caster after resolving, regardless of hits. */
+  selfEffects?: EffectDef[];
+  /** Repeat resolution against each target this many times (bursts, multi-hits). */
+  hits?: number;
+  /** Target must be at or below this fraction of max HP. */
+  maxTargetHpFraction?: number;
+  /** Used for opportunity attacks (reaction) when an adjacent foe walks away. */
+  reactionAttack?: boolean;
+  /** Line of sight required to the target point (default true). */
+  requiresSight?: boolean;
+  /** Can this skill be captured with a siphon? Universal skills never are. */
+  capturable: boolean;
+  tags: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Statuses & surfaces
+// ---------------------------------------------------------------------------
+
+export type StatusFlag =
+  /** Loses its turn; attackers have advantage. */
+  | 'stunned'
+  /** Cannot move (speed 0). */
+  | 'rooted'
+  /** Attackers have advantage. */
+  | 'exposed'
+  /** Own attacks have disadvantage; cannot take reactions. */
+  | 'suppressed';
+
+export interface StatusDef {
+  id: StatusId;
+  name: string;
+  description: string;
+  kind: 'buff' | 'debuff';
+  modifiers?: Partial<Pick<UnitStats, 'defense' | 'accuracy' | 'speed' | 'power'>>;
+  flags?: StatusFlag[];
+  /** Resolved at the start of the bearer's turn. */
+  tick?: { dice: string; damageType?: DamageType; heal?: boolean };
+}
+
+export interface SurfaceDef {
+  id: SurfaceId;
+  name: string;
+  description: string;
+  /** Status applied when a unit enters the tile or starts its turn on it. */
+  applies?: { status: StatusId; duration: number };
+  /** Attacks against units standing here have disadvantage. */
+  obscures?: boolean;
+  /** Purely presentational hint for clients. */
+  color: string;
+}
+
+// ---------------------------------------------------------------------------
+// Units
+// ---------------------------------------------------------------------------
+
+export type EnemyTier = 'minion' | 'standard' | 'elite' | 'boss';
+export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult';
+
+export interface EnemyTemplate {
+  id: TemplateId;
+  name: string;
+  faction: EnemyFaction;
+  tier: EnemyTier;
+  /** Encounter budget cost. */
+  threat: number;
+  stats: UnitStats;
+  skills: SkillId[];
+  glyph: string;
+  description: string;
+}

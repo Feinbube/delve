@@ -1,0 +1,407 @@
+/**
+ * Read-only rules queries shared by the engine, the AI and the UI. If the UI shows a
+ * hit chance, it comes from here — the same numbers the resolution code uses.
+ */
+import { getSkill, getStatus, getSurface } from '../content';
+import { angleBetween, chebyshev, line, MELEE, octile, stepToward, vecEq, vecKey, vecSub, type Vec } from '../geometry';
+import { hasLineOfSight, isBehindCover } from '../grid/los';
+import { elevationAt, inBounds, isWalkable, surfaceAt, tileInfo } from '../grid/map';
+import { floodFill, type PathNode } from '../grid/path';
+import type { SaveKind, SkillDef, SkillId, StatusFlag } from '../types';
+import type { CombatState, CombatUnit, UnitId } from './state';
+
+// ---------------------------------------------------------------------------
+// Units
+// ---------------------------------------------------------------------------
+
+export function getUnit(state: CombatState, id: UnitId): CombatUnit {
+  const unit = state.units.find((u) => u.id === id);
+  if (!unit) throw new Error(`Unknown unit ${id}`);
+  return unit;
+}
+
+export function activeUnit(state: CombatState): CombatUnit | undefined {
+  const id = state.order[state.turnIndex];
+  return id === undefined ? undefined : state.units.find((u) => u.id === id);
+}
+
+export const isActive = (u: CombatUnit): boolean => u.state === 'active';
+export const areFoes = (a: CombatUnit, b: CombatUnit): boolean => a.faction !== b.faction;
+
+/** Units that physically occupy their tile (the dead are cleared away). */
+export function unitAt(state: CombatState, p: Vec): CombatUnit | undefined {
+  return state.units.find((u) => u.state !== 'dead' && vecEq(u.pos, p));
+}
+
+export function foesOf(state: CombatState, unit: CombatUnit): CombatUnit[] {
+  return state.units.filter((u) => isActive(u) && areFoes(u, unit));
+}
+
+export function alliesOf(state: CombatState, unit: CombatUnit): CombatUnit[] {
+  return state.units.filter((u) => isActive(u) && !areFoes(u, unit));
+}
+
+export function hasFlag(unit: CombatUnit, flag: StatusFlag): boolean {
+  return unit.statuses.some((s) => getStatus(s.id).flags?.includes(flag));
+}
+
+export function hasStatus(unit: CombatUnit, statusId: string): boolean {
+  return unit.statuses.some((s) => s.id === statusId);
+}
+
+type ModStat = 'defense' | 'accuracy' | 'speed' | 'power';
+
+/** Base stat plus status modifiers. */
+export function stat(unit: CombatUnit, key: ModStat): number {
+  let value = unit.stats[key];
+  for (const s of unit.statuses) value += getStatus(s.id).modifiers?.[key] ?? 0;
+  if (key === 'speed') {
+    if (hasFlag(unit, 'rooted')) return 0;
+    return Math.max(0, value);
+  }
+  return value;
+}
+
+export function saveBonus(unit: CombatUnit, save: SaveKind): number {
+  return unit.stats.saves[save];
+}
+
+export function reactionSkill(unit: CombatUnit): SkillDef | undefined {
+  for (const id of unit.skills) {
+    const skill = getSkill(id);
+    if (skill.reactionAttack) return skill;
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Movement
+// ---------------------------------------------------------------------------
+
+/** Can `foe` take an opportunity attack against `mover` right now? */
+export function canMakeOpportunityAttack(foe: CombatUnit, mover: CombatUnit): boolean {
+  return (
+    isActive(foe) &&
+    areFoes(foe, mover) &&
+    foe.economy.reaction &&
+    !hasFlag(foe, 'suppressed') &&
+    !hasFlag(foe, 'stunned') &&
+    reactionSkill(foe) !== undefined
+  );
+}
+
+/** Foes whose opportunity attack a walk along `path` (starting at the unit) would provoke. */
+export function provokers(state: CombatState, unit: CombatUnit, path: Vec[]): CombatUnit[] {
+  const steps = [unit.pos, ...path];
+  return state.units.filter((foe) => {
+    if (!canMakeOpportunityAttack(foe, unit)) return false;
+    for (let i = 0; i < steps.length - 1; i++) {
+      if (chebyshev(foe.pos, steps[i]!) <= 1 && chebyshev(foe.pos, steps[i + 1]!) > 1) return true;
+    }
+    return false;
+  });
+}
+
+/** Tiles with a harmful surface are given a pathing penalty so routes avoid them. */
+export function hazardPenalty(state: CombatState, p: Vec): number {
+  const surface = surfaceAt(state.map, p);
+  return surface && getSurface(surface.surface).applies ? 4 : 0;
+}
+
+/** All tiles the unit can reach with its remaining movement (keyed by vecKey). */
+export function movementRange(state: CombatState, unit: CombatUnit, budget = unit.economy.movement): Map<string, PathNode> {
+  return floodFill(state.map, unit.pos, {
+    budget,
+    canPass: (p) => {
+      const occupant = unitAt(state, p);
+      return !occupant || !areFoes(occupant, unit) || occupant.state !== 'active';
+    },
+    penalty: (p) => hazardPenalty(state, p),
+  });
+}
+
+/**
+ * Where forced movement would leave a unit, without changing anything. Push moves
+ * away from `origin`, pull towards it; a push that hits a wall/unit is `blocked`.
+ */
+export function predictForcedMove(
+  state: CombatState,
+  unit: CombatUnit,
+  origin: Vec,
+  distance: number,
+  mode: 'push' | 'pull',
+): { pos: Vec; path: Vec[]; blocked: boolean } {
+  let pos = { ...unit.pos };
+  const path: Vec[] = [];
+  if (vecEq(pos, origin)) return { pos, path, blocked: false };
+  const free = (p: Vec) => {
+    const occupant = unitAt(state, p);
+    return isWalkable(state.map, p) && (!occupant || occupant.id === unit.id);
+  };
+  for (let i = 0; i < distance; i++) {
+    const dir = mode === 'push' ? stepToward(origin, pos) : stepToward(pos, origin);
+    const next = { x: pos.x + dir.x, y: pos.y + dir.y };
+    if (mode === 'pull' && vecEq(next, origin)) break;
+    const cornerOk =
+      dir.x === 0 || dir.y === 0 || (isWalkable(state.map, { x: pos.x + dir.x, y: pos.y }) && isWalkable(state.map, { x: pos.x, y: pos.y + dir.y }));
+    if (!free(next) || !cornerOk) return { pos, path, blocked: mode === 'push' };
+    pos = next;
+    path.push(next);
+  }
+  return { pos, path, blocked: false };
+}
+
+/** Destinations the unit may end its move on (reachable and unoccupied). */
+export function moveDestinations(state: CombatState, unit: CombatUnit): Vec[] {
+  const out: Vec[] = [];
+  for (const node of movementRange(state, unit).values()) {
+    if (node.cost > 0 && !unitAt(state, node.pos)) out.push(node.pos);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Skills: availability, targets, areas
+// ---------------------------------------------------------------------------
+
+export function isHarmful(skill: SkillDef): boolean {
+  if (skill.targeting.kind === 'unit' && skill.targeting.who === 'enemy') return true;
+  return skill.effects.some(
+    (e) =>
+      e.type === 'damage' ||
+      e.type === 'push' ||
+      e.type === 'pull' ||
+      (e.type === 'applyStatus' && getStatus(e.status).kind === 'debuff'),
+  );
+}
+
+/** Why the unit cannot use this skill right now (ignoring targets), or null if it can. */
+export function skillBlocker(state: CombatState, unit: CombatUnit, skillId: SkillId): string | null {
+  if (state.outcome !== 'ongoing') return 'Combat is over';
+  if (!unit.skills.includes(skillId)) return 'Skill not on this unit';
+  if (!isActive(unit)) return 'Unit is incapacitated';
+  const skill = getSkill(skillId);
+  if (skill.cost === 'action' && !unit.economy.action) return 'No action left';
+  if (skill.cost === 'bonus' && !unit.economy.bonus) return 'No bonus action left';
+  const cd = unit.cooldowns[skillId] ?? 0;
+  if (cd > 0) return `On cooldown (${cd})`;
+  return null;
+}
+
+/** Why `target` is not a legal target for the skill cast from `from`, or null if it is. */
+export function targetBlocker(state: CombatState, unit: CombatUnit, skill: SkillDef, target: Vec, from: Vec = unit.pos): string | null {
+  const t = skill.targeting;
+  if (t.kind === 'self') return vecEq(target, from) ? null : 'Self-targeted skill';
+  if (!inBounds(state.map, target)) return 'Out of bounds';
+  if (octile(from, target) > skill.range) return 'Out of range';
+  if (skill.requiresSight !== false && !hasLineOfSight(state.map, from, target)) return 'No line of sight';
+  const area = t.area;
+  if (area && (area.shape === 'cone' || area.shape === 'line') && vecEq(target, from)) return 'Needs a direction';
+
+  if (t.kind === 'tile') {
+    if (!isWalkable(state.map, target) && tileInfo(state.map, target).blocksSight) return 'Cannot target a wall';
+    if (t.requireEmpty) {
+      if (!isWalkable(state.map, target)) return 'Tile is not walkable';
+      const occupant = unitAt(state, target);
+      if (occupant && occupant.id !== unit.id) return 'Tile is occupied';
+      if (vecEq(target, from)) return 'Already there';
+    }
+    return null;
+  }
+
+  const occupant = unitAt(state, target);
+  if (!occupant) return 'No unit there';
+  if (t.who === 'downedAlly') {
+    if (areFoes(occupant, unit) || occupant.state !== 'downed') return 'Needs a downed ally';
+    return null;
+  }
+  if (!isActive(occupant)) return 'Target is incapacitated';
+  if (t.who === 'enemy' && !areFoes(occupant, unit)) return 'Needs an enemy';
+  if (t.who === 'ally' && areFoes(occupant, unit)) return 'Needs an ally';
+  if (skill.maxTargetHpFraction !== undefined && occupant.hp > occupant.stats.maxHp * skill.maxTargetHpFraction) {
+    return `Target must be at or below ${Math.round(skill.maxTargetHpFraction * 100)}% HP`;
+  }
+  return null;
+}
+
+/** Candidate target tiles for a skill cast from `from` (cheap superset, then filtered). */
+export function validTargets(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec = unit.pos): Vec[] {
+  if (skill.targeting.kind === 'self') return [from];
+  const out: Vec[] = [];
+  if (skill.targeting.kind === 'unit') {
+    for (const u of state.units) {
+      if (u.state === 'dead') continue;
+      if (targetBlocker(state, unit, skill, u.pos, from) === null) out.push(u.pos);
+    }
+    return out;
+  }
+  const r = Math.ceil(skill.range);
+  for (let y = from.y - r; y <= from.y + r; y++) {
+    for (let x = from.x - r; x <= from.x + r; x++) {
+      const p = { x, y };
+      if (targetBlocker(state, unit, skill, p, from) === null) out.push(p);
+    }
+  }
+  return out;
+}
+
+/** Tiles covered by the skill's area (or just the target tile). */
+export function areaTiles(state: CombatState, skill: SkillDef, target: Vec, from: Vec): Vec[] {
+  const area = skill.targeting.area;
+  if (!area) return [target];
+  const map = state.map;
+  const passable = (p: Vec) => inBounds(map, p) && !tileInfo(map, p).blocksSight;
+
+  const box = (c: Vec, r: number): Vec[] => {
+    const out: Vec[] = [];
+    const ri = Math.ceil(r);
+    for (let y = Math.max(0, c.y - ri); y <= Math.min(map.height - 1, c.y + ri); y++) {
+      for (let x = Math.max(0, c.x - ri); x <= Math.min(map.width - 1, c.x + ri); x++) out.push({ x, y });
+    }
+    return out;
+  };
+
+  if (area.shape === 'circle') {
+    const center = skill.targeting.kind === 'self' ? from : target;
+    return box(center, area.radius).filter(
+      (p) => octile(center, p) <= area.radius && passable(p) && hasLineOfSight(map, center, p),
+    );
+  }
+  if (area.shape === 'cone') {
+    const dir = vecSub(target, from);
+    return box(from, area.length).filter((p) => {
+      if (vecEq(p, from) || !passable(p) || octile(from, p) > area.length) return false;
+      if (angleBetween(vecSub(p, from), dir) > Math.PI / 4 + 1e-6) return false;
+      return hasLineOfSight(map, from, p);
+    });
+  }
+  // line: extend from `from` through `target` to the full length, stopping at walls.
+  const dx = target.x - from.x;
+  const dy = target.y - from.y;
+  const scale = area.length / Math.max(Math.abs(dx), Math.abs(dy), 1);
+  const end = { x: from.x + Math.round(dx * scale), y: from.y + Math.round(dy * scale) };
+  const out: Vec[] = [];
+  for (const p of line(from, end).slice(1)) {
+    if (!passable(p) || octile(from, p) > area.length) break;
+    out.push(p);
+  }
+  return out;
+}
+
+/** Units a cast would affect. */
+export function affectedUnits(state: CombatState, unit: CombatUnit, skill: SkillDef, target: Vec, from: Vec): CombatUnit[] {
+  const t = skill.targeting;
+  if (!t.area) {
+    if (t.kind === 'self') return [unit];
+    if (t.kind === 'tile') return [];
+    const occupant = unitAt(state, target);
+    return occupant ? [occupant] : [];
+  }
+  const tiles = new Set(areaTiles(state, skill, target, from).map(vecKey));
+  const affects = skill.affects ?? (isHarmful(skill) ? 'enemies' : 'allies');
+  return state.units.filter((u) => {
+    if (!isActive(u) || !tiles.has(vecKey(u.id === unit.id ? from : u.pos))) return false;
+    if (u.id === unit.id && isHarmful(skill)) return false; // never blast yourself
+    if (affects === 'enemies') return areFoes(u, unit);
+    if (affects === 'allies') return !areFoes(u, unit);
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Odds — shared by resolution, AI and UI
+// ---------------------------------------------------------------------------
+
+export interface AttackContext {
+  bonus: number;
+  defense: number;
+  /** +1 advantage, -1 disadvantage, 0 neither (they cancel out). */
+  advantage: number;
+  notes: string[];
+}
+
+export function attackContext(
+  state: CombatState,
+  attacker: CombatUnit,
+  target: CombatUnit,
+  skill: SkillDef,
+  from: Vec = attacker.pos,
+): AttackContext {
+  const notes: string[] = [];
+  const skillAcc = skill.resolution.kind === 'attack' ? (skill.resolution.accuracy ?? 0) : 0;
+  let bonus = stat(attacker, 'accuracy') + skillAcc;
+  let defense = stat(target, 'defense');
+
+  const elevDiff = elevationAt(state.map, from) - elevationAt(state.map, target.pos);
+  if (elevDiff > 0) {
+    bonus += 2;
+    notes.push('high ground +2');
+  } else if (elevDiff < 0) {
+    bonus -= 2;
+    notes.push('low ground -2');
+  }
+  const melee = octile(from, target.pos) <= MELEE;
+  if (!melee && isBehindCover(state.map, from, target.pos)) {
+    defense += 2;
+    notes.push('cover +2 DEF');
+  }
+
+  let adv = false;
+  let dis = false;
+  if (hasFlag(target, 'exposed')) {
+    adv = true;
+    notes.push('target exposed');
+  }
+  const surface = surfaceAt(state.map, target.pos);
+  if (surface && getSurface(surface.surface).obscures) {
+    dis = true;
+    notes.push('target obscured');
+  }
+  if (hasFlag(attacker, 'suppressed')) {
+    dis = true;
+    notes.push('suppressed');
+  }
+  if (skill.range > MELEE) {
+    const threatened = foesOf(state, attacker).some((f) => chebyshev(f.pos, from) <= 1);
+    if (threatened) {
+      dis = true;
+      notes.push('ranged in melee');
+    }
+  }
+  return { bonus, defense, advantage: (adv ? 1 : 0) - (dis ? 1 : 0), notes };
+}
+
+/** Probability that an attack hits (nat 20 always hits, nat 1 always misses). */
+export function hitChance(ctx: AttackContext): number {
+  const need = ctx.defense - ctx.bonus; // d20 roll needed
+  const p = Math.min(0.95, Math.max(0.05, (21 - need) / 20));
+  if (ctx.advantage > 0) return 1 - (1 - p) * (1 - p);
+  if (ctx.advantage < 0) return p * p;
+  return p;
+}
+
+export function critChance(ctx: AttackContext): number {
+  const p = 0.05;
+  if (ctx.advantage > 0) return 1 - (1 - p) * (1 - p);
+  if (ctx.advantage < 0) return p * p;
+  return p;
+}
+
+export function saveDC(caster: CombatUnit, skill: SkillDef): number {
+  const bonus = skill.resolution.kind === 'save' ? (skill.resolution.dcBonus ?? 0) : 0;
+  return 10 + stat(caster, 'power') + bonus;
+}
+
+/** Stunned units automatically fail Body and Reflex saves. */
+export function autoFailsSave(target: CombatUnit, save: SaveKind): boolean {
+  return hasFlag(target, 'stunned') && (save === 'body' || save === 'reflex');
+}
+
+/** Probability that the target FAILS its save. */
+export function saveFailChance(caster: CombatUnit, target: CombatUnit, skill: SkillDef): number {
+  if (skill.resolution.kind !== 'save') return 1;
+  if (autoFailsSave(target, skill.resolution.save)) return 1;
+  const need = saveDC(caster, skill) - saveBonus(target, skill.resolution.save);
+  const success = Math.min(1, Math.max(0, (21 - need) / 20));
+  return 1 - success;
+}
