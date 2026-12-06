@@ -127,6 +127,22 @@ function archivePanel(app: App): HTMLElement {
   );
 }
 
+/** Two-click confirmation (browser confirm() dialogs are blocked in some embeds). */
+function resetButton(app: App): HTMLElement {
+  let armed = false;
+  const button = h('button', { class: 'small danger' }, 'Reset save');
+  button.addEventListener('click', () => {
+    if (armed) return app.resetSave();
+    armed = true;
+    button.textContent = 'Click again to erase all progress';
+    setTimeout(() => {
+      armed = false;
+      button.textContent = 'Reset save';
+    }, 4000);
+  });
+  return button;
+}
+
 export function renderHangar(app: App): HTMLElement {
   const focused = app.meta.roster.find((c) => c.id === app.focusedCrew) ?? app.meta.roster[0]!;
   const partyMembers = app.party.map((id) => app.meta.roster.find((c) => c.id === id)!).filter(Boolean);
@@ -143,7 +159,7 @@ export function renderHangar(app: App): HTMLElement {
       { class: 'topbar' },
       h('h1', null, 'DELVE'),
       h('span', { class: 'muted' }, `Hangar · runs ${st.runs} · extractions ${st.extractions} · wipes ${st.wipes} · deepest deck ${st.deepestDeck}`),
-      h('button', { class: 'small danger', onclick: () => confirm('Erase all progress?') && app.resetSave() }, 'Reset save'),
+      resetButton(app),
     ),
     h(
       'div',

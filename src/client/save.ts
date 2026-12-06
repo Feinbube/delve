@@ -17,8 +17,18 @@ export function loadMeta(): MetaState {
   return meta && meta.version === 1 ? meta : createNewMeta();
 }
 
+/** Storage can be unavailable (private mode, sandboxed frames): the game still runs, unsaved. */
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // ignore
+  }
+}
+
 export function saveMeta(meta: MetaState): void {
-  localStorage.setItem(META_KEY, JSON.stringify(meta));
+  write(META_KEY, JSON.stringify(meta));
 }
 
 /** Runs are saved too (combat included — state is plain data), so a refresh resumes mid-fight. */
@@ -27,11 +37,10 @@ export function loadRun(): RunState | null {
 }
 
 export function saveRun(run: RunState | null): void {
-  if (run) localStorage.setItem(RUN_KEY, JSON.stringify(run));
-  else localStorage.removeItem(RUN_KEY);
+  write(RUN_KEY, run ? JSON.stringify(run) : null);
 }
 
 export function wipeSave(): void {
-  localStorage.removeItem(META_KEY);
-  localStorage.removeItem(RUN_KEY);
+  write(META_KEY, null);
+  write(RUN_KEY, null);
 }
