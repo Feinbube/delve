@@ -13,7 +13,7 @@ Milestones for the redesign in [DESIGN.md](DESIGN.md). Requirement IDs refer to
 Why it was replaced: with the AI playing the crew, 20 runs won 76 of 76 fights in 2.5–3
 rounds and captured about 5 skills per run without player input. The game played itself.
 
-## M1: The new loop 🛠 (current)
+## M1: The new loop ✅
 
 Goal: one complete loop that feels like the target game, even if content is thin.
 
