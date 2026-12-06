@@ -1,0 +1,145 @@
+# Requirements
+
+Numbered requirements for the redesign described in [DESIGN.md](DESIGN.md). User stories
+that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
+[ROADMAP.md](ROADMAP.md).
+
+**Priority:** Must / Should / Could. **Status:** ✅ done · 🛠 M1 (in progress) · 🔭 later.
+
+## PRG: Crew progression
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| PRG-1 | Each crew member has a level (1–10) and XP. Level thresholds: 0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700. | Must | 🛠 |
+| PRG-2 | Each level above 1 grants +1 skill point and +2 max HP; levels 4 and 8 grant +1 power; levels 3 and 6 open an implant socket. | Must | 🛠 |
+| PRG-3 | XP is awarded on extraction to every crew member on the contract: the XP of each objective brought home, plus 5 XP per threat point of hostiles defeated. No XP on a wipe. | Must | 🛠 |
+| PRG-4 | Each class has a skill tree of about 14 nodes in 3 branches. Nodes grant a skill or a passive stat bonus. | Must | 🛠 |
+| PRG-5 | Unlocking a node needs its parent node, skill points (1; 2 for elites) and, for many nodes, a key collectible. | Must | 🛠 |
+| PRG-6 | Patterns and schematics are shared knowledge: once owned they unlock the node for every crew member of that class. Void runes and psi points are consumed by the crew member who unlocks with them. | Must | 🛠 |
+| PRG-7 | Every locked node names the key it needs and the contract that provides it. | Must | 🛠 |
+| PRG-8 | Each class starts with 4 skills unlocked at level 1. | Must | 🛠 |
+| PRG-9 | Implants are installed into a free socket and consumed. Installed implants add stats. | Must | 🛠 |
+| PRG-10 | The skill bar has 8 slots, holds only unlocked skills, at most one elite, no duplicates. | Must | 🛠 |
+| PRG-11 | Neural Siphon is a skill every crew member can slot; it is not innate. | Must | 🛠 |
+| PRG-12 | Universal skills (Dash, Shove, Interact, Stabilise) are innate and take no slot. | Must | ✅ |
+| PRG-13 | Skill bars can only be changed on the ship and are locked for a contract. | Must | ✅ |
+| PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). | Could | 🔭 |
+| PRG-15 | Conditional passives (e.g. "+2 damage against Burning targets") so bars have combos. | Should | 🔭 |
+| PRG-16 | A secondary class per crew member (Guild Wars dual profession). | Could | 🔭 |
+
+## SHP: The ship (hub)
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| SHP-1 | The hub is the *Magpie*: stations for the bounty board, crew quarters, reactor, hydroponics, fabricator and archive. | Must | 🛠 |
+| SHP-2 | The power core tier (Mk I–III) sets party size (3/4/5) and which contracts are offered. | Must | 🛠 |
+| SHP-3 | Installing a power core collectible raises the tier. | Must | 🛠 |
+| SHP-4 | The Lumen Vine adds +1 med-gel to every contract (base 2). | Must | 🛠 |
+| SHP-5 | The archive lists every pattern and schematic owned and every one still missing, with its source contract. | Should | 🛠 |
+| SHP-6 | The fabricator turns drone recipes into Engineer drone skills (summons). | Could | 🔭 |
+
+## CON: Contracts
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5), map recipe with a fixed seed, objectives, rewards, requirements. | Must | 🛠 |
+| CON-2 | The bounty board shows available contracts with every reward, its XP, the threat, the named targets and the party size. | Must | 🛠 |
+| CON-3 | Objectives are Hunt (capture a pattern from a named foe), Retrieve (pick up an item) or Rescue (reach a recruit). One is primary; others optional. | Must | 🛠 |
+| CON-4 | No random rewards. Every reward is listed before the contract starts. | Must | 🛠 |
+| CON-5 | A contract is completed when its primary objective is brought home. | Must | 🛠 |
+| CON-6 | Completed contracts can be replayed for XP; rewards already owned are marked and not given again. | Should | 🛠 |
+| CON-7 | Requirements gate contracts by power core tier and earlier contracts. | Must | 🛠 |
+| CON-8 | The same contract always generates the same map. | Must | 🛠 |
+| CON-9 | At least 12 contracts across three tiers, including 4 tutorial contracts in tier 1. | Must | 🛠 |
+
+## EXP: Expeditions
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| EXP-1 | A site is one map with fog of war: unexplored tiles hidden, explored but unseen tiles dimmed, crew vision radius 8 with line of sight. | Must | 🛠 |
+| EXP-2 | Out of combat the party moves in real time along a path; the others follow the leader's trail. A single crew member can be moved alone. | Must | 🛠 |
+| EXP-3 | Enemy groups are placed on the map. Each enemy has a sight range (default 6) and needs line of sight. A crew member entering it starts combat. | Must | 🛠 |
+| EXP-4 | Enemy sight ranges of visible enemies are shown out of combat. | Must | 🛠 |
+| EXP-5 | Using a skill on a visible enemy or a prop while undetected starts combat with a surprise round: the affected groups skip their first turn, and the ambusher acts first. | Must | 🛠 |
+| EXP-6 | Combat happens on the site map with the crew, the triggering group and groups within 6 tiles of it. | Must | 🛠 |
+| EXP-7 | After a won fight: crew HP carries over, downed crew get up with 1 HP, shields and cooldowns reset, temporary surfaces burn out, destroyed props stay destroyed. | Must | 🛠 |
+| EXP-8 | Walking onto a Retrieve or Rescue objective collects it. Hunt objectives complete on a successful siphon of the named target. | Must | 🛠 |
+| EXP-9 | Extraction is possible from the airlock tile when out of combat. It ends the contract with everything collected. | Must | 🛠 |
+| EXP-10 | A wipe (all crew downed) ends the contract with nothing gained. | Must | 🛠 |
+| EXP-11 | Med-gel heals one crew member by half max HP out of combat. | Must | 🛠 |
+| EXP-12 | The whole expedition, mid-fight included, is saved and restored on reload. | Must | 🛠 |
+| EXP-13 | Stealth/sneak mode, noise, patrols and doors that block sight. | Should | 🔭 |
+
+## MAP: Site generation
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| MAP-1 | Rooms use varied shapes: chamfered rectangle, circle, octagon, cross, L-shape, ring. | Must | 🛠 |
+| MAP-2 | Corridors connect all rooms (spanning tree plus extra loops); some run diagonally. | Must | 🛠 |
+| MAP-3 | Outside the hull is open space (void) drawn as a starfield; walls wrap all floor. | Must | 🛠 |
+| MAP-4 | Room themes place props, cover, platforms, surfaces and pillars in recognisable setups (fuel depot, reactor, hydroponics, cargo bay, breached hall, faction lair). | Must | 🛠 |
+| MAP-5 | Size by tier: about 3–4 rooms (tier 1), 6–8 (tier 2), 10–12 (tier 3). | Must | 🛠 |
+| MAP-6 | Every room is reachable from the airlock; objectives and enemies sit on reachable tiles; the target room is the farthest from the airlock. | Must | 🛠 |
+| MAP-7 | Hand-made ASCII set pieces can be inserted into generated sites. | Should | 🔭 |
+
+## CMB: Combat
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| CMB-1 | BG3-style action economy, d20 attacks, saves, cover, high ground, shields, statuses, reactions, downed state. | Must | ✅ |
+| CMB-2 | Props, chain reactions, surface reactions, hull-breach falls. | Must | ✅ |
+| CMB-3 | Skills can have a wind-up: using one ends the caster's turn, fixes the target tiles (or target unit), and resolves at the start of the caster's next turn. | Must | 🛠 |
+| CMB-4 | A wind-up is interrupted when the caster is stunned, downed, killed or moved by force before it resolves. | Must | 🛠 |
+| CMB-5 | All elite skills have a wind-up. | Must | 🛠 |
+| CMB-6 | Neural Siphon is a channel with deterministic success: target below 50% HP within 2 tiles; elites and bosses must also be Stunned or Rooted; the target is Rooted during the channel; success if caster and target are still up and the channel was not interrupted. | Must | 🛠 |
+| CMB-7 | A siphon lets the player choose which of the target's capturable skills to take; the caster gains it as an echo for the fight. | Must | ✅ |
+| CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | 🛠 |
+| CMB-9 | Combat supports large maps (up to 64×48) and a subset of the units on the map. | Must | 🛠 |
+| CMB-10 | Normal fights last 4–6 rounds on average. | Should | 🛠 |
+| CMB-11 | Drone summons. | Could | 🔭 |
+
+## AI
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| AI-1 | One utility AI drives hostiles and auto-battle crew through the same commands. | Must | ✅ |
+| AI-2 | The AI avoids ending its move inside enemy telegraphs. | Must | 🛠 |
+| AI-3 | The AI values interrupting enemy wind-ups (stun, shove, kill). | Must | 🛠 |
+| AI-4 | The crew AI starts a siphon only when conditions are met and values captures of new patterns. | Must | 🛠 |
+| AI-5 | Decision time stays under 50 ms average on large maps. | Must | 🛠 |
+
+## UX: Readability and learning
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| UX-1 | Every action shows an announcement banner with actor, skill and target. | Must | 🛠 |
+| UX-2 | The camera follows the acting unit on large maps; the player can pan and recentre. | Must | 🛠 |
+| UX-3 | Wind-up areas are drawn on the floor with the caster and the turn they fire. | Must | 🛠 |
+| UX-4 | Tooltips preview hit %, save %, what a shot sets off, where a shove lands, and siphon conditions (met / not met and why). | Must | ✅ / 🛠 |
+| UX-5 | Default playback speed is readable; Space skips; speed can be raised. | Must | ✅ |
+| UX-6 | Tutorial contracts each introduce one mechanic, with a short in-game hint when it first matters. | Must | 🛠 |
+| UX-7 | The contract brief shows objectives, rewards, threat and what is lost on a wipe. | Must | 🛠 |
+| UX-8 | The crew screen shows the tree, node requirements (points, parent, key and its contract), the bar and stats. | Must | 🛠 |
+
+## ART
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| ART-1 | Pixel art built in code, 16 px tiles, whole-number scaling. | Must | ✅ |
+| ART-2 | The ship hub is a pixel-art cross-section with clickable stations and idle crew. | Must | 🛠 |
+| ART-3 | Fog of war, starfield outside the hull, objective markers and sight-range overlays. | Must | 🛠 |
+| ART-4 | Larger crew portraits on the crew screen. | Should | 🛠 |
+| ART-5 | Sound effects and music. | Could | 🔭 |
+
+## TEC: Technical
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| TEC-1 | `src/core` stays pure and deterministic: no DOM, no timers, no `Math.random`; all randomness from state RNGs. | Must | ✅ |
+| TEC-2 | Meta, expedition and combat state are JSON-serialisable plain data. | Must | ✅ |
+| TEC-3 | Combat changes only through `applyCommand`; exploration only through expedition functions in core. | Must | 🛠 |
+| TEC-4 | Saves carry a version; an old-version save is replaced by a fresh one with a notice (no migration for the prototype). | Must | 🛠 |
+| TEC-5 | `npm test` covers progression rules, tree unlocking, contracts, map generation invariants, exploration, wind-ups, siphon conditions and full simulated contracts. | Must | 🛠 |
+| TEC-6 | `npm run sim` plays contracts and reports success rate, fight length and captures per contract. | Must | 🛠 |
+| TEC-7 | `src/client` holds no game rules; numbers shown come from core queries. | Must | ✅ |
+| TEC-8 | Content validation: every key a node needs is obtainable from some contract; every capturable skill is carried by an enemy; contract maps generate without errors. | Must | 🛠 |

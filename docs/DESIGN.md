@@ -1,239 +1,282 @@
 # Delve — Game Design
 
-A 2D sci-fi CRPG about a ship's crew delving into a derelict megastructure. Fights are
-turn-based and tactical (in the spirit of Baldur's Gate 3). Character power comes from
-**skills captured from enemies** and how a crew builds a skill bar around them (in the
-spirit of Guild Wars).
+A 2D sci-fi tactical RPG. You run the *Magpie*, a salvage ship, and its crew. You take
+contracts from a bounty board and explore derelicts, stations and alien hulks to bring
+back specific things: abilities ripped from named foes, implants, psi points, void runes,
+weapon schematics, drone recipes, stranded crew, a strange plant, power cores for the ship.
+Everything you bring home makes a particular crew member, the crew or the ship stronger.
 
-This document describes what exists in the code today (✅) and the intended direction (🔭).
+Two references set the bar:
+
+- **Guild Wars (Reforged)** for builds: a small skill bar you fill from a growing
+  collection, elite skills hunted from specific bosses, skills locked in once you leave
+  the outpost, and counterplay through interrupts.
+- **Baldur's Gate 3** for play: explore a hand-shaped place, spot the opportunities,
+  choose where and how to start the fight, and fight turn by turn with the environment.
+
+Status markers: ✅ built · 🛠 being built (milestone M1, see [ROADMAP.md](ROADMAP.md)) · 🔭 later.
+Requirements are numbered in [REQUIREMENTS.md](REQUIREMENTS.md); player-facing user stories
+are in [USER_STORIES.md](USER_STORIES.md).
 
 ---
 
 ## Pillars
 
-1. **Enemies play by the crew's rules.** Every hostile is a stat block plus a skill bar of
-   ordinary skills. No hidden enemy-only mechanics: if a Scav Warlord can Seismic Slam,
-   so can your Vanguard once you take it from him.
-2. **Build before you go, live with it down there.** Loadouts are set in the hangar and
-   frozen for the whole delve. Picking 5 of your crew and 7 skills each is the strategy layer.
-3. **Push your luck.** Everything you capture is at stake until you extract. Deeper decks
-   hold better prey and harsher odds.
-4. **Readable tactics.** Every number the rules use (hit chance, save DC, cover, high
-   ground) is shown to the player before they commit.
+1. **Every reward is a target.** No random drops. The bounty board says what a site holds,
+   who guards it and how dangerous it is. The risk is whether you get it out.
+2. **Your build is yours.** Each crew member levels up, spends points in a class skill tree,
+   and fills an 8-slot skill bar. The strongest nodes need something you brought back from a
+   delve, so every contract moves a specific character forward.
+3. **Explore, then fight on your terms.** Sites are maps you walk through, not menus. You
+   see enemies before they see you, read the room, and decide how the fight starts.
+4. **Readable tactics.** One thing happens at a time and is announced. Big attacks are
+   telegraphed a turn ahead. Every number the rules use is shown before you commit.
+5. **Grow into complexity.** Start with two crew, four skills each and a small wreck. Crew,
+   skills, ship systems and site size all grow with you.
+6. **Enemies play by the crew's rules.** Every hostile is a stat block plus ordinary skills
+   from the same list the crew uses. If a scav warlord can Seismic Slam, so can your
+   Vanguard once you take it from him. ✅
 
 ---
 
-## Core loop ✅
+## The loop 🛠
 
 ```
-Hangar ──► pick up to 5 crew, set skill bars ──► Launch
-   ▲                                               │
-   │                                               ▼
-Archive new skills ◄── Extract ◄── Deck map: choose rooms ──► Fight ──► Siphon ──► Imprint
-   │                      ▲                         │                                 │
-   └── (wipe: lose them) ─┴──── Descend after boss ◄┘◄────────────────────────────────┘
+        ┌──────────────────────────── The Magpie (hub) ───────────────────────────┐
+        │  Bounty board · Crew quarters (levels, skill trees, bars) · Ship systems  │
+        └──────┬───────────────────────────────────────────────────▲─────────────┘
+               │ accept a contract, pick crew, lock skill bars       │ XP, rewards,
+               ▼                                                     │ unlocks
+   Explore the site ──► spot enemies ──► fight in place ──► collect targets ──► extract
+        ▲                    │ (ambush: surprise round)          │
+        └────────────────────┴───────────────────────────────────┘
+   Wipe: back to the ship with nothing from this contract.
 ```
 
----
+## The ship (hub) 🛠
 
-## Crew ✅
+The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a room:
 
-- A roster of 7 crew members (more than fit in a party). Each has a **discipline**
-  (profession): Vanguard, Marksman, Engineer, Medic, Psion.
-- **Party size: 1–5 per delve.**
-- Stats come from the discipline and are flat: there is no XP or levelling. Progression is
-  *horizontal* (more options), not vertical (bigger numbers), as in Guild Wars.
-- 🔭 Traits/backgrounds per crew member, injuries/trauma that persist between delves,
-  recruiting new crew, crew relationships and banter.
+| Station | Does | Grows with |
+|---|---|---|
+| Bridge: bounty board | Lists contracts you can take | Power core tier (more and bigger contracts) |
+| Crew quarters | Levels, skill trees, skill bars, implant sockets | Recruited crew |
+| Reactor | Shows the power core tier: party size and contract tier | Power cores |
+| Hydroponics | Med-gel brought on each contract | The Lumen Vine |
+| Fabricator | Drone recipes (🔭 build drones for the Engineer) | Drone recipes |
+| Archive | Every skill pattern and schematic the ship knows | Captures and finds |
 
-## Skills & loadouts ✅
+Power core tiers: **Mk I** (party 3, small sites), **Mk II** (party 4, medium sites),
+**Mk III** (party 5, large sites).
 
-**Skill bar per crew member** (Guild Wars 2-style slot layout):
+## Contracts (bounty board) 🛠
 
-| Slot    | Count | Role                                                        |
-|---------|-------|-------------------------------------------------------------|
-| Weapon  | 2     | At-will attacks; the backbone of every turn                  |
-| Heal    | 1     | Self/ally sustain                                            |
-| Utility | 3     | Control, mobility, buffs, grenades                           |
-| Elite   | 1     | Big, long-cooldown plays — only obtainable from elites/bosses |
+A contract is authored data, not a random roll:
 
-Plus **universal skills** everyone has and never slots: Dash, Shove (bonus action), and for
-the crew Neural Siphon and Stabilise.
+- **Site:** name, faction, size, and a fixed map seed. The same contract always has the
+  same map, so you can learn it, fail, and come back with a better plan.
+- **Primary objective** and **optional objectives**, each with a fixed reward:
+  - *Hunt:* capture a skill pattern from a named foe.
+  - *Retrieve:* pick up an item at a place on the map.
+  - *Rescue:* reach a stranded crew member, who joins the roster.
+- **Reward list:** every collectible and the XP for each objective, shown in full on the
+  board.
+- **Threat:** a 1–5 rating, the enemy groups you'll meet and any named elites or bosses.
+- **Requirements:** a power core tier and earlier contracts.
 
-- A skill belongs to a discipline or to `any` (xeno skills). A crew member can slot skills
-  of their own discipline plus `any`.
-- Skills live in the ship's shared **Skill Archive**. The archive starts with 4 skills per
-  discipline (2 weapon, 1 heal, 1 utility); every other utility, every elite and all xeno
-  skills must be captured.
+Rules:
 
-## Skill capture ✅
+- You can **extract** from the airlock at any time when not in combat and keep what you
+  hold. The contract counts as completed when its primary objective came home.
+- A **wipe** sends the crew home with nothing from this contract: no items, no XP.
+- Completed contracts can be **replayed** for XP. Rewards already collected stay collected.
 
-Capture is the heart of progression, in the spirit of Guild Wars' *Signet of Capture*, but
-it happens mid-fight and it is a gamble:
+## Crew, levels and skill trees 🛠
 
-1. **Find the prey.** Every capturable skill is carried by at least one enemy. The deck map
-   lists the deck's **hunting grounds** (uncaptured skills and who carries them). In a fight,
-   hostiles carrying a skill the crew lacks wear a purple **◆ data core**, and a banner
-   names what is up for grabs.
-2. **Wound it.** **Neural Siphon** (universal crew action, range 2) only works on a hostile
-   below **75% HP**. Its HP bar shows a purple tick at that line.
-3. **Siphon.** The engine rolls d100 against the capture chance, shown before you commit:
-   0% at 75% HP rising to 100% at 25% HP; **+25%** if the target is Stunned or Rooted;
-   **−15%** for elites, **−25%** for bosses. The player **chooses which of its skills to rip
-   out** (new ones first).
-   - Success: the target dies, and the caster gains the skill as an **echo**: usable for the
-     rest of the fight (a later capture replaces it). A skill the crew didn't know is
-     **imprinted** to the run.
-   - Failure: 1d6 psionic backlash to the caster, and the action is spent.
-4. **Get out alive.** Imprints join the ship's archive **only if the crew extracts**. A wipe
-   loses them all.
+### Crew
+- Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
+- You start with two crew (Rook, Vanguard; Sabine, Marksman). Others join through rescue
+  contracts.
+- Each crew member levels up individually from contract XP. Every crew member on the
+  contract gets the XP for each objective brought home, plus 5 XP per threat point of the
+  hostiles defeated.
 
-So capture is a tactical decision (soften a dangerous foe instead of finishing it, then get
-within 2 tiles of it; stun or root it first for better odds) and a strategic one (extract
-now, or push on with the haul at risk). Supply caches can also hold a data shard with a random
-unknown skill from the deck's faction. Hostiles never siphon; the crew's AI (auto-battle)
-does when the odds are good.
+| Level | XP | Gains |
+|---|---|---|
+| 1 | 0 | 4 starting skills |
+| 2–10 | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 | +1 skill point and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
 
-🔭 Capture conditions per skill (e.g. "must be siphoned while Chilled"), skill mastery from
-use, recovering lost imprints from a fallen crew's wreck on a later delve.
+### Skill trees
+Each class has a tree of about 14 nodes in three branches (e.g. Marksman: *Rifles*,
+*Tactics*, *Field*). A node can grant a skill or a passive bonus (stats now; conditional
+bonuses 🔭). To unlock a node you need:
 
----
+1. its parent node,
+2. skill points (1, or 2 for elite skills), and
+3. for many nodes, a **key** brought back from a contract:
+   - **Skill patterns** (captured from foes) unlock that skill's node. Shared knowledge:
+     any crew member of the right class can then unlock it.
+   - **Schematics** unlock weapon nodes. Shared knowledge.
+   - **Void runes** unlock each class's void skill. Consumed by the crew member who uses it.
+   - **Psi points** unlock psionic nodes. Consumed.
+   - **Drone recipes** unlock drone skills. 🔭
+
+Locked nodes say exactly which contract provides their key. Skill points are limited
+(9 by level 10), so two crew of the same class can end up with very different builds.
+
+### Implants
+Implants (Reflex Booster, Subdermal Plating, Targeting Eye, Neural Lace) go into implant
+sockets. Installing one consumes it, so you choose who gets it.
+
+### Skill bar (Guild Wars style)
+- **8 slots**, any unlocked skills, **at most one elite**.
+- Universal skills (Dash, Shove, Interact, Stabilise) are always available and take no slot.
+- **Neural Siphon takes a slot**, like Guild Wars' Signet of Capture. Bringing the capture
+  tool costs you a skill.
+- Bars are set on the ship and locked for the contract.
+
+## Collectibles 🛠
+
+| Kind | Example | Where | Used for |
+|---|---|---|---|
+| Skill pattern | Mag Tether, Deadeye | Siphoned from a carrier | Tree node of that skill |
+| Schematic | Flamer | Retrieved | Weapon node |
+| Implant | Targeting Eye | Retrieved | Implant socket |
+| Psi point | — (stackable) | Retrieved | Psion nodes |
+| Void rune | Rune of Hollowing | Retrieved | Void skill node of any class |
+| Recruit | Taro (Engineer) | Rescued | Joins the roster |
+| Plant | Lumen Vine | Retrieved | Hydroponics: +1 med-gel per contract |
+| Power core | Core Mk II | Retrieved | Reactor tier: party size, contract tier |
+| Drone recipe 🔭 | Sentry turret | Retrieved | Fabricator / Engineer drones |
+
+## Expeditions (exploring a site) 🛠
+
+- The site is one large map with fog of war. Crew reveal what they can see.
+- **Out of combat** you move in real time: click to move the party (it follows the
+  leader), or select one crew member to position them alone.
+- Enemies stand in **groups**. Each enemy has a **sight range** (shown when you can see it)
+  and needs line of sight. Step into it and combat starts.
+- **Ambush:** use a skill on an enemy (or a fuel cell next to it) before you're spotted
+  and combat starts with a **surprise round**: that group loses its first turn.
+- Combat happens **in place** on the same map, with the groups that are involved. Groups
+  nearby join in. When it's over, you keep exploring: HP carries over; shields and
+  cooldowns recover.
+- **Objectives** are marked once seen. Walk onto an item to take it. Captures happen in
+  combat.
+- **Med-gel** heals one crew member by half their max HP, out of combat.
+- **Extraction:** return to the airlock and extract.
+
+## Maps 🛠
+
+Sites are generated from a fixed seed per contract, from building blocks that read clearly:
+
+- **Room shapes:** chamfered rectangles, circles, octagons, crosses, L-shapes and rings
+  around a central core. No more rectangular boxes everywhere.
+- **Corridors**, including diagonal ones, connect rooms in a network with loops, so
+  there is more than one way in.
+- **Room themes** decide the setup: a fuel depot (fuel cells, oil), a reactor (power
+  nodes, coolant), hydroponics (toxic vats), a cargo bay (crates), a breached hall (open
+  space), a chapel or a hive by faction. Themes make situations you can recognise and
+  exploit: a patrol standing next to fuel cells, a bridge over a hull breach.
+- **Hull breaches** open rooms onto space. Anything shoved through is gone (crew and
+  bosses catch the ledge). ✅
+- **Raised platforms** give high ground. ✅ Pillars block line of sight.
+- **Size grows with the power core tier:** about 3–4 rooms on small sites, 6–8 on medium,
+  10–12 on large ones with side routes and optional objectives.
+- 🔭 Hand-made set pieces mixed into generated sites; doors that block sight; patrols;
+  stealth and noise.
 
 ## Tactical combat ✅
 
 Turn-based on a square grid. **Octile distance everywhere**: orthogonal steps cost 1,
 diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
 
-**Initiative:** d20 + initiative at the start of the fight; fixed order afterwards.
-🔭 BG3-style shared turns for adjacent same-side initiative.
-
-**Action economy (BG3):** each turn a unit gets **1 Action, 1 Bonus Action, movement equal
-to its speed, and 1 Reaction** (refreshes at the start of its own turn). Movement can be
-split around actions. Dash (action) doubles movement.
-
-**Attacks:** d20 + accuracy (+ skill bonus) vs Defense. Natural 20 = critical (damage dice
-doubled), natural 1 = miss.
-- **Advantage/disadvantage** (roll 2d20, keep high/low; they cancel out):
-  - advantage: target Exposed or Stunned
-  - disadvantage: attacker Suppressed; target in smoke; **ranged attack while a foe is adjacent**
-- **High ground:** attacking from a raised platform +2 to hit; from below −2.
-- **Half cover:** +2 Defense when a crate/console sits between target and a non-adjacent attacker.
-
-**Saving throws:** Body, Reflex or Mind. DC = 10 + caster's power. Most area skills use
-saves: success halves damage and negates riders (statuses, pushes). Stunned units
-automatically fail Body and Reflex saves.
-
-**Damage types & shields:** shields absorb damage before HP and recharge fully between fights.
-- energy: double damage to shields
-- toxic, psionic: bypass shields entirely
-- kinetic, thermal: normal
-- units may resist (½), be vulnerable (×2) or immune to a type
-
-**Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Chilled (−2 speed,
-−1 Defense), Shocked (−2 accuracy, Exposed), Overclocked, Fortified, Regenerating.
-Durations count the bearer's own turns.
-
-**Surfaces:** plasma fire (Burning), toxic sludge (Corroded), smoke and steam (attacks into
-them at disadvantage), oil (flammable), coolant (Chilled, conducts) and live current
-(Shocked). Skills create them; some rooms have permanent hazards. Pathing avoids hazards
-when it can; forced movement doesn't.
-
-**Forced movement:** Shove, Kinetic Wave, Mag Tether, Singularity. Pushing a unit into a wall
-or another unit deals 1d6 impact. Pushing into fire is a valid kill plan, and pushing a foe
-through a hull breach is an instant one (see below).
+- **Initiative:** d20 + initiative at the start of the fight; fixed order afterwards.
+- **Action economy (BG3):** each turn a unit gets 1 Action, 1 Bonus Action, movement equal
+  to its speed, and 1 Reaction (refreshes at the start of its own turn). Movement can be
+  split around actions. Dash (action) doubles movement.
+- **Attacks:** d20 + accuracy vs Defense. Natural 20 = critical (damage dice doubled),
+  natural 1 = miss. Advantage when the target is Exposed or Stunned; disadvantage when
+  the attacker is Suppressed, the target is in smoke or steam, or a ranged attacker has a
+  foe adjacent. High ground +2 / −2. Half cover +2 Defense.
+- **Saving throws:** Body, Reflex or Mind against DC 10 + power. Success halves damage and
+  negates riders.
+- **Damage types and shields:** shields absorb damage first and recharge after fights.
+  Energy does double damage to shields; toxic and psionic bypass them.
+- **Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Chilled, Shocked,
+  Overclocked, Fortified, Regenerating.
+- **Reactions:** leaving a foe's melee reach provokes an opportunity attack.
+- **Downed:** crew at 0 HP are downed, not dead; an ally can Stabilise them.
 
 ### Environment and chain reactions ✅
+- Props (fuel cells, power nodes, coolant tanks, toxic vats) burst when destroyed or hit
+  by their trigger damage type; bursts chain.
+- Thermal ignites whole oil slicks; energy electrifies whole coolant pools; heat on
+  coolant makes steam.
+- Valves and pumps flood an area (Interact).
+- Hull breaches: forced movement into open space is a fall.
 
-Rooms are full of things to shoot, spill and shove people into. All of it runs through the
-same skills and the same `applyCommand`, for the crew and for hostiles alike.
+### Telegraphs and interrupts 🛠
+- Elite skills have a **wind-up**: the caster commits to a target area (or target unit)
+  and the skill fires at the start of its next turn. The area is shown on the floor.
+- A wind-up is **interrupted** if the caster is stunned, downed or moved by force before it
+  fires (Guild Wars interrupts). Stasis Lock, Seismic Slam, Shove and Kinetic Wave all
+  become answers.
+- Units in a telegraphed area can walk out. The AI does the same, and it tries to
+  interrupt your wind-ups.
 
-- **Props** block movement and give cover. Damaging single-target skills can target them,
-  and area attacks catch them.
-  - Fuel Cell (6 HP, volatile to thermal): bursts for 3d6 thermal in radius 2, sets Burning
-    and leaves fire.
-  - Power Node (10 HP, volatile to energy): 2d8 energy in radius 2 and Shocked.
-  - Coolant Tank: floods radius 1.5 with coolant and Chills.
-  - Toxic Vat: 1d6 toxic in radius 1.5, Corroded, and a sludge pool.
-  - Volatile props detonate **instantly** when hit by their damage type, otherwise at 0 HP.
-    A burst that reaches another prop sets it off too: chains resolve breadth-first in one
-    command.
-- **Interactive props** (Coolant Valve, Fuel Pump) are used once with the universal
-  **Interact** bonus action (melee reach) to flood an area with coolant or oil.
-- **Elements:** thermal and energy damage (and fire) react with the ground they touch.
-  - Thermal on oil ignites the **whole connected slick** (8-connected): fire for 3 rounds,
-    1d6 flash damage to everyone on it, and 1d6 to props next to it (another chain).
-  - Energy on coolant electrifies the whole connected pool: live current for 2 rounds,
-    1d8 energy and Shocked to everyone standing in it. Then it reverts to coolant.
-  - Fire meets coolant, or thermal hits coolant: it boils into **steam** (obscures).
-- **Hull breaches** (void tiles) are open space. Forced movement into one is a fall:
-  crew and bosses catch the ledge (3d6), everything else is lost to the void.
-- New skills lean into it: Flamer (cone), Accelerant Flask (oil), Cryo Canister (coolant).
-- Tooltips preview the consequences before you commit: "Fuel Cell: DETONATES",
-  "Ignites 6 tiles of oil", "→ INTO THE VOID".
-- The AI understands all of it: it values bursts (with chains), ignitions, electrified
-  pools, valves and shoves into the void, and it avoids standing in oil or next to
-  volatile props.
+### Skill capture: a hunt, not a dice roll 🛠
+**Neural Siphon** is a slotted skill and a channel:
 
-**Reactions:** leaving a foe's melee reach provokes an **opportunity attack** (BG3) if the
-foe has a melee weapon skill and its reaction ready. Teleports and forced movement don't
-provoke. The move preview warns you.
+1. Target a hostile **below half HP** within 2 tiles. Elites and bosses must also be
+   **Stunned or Rooted** when you start.
+2. The siphon tethers the target (it is Rooted while the channel lasts) and completes at
+   the start of your next turn.
+3. It **succeeds for certain** if your crew member is still up and wasn't stunned or
+   moved, and the target is still alive. If anyone kills the target first, the pattern is
+   lost.
+4. On success the target dies, the crew member can use the stolen skill for the rest of
+   the fight (an **echo**), and the **pattern** goes into the contract's haul. You pick
+   which skill to take.
 
-**Downed:** crew at 0 HP are Downed, not dead. An ally can Stabilise them (action). Downed
-crew stand back up with 1 HP after a won fight. Hostiles at 0 HP die.
+The fight around a capture becomes the puzzle: weaken but don't kill, stun or root the
+elite, protect the channelling crew member, and keep the target's friends from breaking
+the tether.
 
-🔭 Line-of-sight fog, stealth/surprise rounds, elevation beyond one level, destructible
-cover crates, throwables/consumables, dialogue checks that skip or reshape fights,
-summons/drones, gas that spreads, doors and airlocks.
+## Readability and learning curve 🛠
 
----
+- **One thing at a time:** every action gets an announcement banner (who, what, on whom)
+  and the camera follows it. Playback defaults to a readable speed; Space skips it.
+- **Telegraphs on the floor** for wind-ups; enemy sight ranges shown out of combat.
+- **Previews before commit:** hit %, save %, damage range, what a shot will set off, where a
+  shove lands, whether a siphon meets its conditions.
+- **Tutorial contracts:** the first contracts each teach one thing in a small site:
+  1. Shakedown Run: moving, cover, attacking, extracting.
+  2. Firebug Nest: props, oil and chain reactions; ambushes.
+  3. The Bruiser: slotting the siphon and capturing a named foe's skill.
+  4. Distress Beacon: rescue a recruit; telegraphs and interrupts.
+- **Growth pacing:** few skills and small sites early. Party size, site size, enemy
+  variety and optional objectives grow with the ship's power core.
+- **Auto-battle** stays as an option, but contracts are tuned so the AI loses fights that a
+  thinking player wins (see Balance).
 
-## The delve ✅
+## Look and feel ✅ / 🛠
 
-- The derelict is a stack of **decks**. Each deck is a layered graph of rooms from the
-  airlock to a **deck boss**. Pick one room per step, no backtracking (Slay the Spire/FTL-style).
-- Each deck belongs to one hostile **faction**, which decides which skills can be captured there:
+- Pixel art at 16 px per tile, scaled by whole numbers. Sprites are built in code. ✅
+- Rooms themed per faction with 3/4 walls, lit strips, platforms, animated surfaces and
+  lighting. ✅
+- 🛠 Starfield outside the hull; fog of war; a camera that pans across large sites.
+- 🛠 The *Magpie* hub as an animated cross-section with crew idling in their stations.
+- 🛠 Larger crew portraits for the crew screen.
 
-| Faction    | Fights like      | Signature captures                       |
-|------------|------------------|------------------------------------------|
-| Scavengers | Vanguard/Marksman/Medic | Mag Tether, Suppressing Fire, Deadeye, Seismic Slam |
-| Synthetics | Engineer         | Incendiary Grenade, Smoke, Overload Pulse, Nanite Cloud |
-| Xenos      | — (any)          | Rending Claws, Acid Spit, Pounce, Brood Shriek |
-| Cult       | Psion            | Stasis Lock, Singularity                 |
+## Balance targets
 
-- **Rooms:** Hostiles, Elite (one elite + escorts), Supply Cache (med-gel, maybe a data
-  shard), Medbay (heal everyone 50%), Extraction Point, Deck Boss.
-- **Attrition:** HP carries over between fights; shields and cooldowns reset. **Med-gel**
-  heals one crew member by 50% between fights.
-- **Alert:** every room entered raises the threat budget of later fights on the deck.
-- **Exits:** extract at an Extraction Point or after killing the deck boss; or **descend** to
-  the next, harder deck with everything still at stake. Enemies scale with depth (+15% HP
-  per deck, accuracy and power every few decks).
+`npm run sim` plays contracts with the AI controlling the crew. Targets for M1:
 
-🔭 Deck events (choices, skill checks), merchants/fabricators, keys and locked shortcuts, a
-persistent map of the derelict, story beats per depth, final boss.
+- Normal fights last **4–6 rounds**; elite and boss fights longer.
+- With the AI playing the crew, tier-1 contracts succeed roughly **70–85%** of the time and
+  tier-3 contracts well under half. A thinking player should do better than the AI.
+- Captures happen when the player sets them up, not as a side effect of fighting.
 
----
-
-## Balance tooling ✅
-
-`npm run sim` lets the AI play complete delves for the crew and reports extraction rate,
-fight win rates by faction and room kind, and capture frequency. Use it after every content
-change. Baseline (5-crew starter party): deck 1 is a near-certain extraction; pushing to
-deck 3 survives about half the time.
-
----
-
-## Look and feel ✅
-
-Pixel art at 16 px per tile, scaled up by whole numbers so pixels stay crisp.
-
-- Sprites are ASCII templates with palettes: an automatic outline and rim light, one look
-  per discipline and per hostile family.
-- Rooms are themed per faction, with 3/4 walls, lit wall strips and raised platforms.
-  Surfaces are animated (fire, oil sheen, coolant ripples, arcing current, bubbling
-  sludge). Real-time lighting darkens the room around light sources.
-- Every combat event is played back in sequence: lunges, projectiles, beams, explosions
-  that ripple tile by tile, siphon tethers, falls into the void. A chain reaction reads
-  as a chain.
-
-`gallery.html` (dev server only) shows every sprite on one page.
+The old point-crawl baseline (for reference): the AI won 100% of 76 deck-1 fights in 2.5–3
+rounds, which is why the game played like an auto battler.

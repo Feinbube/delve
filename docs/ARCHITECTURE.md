@@ -2,55 +2,81 @@
 
 ```
 src/
-  core/                 Pure, deterministic rules. No DOM, timers or Math.random.
-    types.ts            Data-definition types (SkillDef, StatusDef, EnemyTemplate, ...)
-    rng.ts dice.ts      Seeded RNG (state lives inside game state) and dice expressions
-    geometry.ts         Vec, octile distance, Bresenham lines
-    grid/               Tile map, line of sight + cover, Dijkstra pathing
-    content/            ALL game data: skills, statuses, surfaces, props, enemies, crew
+  core/                    Pure, deterministic rules. No DOM, timers or Math.random.
+    types.ts               Data-definition types (SkillDef, StatusDef, EnemyTemplate, ...)
+    rng.ts dice.ts         Seeded RNG (state lives inside game state) and dice expressions
+    geometry.ts            Vec, octile distance, Bresenham lines
+    grid/                  Tile map, line of sight + cover, Dijkstra pathing (binary heap)
+    content/               ALL game data
+      skills.ts            Every skill: class skills, xeno skills, void skills, the siphon
+      statuses.ts          Statuses and surfaces
+      props.ts             Fuel cells, power nodes, valves...
+      enemies.ts           Hostile stat blocks and skill bars
+      crew.ts              Classes (base stats) and every crew member who can join
+      trees.ts             Class skill trees: branches, nodes, costs and keys
+      items.ts             Implants and other collectibles
+      contracts.ts         The bounty board: sites, enemy groups, objectives, rewards
+      index.ts             Lookups by id + validateContent()
     combat/
-      state.ts          CombatState, CombatUnit, Command and CombatEvent types
-      queries.ts        Read-only rules: targeting, areas, hit chance, save odds, movement
-      resolve.ts        Mutations: damage, statuses, forced movement, siphon, executeSkill
-      environment.ts    Props, bursts and chains, surface reactions (ignite/electrify/steam), falls
-      engine.ts         createCombat / validateCommand / applyCommand + turn flow
-      ai.ts             Utility AI (decide) — used by hostiles and auto-battle
-      autoplay.ts       playAiTurn / autoResolve helpers
-    crew/meta.ts        Save data: roster, loadouts, skill archive, validation
-    delve/
-      deck.ts           Deck room graph generation
-      encounter.ts      Procedural room layouts, enemy selection, depth scaling
-      run.ts            Run state machine: rooms, fights, imprints, extraction
-    index.ts            Public API barrel
-  client/               Browser UI (DOM + Canvas 2D), no game rules
-    app.ts              Screen router + save/load
-    screens/            hangar, deck map, combat, debrief
-    art/                Pixel art built in code: sprites, skill icons, pixel font, terrain, surfaces
+      state.ts             CombatState, CombatUnit, Command and CombatEvent types
+      queries.ts           Read-only rules: targeting, areas, hit chance, save odds,
+                           movement, siphon conditions, telegraphs
+      resolve.ts           Mutations: damage, statuses, forced movement, interrupts,
+                           wind-ups and the siphon channel, executeSkill
+      environment.ts       Props, bursts and chains, surface reactions, falls
+      engine.ts            createCombat / validateCommand / applyCommand + turn flow
+      ai.ts                Utility AI (decide): hostiles and auto-battle crew
+      autoplay.ts          playAiTurn / autoResolve helpers
+    progression/
+      meta.ts              MetaState (the save): roster, known patterns, inventory,
+                           ship, contract records; createNewMeta
+      crew.ts              Levels and XP, skill points, derived stats, skill bars
+      tree.ts              Node status (unlocked / available / locked and why), unlockNode
+      board.ts             Which contracts are offered, requirements, reward summaries
+    expedition/
+      mapgen.ts            Site generation from a contract's fixed seed: room shapes,
+                           corridors, hull and space, themes, placement of groups and objectives
+      state.ts             ExpeditionState and ExploreEvent types
+      explore.ts           Start, vision and fog, party movement, detection, pickups,
+                           med-gel, extraction
+      fight.ts             Start a fight in place (detected or ambush), end it (carry-over)
+      results.ts           Apply an extraction or a wipe to the MetaState
+    index.ts               Public API barrel
+  client/                  Browser UI (DOM + Canvas 2D), no game rules
+    app.ts                 Screen router
+    save.ts                Versioned localStorage save
+    screens/
+      ship.ts              The Magpie hub: stations, idle crew
+      board.ts             Bounty board, contract brief, party selection
+      crew.ts              Crew screen: stats, skill tree, implants, 8-slot bar
+      expedition.ts        The site: camera, fog, exploring, fights in place
+      combatHud.ts         Combat controls: skill bar, initiative, inspector, tooltips
+      debrief.ts           What came home: rewards, XP, level-ups
+    art/                   Pixel art built in code: sprites, icons, font, terrain, ship
     render/
-      view.ts           ViewModel: what the screen shows (lags the rules while animating)
-      director.ts       Turns CombatEvents into a timed show on the ViewModel
-      fx.ts             Particles, beams, projectiles, floating text, lights, screen shake
-      world.ts          Draws a frame: room, surfaces, y-sorted actors, lighting, HUD markers
-  gallery.ts            Sprite sheet page (gallery.html, dev only)
-tests/                  Vitest suites (rules, AI fuzzing, delve flow, content integrity)
-scripts/simulate.ts     Headless balance simulation
+      view.ts              ViewModel: what the screen shows (lags the rules while animating)
+      director.ts          Turns events into a timed show on the ViewModel
+      fx.ts                Particles, beams, projectiles, floating text, lights, shake
+      world.ts             Draws a frame: camera, terrain, starfield, fog, surfaces,
+                           y-sorted actors, lighting, overlays (sight, telegraphs)
+tests/                     Vitest suites
+scripts/simulate.ts        Headless balance simulation: the AI plays contracts
 ```
 
 ## Principles
 
 **1. The core is a pure library.** `src/core` never touches the DOM, time or global
-randomness. That keeps it testable, lets the sim script run thousands of fights headless,
-and makes a future port (e.g. a Godot/Unity/Pixi front end, or a server) a matter of
-rewriting `client/` only.
+randomness. That keeps it testable, lets the sim play hundreds of contracts headless,
+and makes a future port (another front end or a server) a matter of rewriting `client/`.
 
 **2. Determinism.** All randomness flows through an `RngState` stored in the state being
-mutated (`CombatState.rng`, `RunState.rng`). The same seed and the same commands always
-produce the same fight. Rooms fork their own seeds from the run, so changing one room doesn't
-reshuffle the rest of the run.
+mutated (`CombatState.rng`, `ExpeditionState.rng`). A contract's site comes from its fixed
+seed, so the same contract is always the same map. Each fight forks its seed from the
+expedition, so one fight's dice don't reshuffle the next.
 
-**3. Plain-data state.** `CombatState`, `RunState` and `MetaState` are JSON-serialisable.
-The client saves the whole run, mid-fight included, to localStorage and resumes on reload.
-Clone with `structuredClone` for what-if analysis.
+**3. Plain-data state.** `MetaState`, `ExpeditionState` and `CombatState` are
+JSON-serialisable. The client saves the whole expedition, mid-fight included, and resumes
+on reload. Clone with `structuredClone` for what-if analysis.
 
 **4. Commands in, events out.** Combat has exactly three commands:
 
@@ -66,18 +92,70 @@ applyCommand(state, cmd)     // -> CombatEvent[]        (UI animates/logs these)
 ```
 
 The player, the AI, tests and the sim all go through this interface, so there is a single
-source of truth for the rules. Events (`attackRoll`, `damaged`, `statusApplied`,
-`forcedMove`, `burst`, `surfaceReaction`, `siphonAttempt`, `fell`, ...) are the only thing a
-client needs for animation, sound and logs. Events come out in causal order, so a chain
-reaction is a run of `burst` and `surfaceReaction` events the client can play one by one.
+source of truth for the rules. Events come out in causal order, so a chain reaction is a
+run of `burst` and `surfaceReaction` events the client can play one by one.
 
-**5. Shared queries.** Hit chance, save odds, valid targets, area shapes and opportunity
-attack warnings, forced-move predictions (including falls) and capture chances come from
-`combat/queries.ts`, used by the engine, the AI *and* the UI.
-What the tooltip says is what the dice use.
+Exploration follows the same idea with functions instead of a command union:
+`moveParty`, `ambush`, `pickUp`, `useMedgel`, `extract` mutate the `ExpeditionState` and
+return `ExploreEvent[]` (`stepped`, `revealed`, `collected`, `spotted`, `fightStarted`...).
 
-**6. Data-driven content.** Skills are compositions of a targeting rule, a resolution rule
-and a list of effects. Most new skills need no code at all.
+**5. Shared queries.** Hit chance, save odds, valid targets, areas, opportunity attack
+warnings, forced-move predictions, siphon conditions and telegraphed tiles come from
+`combat/queries.ts`; visibility, sight ranges and tree node status come from
+`expedition/explore.ts` and `progression/tree.ts`. The engine, the AI *and* the UI use
+them. What the tooltip says is what the rules use.
+
+**6. Data-driven content.** Skills are compositions of a targeting rule, a resolution
+rule and a list of effects. Tree nodes, contracts, items and room themes are data too.
+`validateContent()` cross-checks all of it.
+
+## Data flow
+
+```
+MetaState ──(board.ts: available contracts)──► client picks contract + party
+    │
+    └─ startExpedition(meta, contractId, party) ─► ExpeditionState
+            │   mapgen(contract.site) → map, rooms, airlock, groups, objectives
+            │
+            ├─ moveParty / ambush ──► spotted? ──► startFight ─► CombatState (on the site map)
+            │                                         │ applyCommand ... combatEnded
+            │                     ◄── endFight ◄──────┘ carry-over: HP, map, haul, XP
+            │
+            └─ extract / wipe ─► ExpeditionResult ─► applyResult(meta) ─► MetaState
+                                 (patterns, rewards, XP, level-ups, completion)
+```
+
+### Save data
+
+`MetaState` holds:
+- `roster`: crew members with `xp`, unlocked tree `nodes`, installed `implants` and an
+  8-slot `bar`. Level, skill points, sockets and stats are **derived**, never stored.
+- `known`: skill patterns and schematics the ship owns (shared knowledge).
+- `inventory`: psi points, void runes and uninstalled implants.
+- `ship`: power core tier and installed plants.
+- `contracts`: per contract, whether it was completed and which objectives' rewards were
+  already collected (so a replay pays XP only).
+
+Saves carry a version number. On a version mismatch the client starts a new save and says
+so; the prototype does not migrate saves.
+
+### Combat on the site map
+
+A fight uses the expedition's map as is (up to 64×48). Only the crew and the groups
+involved take part; other groups stay where they are. When the fight is won:
+- the map comes back with destroyed props gone and temporary surfaces burned out,
+- crew keep their HP; downed crew get up with 1 HP; shields and cooldowns reset,
+- siphoned patterns go into the haul and complete matching Hunt objectives,
+- defeated hostiles are removed and give XP.
+
+### Wind-ups and the siphon channel
+
+A skill with `windup: true` (all elite skills, and Neural Siphon) does not resolve when
+used. The caster gets a `casting` record (skill, target tile or unit, the fixed area) and
+its turn ends. At the start of its next turn the skill resolves, unless the cast was
+interrupted: stunned, Surprised, downed, killed or moved by force. A unit-targeted cast
+fizzles if the target left line of sight. The siphon is the same mechanism: its
+resolution captures the pattern instead of rolling.
 
 ## Extending
 
@@ -90,7 +168,7 @@ Add an entry to `src/core/content/skills.ts`:
   id: 'cryo_round',
   name: 'Cryo Round',
   description: '1d8+power kinetic and Rooted for 1 turn.',
-  slot: 'utility',                    // weapon | heal | utility | elite
+  slot: 'utility',                    // weapon | heal | utility | elite (a category; bars have 8 open slots)
   discipline: 'marksman',             // or 'any'
   cost: 'action',                     // or 'bonus'
   cooldown: 3,
@@ -106,58 +184,83 @@ Add an entry to `src/core/content/skills.ts`:
 }
 ```
 
-Then give it to at least one enemy (`content/enemies.ts`) so it can be captured; the content
-tests fail if a capturable skill is unobtainable or references unknown ids. The AI values
-skills from their effects automatically. A new **effect type** needs a case in
-`resolve.ts#applyEffectToUnit` and in `ai.ts#valueAgainst`.
+Then:
+1. Put it in a class tree (`content/trees.ts`) so crew can learn it.
+2. If it is capturable, give it to at least one enemy (`content/enemies.ts`), and make sure
+   some contract fields that enemy, so the pattern can be obtained. `validateContent()`
+   fails otherwise.
+3. Elite skills get `windup: true` (tested).
 
-### Add a status or surface
-`content/statuses.ts`. Statuses combine stat `modifiers`, rule `flags` (stunned, rooted,
-exposed, suppressed) and an optional start-of-turn `tick`. A new flag needs handling where
-flags are read (`queries.ts`, `engine.ts`).
+The AI values skills from their effects automatically. A new **effect type** needs a case
+in `resolve.ts#applyEffectToUnit` and in `ai.ts#valueAgainst`.
 
-### Add a prop
-`content/props.ts`: HP (or `null` for indestructible), cover, the damage types that set it
-off instantly (`volatile`), its `burst` (radius, damage, save, status, surface, element), or
-an `interaction` (verb + burst) used with the Interact skill. `delve/encounter.ts` places
-props (`PROP_WEIGHTS`). Give it art in `client/art/sprites.ts` (`PROP_ART`).
+### Add a tree node
 
-### Add an enemy
-`content/enemies.ts`: faction, tier (minion/standard/elite/boss), threat cost, stats, skills.
-Elites and bosses must carry at least one elite-slot skill (tested). Map it to a sprite
-template and palette in `client/art/sprites.ts` (`HOSTILE_ART`); new skills get an icon
-glyph in `client/art/icons.ts` (`SKILL_GLYPH`).
+`content/trees.ts`: a node has an id, branch, parent, cost (skill points), what it grants
+(a skill or a stat bonus) and an optional key (pattern known, void rune, psi points).
+Starting nodes cost 0 and are unlocked at level 1. Keys must be obtainable from some
+contract (validated).
 
-### Add a room type
-`delve/deck.ts` (`RoomKind`, `ROOM_INFO`, generation weights) and `delve/run.ts#enterRoom`.
+### Add a collectible
+
+Implants live in `content/items.ts`. A contract reward is a `Reward` union in
+`content/contracts.ts` (`pattern`, `schematic`, `implant`, `psi`, `rune`, `recruit`,
+`plant`, `core`). A new reward kind needs a case in `expedition/results.ts#grantReward`
+and a line in `progression/board.ts#rewardLabel`.
+
+### Add a contract
+
+`content/contracts.ts`: name, briefing, faction, tier, threat, a site recipe (seed,
+room count, themes), enemy groups (templates, which room, optional name), objectives
+(kind, room, XP, rewards) and requirements. Check the map in the browser and run
+`npm run sim -- --contract <id>`.
+
+### Add a room theme
+
+`expedition/mapgen.ts` (`THEMES`): a function that dresses a room's tiles with props,
+cover, platforms, pillars and surfaces. Give it a floor style in `client/art/terrain.ts`
+if it needs one.
+
+### Add a status, surface, prop or enemy
+
+- Statuses: `content/statuses.ts` (`modifiers`, `flags`, `tick`). A new flag needs handling
+  where flags are read (`queries.ts`, `engine.ts`).
+- Props: `content/props.ts`, plus art in `client/art/sprites.ts` (`PROP_ART`). Room themes
+  decide where props go.
+- Enemies: `content/enemies.ts`. Elites and bosses carry at least one elite skill (tested).
+  Art: `HOSTILE_ART` in `client/art/sprites.ts`; new skills need a glyph in
+  `client/art/icons.ts`.
 
 ## Testing
 
-- `npm test`: unit tests for dice/RNG/grid, combat rules (action economy, cooldowns, cover,
-  high ground, shields, reactions, statuses, surfaces, downs), skill capture (odds, options,
-  echoes, imprints), the environment (bursts, chains, ignition, electrified pools, steam,
-  falls, and the AI using all of them), loadout rules, deck and room generation invariants,
-  full delve runs, and AI-vs-AI fuzzing across factions.
-- `npm run sim`: balance numbers (see DESIGN.md).
-- Tests may build tiny arenas with `mapFromAscii` and hand turns out with `giveTurn`
+- `npm test`: dice/RNG/grid, combat rules (action economy, cooldowns, cover, high ground,
+  shields, reactions, statuses, surfaces, downs), wind-ups and interrupts, the siphon
+  channel, the environment (bursts, chains, falls), the AI (telegraphs, interrupts,
+  environment), progression (levels, trees, keys, bars, implants), contracts and content
+  validation, site generation invariants (connected, reachable objectives, fixed seeds),
+  exploration (fog, detection, ambush, pickups, extraction, wipes) and simulated contracts.
+- `npm run sim`: plays every contract with the AI and reports success rate, fight length
+  and captures (see DESIGN.md, Balance).
+- Tests build tiny arenas with `mapFromAscii` and hand out turns with `giveTurn`
   (`tests/helpers.ts`).
 
 ## Client notes
 
-The client is framework-free: a small `h()` DOM helper, an `App` router, and a pixel-art
-canvas for the tactical map.
+The client is framework-free: a small `h()` DOM helper, an `App` router, and pixel-art
+canvases for the ship and the site.
 
-- **Art is code.** Sprites are ASCII templates plus palettes (`art/sprites.ts`); the builder
-  adds the outline and rim light. Terrain is generated per room from the map and a faction
+- **Art is code.** Sprites are ASCII templates plus palettes (`art/sprites.ts`); the
+  builder adds the outline and rim light. Terrain is generated from the map and a faction
   theme. There are no image files to load.
-- **Native resolution.** The world canvas is 16 px per tile and the stage scales it by a
-  whole number with `image-rendering: pixelated`.
+- **Native resolution.** The world is 16 px per tile, drawn through a camera onto a canvas
+  scaled by a whole number with `image-rendering: pixelated`.
 - **Rules first, show second.** On a command the rules state jumps ahead at once.
-  `Director.play(events)` schedules each event on a timeline (a cursor that advances by
-  each event's lead time) and moves the `ViewModel`. When the queue drains the view
-  `sync`s to the rules state, so the picture always ends up exactly where the rules are.
-  Input waits for the show; Space skips it.
+  `Director.play(events)` schedules each event on a timeline and moves the `ViewModel`.
+  When the queue drains the view `sync`s to the rules state. Input waits for the show;
+  Space skips it. Exploration steps play the same way at walking speed.
+- **One thing at a time.** Each skill use shows an announcement banner, and the camera
+  pans to the actor.
 - **AI pacing.** Hostile turns (and auto-battle) run one `decide()` command at a time,
   each after the previous one has finished animating.
-- Rule numbers in tooltips (hit %, save %, capture %, move cost) all come from core queries.
-  `Math.random` is fine in the client, for cosmetic jitter only.
+- Rule numbers in tooltips all come from core queries. `Math.random` is fine in the client,
+  for cosmetic jitter only.
