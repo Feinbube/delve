@@ -1,35 +1,47 @@
-import { getSkill, type RunSummary } from '../../core';
+import { getCrewSeed, getContract, getSkill, rewardLabel, type ExpeditionResult } from '../../core';
 import type { App } from '../app';
-import { skillIcon } from '../art/icons';
-import { spriteImg } from '../art/pixels';
 import { h } from '../dom';
+import { icon } from './combatHud';
 
-export function renderDebrief(app: App, summary: RunSummary): HTMLElement {
-  const extracted = summary.outcome === 'extracted';
+export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
+  const extracted = result.outcome === 'extracted';
+  const contract = getContract(result.contractId);
   return h(
     'div',
     { class: 'screen debrief' },
     h(
       'section',
       { class: 'panel center' },
-      h('h1', null, extracted ? 'EXTRACTED' : 'CREW LOST'),
-      h('p', null, `Deck ${summary.depth} · ${summary.roomsCleared} rooms cleared`),
+      h('div', { class: 'banner-kicker' }, contract.name),
+      h('h1', null, extracted ? (result.completed ? 'CONTRACT COMPLETE' : 'EXTRACTED') : 'CREW LOST'),
       extracted
         ? h(
             'div',
             null,
-            h('h3', null, summary.archived.length > 0 ? 'New skills archived' : 'No new skills this time'),
-            h('div', { class: 'archive-skills' }, ...summary.archived.map((id) => h('span', { class: `chip slot-${getSkill(id).slot}` }, spriteImg(skillIcon(id), 2, 'px icon'), getSkill(id).name))),
+            h('h3', null, 'Objectives'),
+            result.objectives.length
+              ? h(
+                  'div',
+                  { class: 'debrief-list' },
+                  ...result.objectives.map((o) =>
+                    h('div', { class: 'objective done' }, h('span', { class: 'obj-mark' }, '✓'), h('div', null, h('b', null, o.def.label), h('small', null, o.paid ? o.def.rewards.map(rewardLabel).join(', ') : 'Collected before: XP only'))),
+                  ),
+                )
+              : h('p', { class: 'muted' }, 'No objectives came home.'),
+            h('h3', null, 'Patterns'),
+            result.patterns.length
+              ? h(
+                  'div',
+                  { class: 'archive-skills center' },
+                  ...result.patterns.map((p) => h('span', { class: `chip ${p.isNew ? 'huntable' : ''}` }, icon(p.skill, 2), getSkill(p.skill).name, p.isNew ? h('span', { class: 'badge new' }, 'NEW') : null)),
+                )
+              : h('p', { class: 'muted' }, 'None siphoned.'),
+            h('h3', null, 'Experience'),
+            h('p', null, `+${result.xp} XP for every crew member on the contract.`),
+            ...result.levelUps.map((l) => h('p', { class: 'levelup' }, `${getCrewSeed(l.crewId).name} reached level ${l.to}! A skill point waits in the crew screen.`)),
           )
-        : h(
-            'div',
-            null,
-            h('p', { class: 'muted' }, 'The crew was recovered by the ship, but their neural imprints were not.'),
-            summary.lost.length > 0
-              ? h('div', { class: 'archive-skills' }, ...summary.lost.map((id) => h('span', { class: 'chip unknown' }, getSkill(id).name)))
-              : null,
-          ),
-      h('button', { class: 'primary', onclick: () => app.closeDebrief() }, 'Return to hangar'),
+        : h('p', { class: 'muted' }, 'The Magpie pulled the crew out of the wreck, but the haul is gone and nobody learned much. Change the bar, level up on an easier contract, and try again.'),
+      h('button', { class: 'primary', onclick: () => app.closeDebrief() }, 'Back to the Magpie'),
     ),
   );
 }

@@ -27,7 +27,7 @@ import {
   targetBlocker,
   unitAt,
 } from './queries';
-import { applySurfaceAt, dealDamage, executeSkill, heal, resolveAgainst } from './resolve';
+import { applySurfaceAt, dealDamage, executeSkill, heal, resolveAgainst, resolveCast } from './resolve';
 import type { Command, CombatEvent, CombatSetup, CombatState, CombatUnit } from './state';
 
 export function createCombat(setup: CombatSetup): { state: CombatState; events: CombatEvent[] } {
@@ -47,6 +47,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
       stats: structuredClone(s.stats),
       skills: [...s.skills, ...universal.filter((u) => !s.skills.includes(u))],
       echo: null,
+      casting: null,
       cooldowns: {},
       statuses: [],
       state: (s.hp ?? s.stats.maxHp) > 0 ? 'active' : 'downed',
@@ -62,7 +63,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
 
   const initiative: Record<string, number> = {};
   for (const u of units) initiative[u.id] = rollD20(rng) + u.stats.initiative;
-  const order = units
+  let order = units
     .map((u, index) => ({ u, index }))
     .sort(
       (a, b) =>
@@ -72,6 +73,12 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
         a.index - b.index,
     )
     .map(({ u }) => u.id);
+  // Ambush: the ambusher acts first; the ambushed lose their first turn.
+  if (setup.opener && ids.has(setup.opener)) order = [setup.opener, ...order.filter((id) => id !== setup.opener)];
+  for (const id of setup.surprised ?? []) {
+    const u = units.find((x) => x.id === id);
+    if (u && u.state === 'active') u.statuses.push({ id: 'surprised', turnsLeft: 1, sourceId: setup.opener ?? null });
+  }
 
   const state: CombatState = {
     map: structuredClone(setup.map),
@@ -149,7 +156,8 @@ export function applyCommand(state: CombatState, cmd: Command): CombatEvent[] {
 
   if (checkOutcome(state, events)) return events;
   // The acting unit may have been downed by a reaction or surface; hand the turn on.
-  if (!isActive(unit)) endTurn(state, unit, events);
+  // Starting a wind-up also ends the turn.
+  if (!isActive(unit) || unit.casting) endTurn(state, unit, events);
   return events;
 }
 
@@ -197,7 +205,7 @@ function provokeOpportunityAttacks(
   beforeAttack: () => void,
 ): void {
   for (const foe of state.units) {
-    if (!canMakeOpportunityAttack(foe, mover)) continue;
+    if (!canMakeOpportunityAttack(state, foe, mover)) continue;
     if (chebyshev(foe.pos, from) > 1 || chebyshev(foe.pos, to) <= 1) continue;
     const skill = reactionSkill(foe)!;
     beforeAttack();
@@ -286,8 +294,18 @@ function startTurn(state: CombatState, unit: CombatUnit, events: CombatEvent[]):
     events.push({ type: 'turnEnded', unitId: unit.id });
     return false;
   }
-  if (hasFlag(unit, 'stunned')) {
-    events.push({ type: 'turnSkipped', unitId: unit.id, reason: 'stunned' });
+  // A wind-up from last turn goes off now (stuns, downs and shoves cancelled it already).
+  if (unit.casting) {
+    resolveCast(state, unit, events);
+    if (checkOutcome(state, events)) return true;
+    if (!isActive(unit)) {
+      events.push({ type: 'turnEnded', unitId: unit.id });
+      return false;
+    }
+  }
+  const skip = hasFlag(unit, 'stunned') ? 'stunned' : hasFlag(unit, 'surprised') ? 'surprised' : null;
+  if (skip) {
+    events.push({ type: 'turnSkipped', unitId: unit.id, reason: skip });
     // Stunned turns still count down statuses (including the stun itself).
     countDownStatuses(unit, events);
     unit.economy = { action: false, bonus: false, reaction: false, movement: 0 };

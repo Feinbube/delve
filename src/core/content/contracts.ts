@@ -1,0 +1,474 @@
+import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
+import type { ImplantId, PlantId } from './items';
+
+export type ContractId = string;
+
+/**
+ * Room themes dress a room with a recognisable setup (see expedition/mapgen.ts):
+ * fuel cells next to oil in a fuel depot, power nodes next to coolant in a reactor...
+ */
+export type RoomTheme =
+  | 'airlock'
+  | 'cargo'
+  | 'fuel_depot'
+  | 'reactor'
+  | 'hydroponics'
+  | 'breached'
+  | 'medbay'
+  | 'barracks'
+  | 'chapel'
+  | 'hive'
+  | 'foundry'
+  | 'bridge';
+
+export interface SiteRecipe {
+  /** Fixed seed: the same contract always has the same map. */
+  seed: number;
+  /** Rooms, including the airlock. */
+  rooms: number;
+  /** Themes for the other rooms, from the airlock outwards (repeated if needed). */
+  themes: RoomTheme[];
+  /** Theme of the target room, the one farthest from the airlock. */
+  target: RoomTheme;
+}
+
+export interface GroupMember {
+  template: TemplateId;
+  /** Referenced by Hunt objectives. */
+  key?: string;
+  /** Named foes show their name instead of the template's. */
+  name?: string;
+}
+
+export interface GroupDef {
+  /** Where on the site: 0 = near the airlock, 1 = the target room. */
+  at: number;
+  members: (TemplateId | GroupMember)[];
+}
+
+/** Everything a contract can pay. All of it is listed on the board before you go. */
+export type Reward =
+  | { kind: 'pattern'; skill: SkillId }
+  | { kind: 'schematic'; skill: SkillId }
+  | { kind: 'implant'; implant: ImplantId }
+  | { kind: 'psi'; count: number }
+  | { kind: 'rune'; name: string }
+  | { kind: 'recruit'; crew: CrewId }
+  | { kind: 'plant'; plant: PlantId }
+  | { kind: 'core'; tier: 2 | 3 };
+
+interface ObjectiveBase {
+  id: string;
+  label: string;
+  xp: number;
+  primary?: boolean;
+  rewards: Reward[];
+}
+
+export type ObjectiveDef =
+  /** Capture `skill` with a siphon (the named carrier has it). */
+  | (ObjectiveBase & { kind: 'hunt'; skill: SkillId; carrier: string })
+  /** Walk onto the item / the stranded crew member. */
+  | (ObjectiveBase & { kind: 'retrieve' | 'rescue'; at: number; item: string });
+
+export type HintTrigger = 'start' | 'spotted' | 'fight' | 'prop' | 'hunt' | 'windup' | 'objective' | 'collected';
+
+export interface ContractDef {
+  id: ContractId;
+  name: string;
+  client: string;
+  briefing: string;
+  faction: EnemyFaction;
+  /** Contract tier: needs a power core of at least this tier. */
+  tier: 1 | 2 | 3;
+  /** 1-5. */
+  threat: number;
+  /** Tutorial contracts teach one thing each. */
+  tutorial?: { lesson: string; hints: { on: HintTrigger; text: string }[] };
+  site: SiteRecipe;
+  groups: GroupDef[];
+  objectives: ObjectiveDef[];
+  requires: { core: 1 | 2 | 3; contracts: ContractId[] };
+}
+
+const named = (template: TemplateId, key: string, name?: string): GroupMember => ({ template, key, ...(name ? { name } : {}) });
+
+export const CONTRACTS: ContractDef[] = [
+  // ---------------------------------------------------------------------------
+  // Tier 1: Core Mk I, small sites. The first four are tutorials.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'shakedown',
+    name: 'Shakedown Run',
+    client: 'Magpie ops',
+    briefing:
+      'A gutted freighter drifting off the lane. Scav squatters moved in, but the nav core should still be aboard. Get it, get out, and see how the crew moves together.',
+    faction: 'scavengers',
+    tier: 1,
+    threat: 1,
+    tutorial: {
+      lesson: 'Moving, cover, attacking and extracting.',
+      hints: [
+        { on: 'start', text: 'Click the floor to move the party. Select a crew portrait first to move one crew member alone.' },
+        { on: 'spotted', text: 'The red area around an enemy is what it can see. Step into it and the fight starts.' },
+        { on: 'fight', text: 'Pick a skill (keys 1-8), then click a target. Hover a target to see the hit chance. Crates give cover: +2 Defense.' },
+        { on: 'objective', text: 'The gold marker is your objective. Walk onto it to take it.' },
+        { on: 'collected', text: 'Got it. Walk back to the airlock (the green hatch) and press Extract.' },
+      ],
+    },
+    site: { seed: 1101, rooms: 3, themes: ['cargo'], target: 'cargo' },
+    groups: [
+      { at: 0.5, members: ['scav_rat', 'scav_rat'] },
+      { at: 1, members: ['scav_rat', 'scav_gunner'] },
+    ],
+    objectives: [{ id: 'nav', kind: 'retrieve', primary: true, label: 'Recover the nav core', item: 'Nav core', at: 1, xp: 80, rewards: [{ kind: 'psi', count: 1 }] }],
+    requires: { core: 1, contracts: [] },
+  },
+  {
+    id: 'firebug_nest',
+    name: 'Firebug Nest',
+    client: 'Dock Authority',
+    briefing:
+      'Firebugs took a fuel depot and are torching anyone who comes close. They stole a flamer schematic from the dock armoury. Fuel cells and oil everywhere: use that.',
+    faction: 'scavengers',
+    tier: 1,
+    threat: 2,
+    tutorial: {
+      lesson: 'Props, oil and chain reactions. Starting a fight with an ambush.',
+      hints: [
+        { on: 'start', text: 'Enemies that have not seen you can be ambushed: use a skill on one (or on a fuel cell next to it) and its group loses its first turn.' },
+        { on: 'prop', text: 'Fuel cells explode when shot. Thermal damage sets a whole oil slick alight. Hover a prop to see what it does.' },
+        { on: 'fight', text: 'Look for enemies standing in oil or next to fuel cells. One shot can hit them all.' },
+      ],
+    },
+    site: { seed: 2207, rooms: 4, themes: ['cargo', 'fuel_depot'], target: 'fuel_depot' },
+    groups: [
+      { at: 0.5, members: ['scav_rat', 'scav_firebug'] },
+      { at: 1, members: ['scav_firebug', 'scav_rat', 'scav_rat'] },
+    ],
+    objectives: [
+      { id: 'schematic', kind: 'retrieve', primary: true, label: 'Steal back the flamer schematic', item: 'Flamer schematic', at: 1, xp: 100, rewards: [{ kind: 'schematic', skill: 'flamer' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Grab the psi crystal', item: 'Psi crystal', at: 0.5, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
+    ],
+    requires: { core: 1, contracts: ['shakedown'] },
+  },
+  {
+    id: 'the_bruiser',
+    name: 'The Bruiser',
+    client: 'A rival salvage crew',
+    briefing:
+      'A scav enforcer called Knuckles drags people off their feet with a mag tether. We want that trick. Slot Neural Siphon on someone before you launch.',
+    faction: 'scavengers',
+    tier: 1,
+    threat: 2,
+    tutorial: {
+      lesson: 'Slotting Neural Siphon and capturing a named foe\'s skill.',
+      hints: [
+        { on: 'start', text: 'Hunt: capture Mag Tether from Knuckles. Someone needs Neural Siphon on their skill bar.' },
+        { on: 'hunt', text: 'Get Knuckles below half HP, stand within 2 tiles and use Neural Siphon. Don\'t kill him: the capture completes at the start of your next turn if the channel holds.' },
+        { on: 'collected', text: 'The pattern is in your haul. Extract to keep it, then unlock Mag Tether in a Vanguard\'s skill tree.' },
+      ],
+    },
+    site: { seed: 3313, rooms: 4, themes: ['cargo', 'barracks'], target: 'barracks' },
+    groups: [
+      { at: 0.4, members: ['scav_rat', 'scav_rat'] },
+      { at: 1, members: [named('scav_thug', 'knuckles', 'Knuckles'), 'scav_rat'] },
+    ],
+    objectives: [
+      { id: 'tether', kind: 'hunt', primary: true, label: 'Capture Mag Tether from Knuckles', skill: 'mag_tether', carrier: 'knuckles', xp: 100, rewards: [{ kind: 'pattern', skill: 'mag_tether' }] },
+      { id: 'plating', kind: 'retrieve', label: 'Take the subdermal plating', item: 'Subdermal Plating', at: 0.7, xp: 40, rewards: [{ kind: 'implant', implant: 'subdermal_plating' }] },
+    ],
+    requires: { core: 1, contracts: ['shakedown'] },
+  },
+  {
+    id: 'distress_beacon',
+    name: 'Distress Beacon',
+    client: 'Taro Lindqvist (by beacon)',
+    briefing:
+      'An engineer is hiding in a reactor room on a dead hauler. A warden mech is patrolling right outside. Its overload pulse takes a turn to charge: get out of the blast, or knock it off its feet.',
+    faction: 'synthetics',
+    tier: 1,
+    threat: 3,
+    tutorial: {
+      lesson: 'Rescuing a recruit. Telegraphed attacks and interrupts.',
+      hints: [
+        { on: 'start', text: 'Rescue Taro: walk onto him. He joins the crew when you extract.' },
+        { on: 'windup', text: 'Red floor markings show an attack that fires on the caster\'s next turn. Step out of it, or interrupt: Shove it, stun it or down it first.' },
+      ],
+    },
+    site: { seed: 4421, rooms: 5, themes: ['cargo', 'medbay', 'reactor'], target: 'reactor' },
+    groups: [
+      { at: 0.4, members: ['rivet_drone', 'rivet_drone'] },
+      { at: 1, members: ['warden_mech', 'rivet_drone'] },
+    ],
+    objectives: [
+      { id: 'taro', kind: 'rescue', primary: true, label: 'Rescue Taro', item: 'Taro', at: 1, xp: 120, rewards: [{ kind: 'recruit', crew: 'taro' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Recover the void rune', item: 'Rune of Hollowing', at: 0.6, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Hollowing' }] },
+    ],
+    requires: { core: 1, contracts: ['the_bruiser'] },
+  },
+  {
+    id: 'cold_medbay',
+    name: 'Cold Medbay',
+    client: 'Free Clinic Ceres',
+    briefing:
+      'A clinic ship went silent. Its surgeon locked herself in the medbay while the maintenance drones turned on the staff. Bring her back. The sentry drones carry cryo canisters worth studying.',
+    faction: 'synthetics',
+    tier: 1,
+    threat: 2,
+    site: { seed: 5519, rooms: 5, themes: ['hydroponics', 'cargo', 'medbay'], target: 'medbay' },
+    groups: [
+      { at: 0.3, members: ['rivet_drone', 'sentry_drone'] },
+      { at: 0.7, members: [named('sentry_drone', 'sentry'), 'rivet_drone'] },
+      { at: 1, members: ['sentry_drone', 'demolition_bot'] },
+    ],
+    objectives: [
+      { id: 'mireille', kind: 'rescue', primary: true, label: 'Rescue Mireille', item: 'Mireille', at: 1, xp: 120, rewards: [{ kind: 'recruit', crew: 'mireille' }] },
+      { id: 'cryo', kind: 'hunt', label: 'Capture Cryo Canister', skill: 'cryo_canister', carrier: 'sentry', xp: 50, rewards: [{ kind: 'pattern', skill: 'cryo_canister' }] },
+      { id: 'eye', kind: 'retrieve', label: 'Take the targeting eye', item: 'Targeting Eye', at: 0.6, xp: 30, rewards: [{ kind: 'implant', implant: 'targeting_eye' }] },
+    ],
+    requires: { core: 1, contracts: ['distress_beacon'] },
+  },
+  {
+    id: 'reactor_heist',
+    name: 'Reactor Heist',
+    client: 'Magpie ops',
+    briefing:
+      'A decommissioned refinery still has a Mk II power core in its reactor. Fit it and the Magpie can carry a fourth crew member and take bigger jobs. Demolition bots guard the place.',
+    faction: 'synthetics',
+    tier: 1,
+    threat: 3,
+    site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor' },
+    groups: [
+      { at: 0.3, members: ['rivet_drone', 'rivet_drone'] },
+      { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone'] },
+      { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone'] },
+    ],
+    objectives: [
+      { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk II power core', item: 'Core Mk II', at: 1, xp: 150, rewards: [{ kind: 'core', tier: 2 }] },
+      { id: 'incendiary', kind: 'hunt', label: 'Capture Incendiary Grenade', skill: 'incendiary_grenade', carrier: 'demo', xp: 60, rewards: [{ kind: 'pattern', skill: 'incendiary_grenade' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Grab the psi crystal', item: 'Psi crystal', at: 0.5, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
+    ],
+    requires: { core: 1, contracts: ['distress_beacon'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Tier 2: Core Mk II, medium sites.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'warlords_den',
+    name: "Warlord's Den",
+    client: 'Belt Militia',
+    briefing:
+      'Gorran the Wall runs the biggest scav gang in the belt from a gutted troop carrier. His seismic slam rig stuns everything around him. Take it from him.',
+    faction: 'scavengers',
+    tier: 2,
+    threat: 3,
+    site: { seed: 7741, rooms: 7, themes: ['cargo', 'fuel_depot', 'breached', 'barracks'], target: 'barracks' },
+    groups: [
+      { at: 0.25, members: ['scav_rat', 'scav_rat', 'scav_gunner'] },
+      { at: 0.5, members: [named('scav_gunner', 'gunner'), 'scav_patcher'] },
+      { at: 0.75, members: ['scav_firebug', 'scav_thug'] },
+      { at: 1, members: [named('scav_warlord', 'gorran', 'Gorran the Wall'), 'scav_thug', 'scav_rat'] },
+    ],
+    objectives: [
+      { id: 'slam', kind: 'hunt', primary: true, label: 'Capture Seismic Slam from Gorran', skill: 'seismic_slam', carrier: 'gorran', xp: 200, rewards: [{ kind: 'pattern', skill: 'seismic_slam' }] },
+      { id: 'suppress', kind: 'hunt', label: 'Capture Suppressing Fire', skill: 'suppressing_fire', carrier: 'gunner', xp: 60, rewards: [{ kind: 'pattern', skill: 'suppressing_fire' }] },
+      { id: 'booster', kind: 'retrieve', label: 'Take the reflex booster', item: 'Reflex Booster', at: 0.75, xp: 40, rewards: [{ kind: 'implant', implant: 'reflex_booster' }] },
+    ],
+    requires: { core: 2, contracts: [] },
+  },
+  {
+    id: 'hive_ship',
+    name: 'The Hive Ship',
+    client: 'Botanist Ilse Varga',
+    briefing:
+      'An agri-ship overrun by xenos. Somewhere in its hydroponics bay grows a lumen vine: plant it in our hydroponics and every contract starts with more med-gel. The stalkers pounce from the dark.',
+    faction: 'xenos',
+    tier: 2,
+    threat: 3,
+    site: { seed: 8853, rooms: 7, themes: ['hive', 'breached', 'cargo', 'hive'], target: 'hydroponics' },
+    groups: [
+      { at: 0.25, members: ['xeno_skitter', 'xeno_skitter'] },
+      { at: 0.5, members: [named('xeno_stalker', 'stalker'), 'xeno_skitter'] },
+      { at: 0.75, members: [named('xeno_spitter', 'spitter'), 'xeno_stalker'] },
+      { at: 1, members: ['xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_skitter'] },
+    ],
+    objectives: [
+      { id: 'vine', kind: 'retrieve', primary: true, label: 'Cut a lumen vine', item: 'Lumen Vine', at: 1, xp: 180, rewards: [{ kind: 'plant', plant: 'lumen_vine' }] },
+      { id: 'pounce', kind: 'hunt', label: 'Capture Pounce', skill: 'pounce', carrier: 'stalker', xp: 60, rewards: [{ kind: 'pattern', skill: 'pounce' }] },
+      { id: 'acid', kind: 'hunt', label: 'Capture Acid Spit', skill: 'acid_spit', carrier: 'spitter', xp: 60, rewards: [{ kind: 'pattern', skill: 'acid_spit' }] },
+    ],
+    requires: { core: 2, contracts: [] },
+  },
+  {
+    id: 'signal_chapel',
+    name: 'Chapel of the Signal',
+    client: "Ves'tari (by tightbeam)",
+    briefing:
+      'A psion escaped the cult and is pinned down in their chapel ship. Zealots lock minds in stasis; a hierophant leads the rite. Get her out and she will fight for us.',
+    faction: 'cult',
+    tier: 2,
+    threat: 3,
+    site: { seed: 9967, rooms: 7, themes: ['barracks', 'cargo', 'medbay', 'chapel'], target: 'chapel' },
+    groups: [
+      { at: 0.25, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte'] },
+      { at: 0.5, members: [named('cult_zealot', 'zealot'), 'cult_thrall'] },
+      { at: 0.75, members: ['cult_acolyte', 'cult_zealot'] },
+      { at: 1, members: ['cult_hierophant', 'cult_thrall', 'cult_acolyte'] },
+    ],
+    objectives: [
+      { id: 'vestari', kind: 'rescue', primary: true, label: "Rescue Ves'tari", item: "Ves'tari", at: 1, xp: 200, rewards: [{ kind: 'recruit', crew: 'vestari' }] },
+      { id: 'stasis', kind: 'hunt', label: 'Capture Stasis Lock', skill: 'stasis_lock', carrier: 'zealot', xp: 60, rewards: [{ kind: 'pattern', skill: 'stasis_lock' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Steal the void rune', item: 'Rune of Unmaking', at: 0.75, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Unmaking' }] },
+    ],
+    requires: { core: 2, contracts: [] },
+  },
+  {
+    id: 'kaia_bounty',
+    name: "Bounty Hunter's Debt",
+    client: 'Kaia Moreno (collect call)',
+    briefing:
+      'A bounty hunter is held for ransom on a scav medical barge. The patchers there run a purge protocol that strips every status off their own. Free her; she pays in rifles.',
+    faction: 'scavengers',
+    tier: 2,
+    threat: 3,
+    site: { seed: 10079, rooms: 6, themes: ['cargo', 'breached', 'barracks', 'medbay'], target: 'medbay' },
+    groups: [
+      { at: 0.3, members: ['scav_rat', 'scav_gunner'] },
+      { at: 0.6, members: [named('scav_patcher', 'patcher'), 'scav_thug'] },
+      { at: 1, members: ['scav_gunner', 'scav_patcher', 'scav_thug', 'scav_firebug'] },
+    ],
+    objectives: [
+      { id: 'kaia', kind: 'rescue', primary: true, label: 'Free Kaia', item: 'Kaia', at: 1, xp: 180, rewards: [{ kind: 'recruit', crew: 'kaia' }] },
+      { id: 'purge', kind: 'hunt', label: 'Capture Purge Protocol', skill: 'purge_protocol', carrier: 'patcher', xp: 50, rewards: [{ kind: 'pattern', skill: 'purge_protocol' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Take the psi cache', item: 'Psi cache', at: 0.6, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 2, contracts: [] },
+  },
+  {
+    id: 'foundry_breach',
+    name: 'Foundry Breach',
+    client: 'Magpie ops',
+    briefing:
+      'A drone foundry with a Mk III core at its heart. With it the Magpie fields a full crew of five and can reach the deep wrecks. A warden mech guards the reactor; its overload pulse is worth stealing.',
+    faction: 'synthetics',
+    tier: 2,
+    threat: 4,
+    site: { seed: 11083, rooms: 8, themes: ['foundry', 'cargo', 'fuel_depot', 'breached', 'foundry'], target: 'reactor' },
+    groups: [
+      { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone'] },
+      { at: 0.45, members: [named('demolition_bot', 'demo'), 'sentry_drone'] },
+      { at: 0.7, members: ['demolition_bot', 'rivet_drone', 'rivet_drone'] },
+      { at: 1, members: [named('warden_mech', 'warden'), 'sentry_drone', 'demolition_bot'] },
+    ],
+    objectives: [
+      { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk III power core', item: 'Core Mk III', at: 1, xp: 250, rewards: [{ kind: 'core', tier: 3 }] },
+      { id: 'overload', kind: 'hunt', label: 'Capture Overload Pulse', skill: 'overload_pulse', carrier: 'warden', xp: 80, rewards: [{ kind: 'pattern', skill: 'overload_pulse' }] },
+      { id: 'smoke', kind: 'hunt', label: 'Capture Smoke Canister', skill: 'smoke_canister', carrier: 'demo', xp: 50, rewards: [{ kind: 'pattern', skill: 'smoke_canister' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Recover the void rune', item: 'Rune of the Hollow Gate', at: 0.7, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of the Hollow Gate' }] },
+    ],
+    requires: { core: 2, contracts: ['warlords_den'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Tier 3: Core Mk III, large sites with bosses.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'baron_throne',
+    name: "The Scrap Baron's Throne",
+    client: 'Belt Militia',
+    briefing:
+      'The Scrap Baron rules a city of welded hulls. Nobody survives his deadeye shot twice. Take it from him. Our old diver Dutch went in last month and never came out.',
+    faction: 'scavengers',
+    tier: 3,
+    threat: 5,
+    site: { seed: 12097, rooms: 11, themes: ['cargo', 'breached', 'fuel_depot', 'barracks', 'medbay', 'cargo'], target: 'bridge' },
+    groups: [
+      { at: 0.15, members: ['scav_rat', 'scav_rat', 'scav_gunner'] },
+      { at: 0.35, members: ['scav_firebug', 'scav_thug', 'scav_rat'] },
+      { at: 0.55, members: ['scav_gunner', 'scav_patcher', 'scav_thug'] },
+      { at: 0.75, members: ['scav_warlord', 'scav_rat', 'scav_rat'] },
+      { at: 1, members: [named('scrap_baron', 'baron'), 'scav_gunner', 'scav_patcher'] },
+    ],
+    objectives: [
+      { id: 'deadeye', kind: 'hunt', primary: true, label: 'Capture Deadeye from the Scrap Baron', skill: 'deadeye', carrier: 'baron', xp: 350, rewards: [{ kind: 'pattern', skill: 'deadeye' }] },
+      { id: 'dutch', kind: 'rescue', label: 'Find Dutch', item: 'Dutch', at: 0.7, xp: 100, rewards: [{ kind: 'recruit', crew: 'dutch' }] },
+      { id: 'pump', kind: 'retrieve', label: 'Take the adrenal pump', item: 'Adrenal Pump', at: 0.5, xp: 50, rewards: [{ kind: 'implant', implant: 'adrenal_pump' }] },
+    ],
+    requires: { core: 3, contracts: [] },
+  },
+  {
+    id: 'broodmother',
+    name: 'Mother of the Brood',
+    client: 'Quarantine Office',
+    briefing:
+      'The hive ship had a queen. Her brutes shriek loud enough to rattle a mind loose. Capture the shriek and burn the nest on the way out.',
+    faction: 'xenos',
+    tier: 3,
+    threat: 5,
+    site: { seed: 13109, rooms: 11, themes: ['hive', 'hydroponics', 'breached', 'hive', 'cargo'], target: 'hive' },
+    groups: [
+      { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.35, members: [named('xeno_skitter', 'skitter'), 'xeno_stalker', 'xeno_spitter'] },
+      { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_skitter'] },
+      { at: 0.75, members: ['xeno_stalker', 'xeno_spitter', 'xeno_stalker'] },
+      { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter'] },
+    ],
+    objectives: [
+      { id: 'shriek', kind: 'hunt', primary: true, label: 'Capture Brood Shriek', skill: 'brood_shriek', carrier: 'brute', xp: 350, rewards: [{ kind: 'pattern', skill: 'brood_shriek' }] },
+      { id: 'claws', kind: 'hunt', label: 'Capture Rending Claws', skill: 'rending_claws', carrier: 'skitter', xp: 40, rewards: [{ kind: 'pattern', skill: 'rending_claws' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Cut out the void rune', item: 'Rune of the Hungry Dark', at: 0.6, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Hungry Dark' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Harvest the psi gland', item: 'Psi gland', at: 0.8, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['hive_ship'] },
+  },
+  {
+    id: 'foundry_mind',
+    name: 'The Foundry Mind',
+    client: 'Consortium Salvage Court',
+    briefing:
+      'The intelligence behind the drone foundries hides in a core ship ringed by turrets. Its nanite cloud rebuilds anything that serves it. Capture the cloud.',
+    faction: 'synthetics',
+    tier: 3,
+    threat: 5,
+    site: { seed: 14143, rooms: 10, themes: ['foundry', 'reactor', 'cargo', 'fuel_depot', 'breached'], target: 'foundry' },
+    groups: [
+      { at: 0.15, members: ['rivet_drone', 'rivet_drone', 'sentry_drone'] },
+      { at: 0.35, members: ['demolition_bot', 'sentry_drone', 'rivet_drone'] },
+      { at: 0.55, members: ['warden_mech', 'rivet_drone'] },
+      { at: 0.75, members: ['demolition_bot', 'sentry_drone', 'sentry_drone'] },
+      { at: 1, members: [named('foundry_mind', 'mind', 'The Foundry Mind'), 'rivet_drone', 'rivet_drone'] },
+    ],
+    objectives: [
+      { id: 'nanites', kind: 'hunt', primary: true, label: 'Capture Nanite Cloud', skill: 'nanite_cloud', carrier: 'mind', xp: 350, rewards: [{ kind: 'pattern', skill: 'nanite_cloud' }] },
+      { id: 'lace', kind: 'retrieve', label: 'Take the neural lace', item: 'Neural Lace', at: 0.6, xp: 50, rewards: [{ kind: 'implant', implant: 'neural_lace' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Take the psi lattice', item: 'Psi lattice', at: 0.4, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['foundry_breach'] },
+  },
+  {
+    id: 'voice_signal',
+    name: 'The Voice of the Signal',
+    client: "Ves'tari",
+    briefing:
+      'The cult\'s prophet broadcasts from a cathedral ship. Its hierophants fold space into a singularity. End the broadcast and take that power for ourselves.',
+    faction: 'cult',
+    tier: 3,
+    threat: 5,
+    site: { seed: 15161, rooms: 12, themes: ['barracks', 'chapel', 'breached', 'medbay', 'cargo', 'chapel'], target: 'chapel' },
+    groups: [
+      { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte'] },
+      { at: 0.35, members: ['cult_zealot', 'cult_acolyte', 'cult_thrall'] },
+      { at: 0.55, members: [named('cult_hierophant', 'hiero'), 'cult_thrall'] },
+      { at: 0.75, members: ['cult_zealot', 'cult_zealot', 'cult_acolyte'] },
+      { at: 1, members: ['voice_of_the_signal', 'cult_acolyte', 'cult_thrall'] },
+    ],
+    objectives: [
+      { id: 'singularity', kind: 'hunt', primary: true, label: 'Capture Singularity', skill: 'singularity', carrier: 'hiero', xp: 350, rewards: [{ kind: 'pattern', skill: 'singularity' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the void rune from the altar', item: 'Rune of Silence', at: 0.7, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of Silence' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Take the psi reliquary', item: 'Psi reliquary', at: 0.5, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['signal_chapel'] },
+  },
+];

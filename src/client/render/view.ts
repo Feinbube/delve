@@ -3,7 +3,7 @@
  * plays events back, then snaps to it (sync) once the show is over, so the picture
  * always ends up exactly where the rules are.
  */
-import { vecKey, type CombatState, type CombatUnit, type Faction, type UnitState } from '../../core';
+import { vecKey, type CombatState, type CombatUnit, type ExpeditionState, type Faction, type GridMap, type UnitState } from '../../core';
 import type { SurfaceView } from '../art/surfaces';
 
 export interface UnitView {
@@ -78,16 +78,84 @@ export class ViewModel {
     }
     for (const id of [...this.units.keys()]) if (!seen.has(id)) this.units.delete(id);
 
+    this.syncMap(state.map, now);
+    const active = state.order[state.turnIndex];
+    this.activeId = state.outcome === 'ongoing' && active ? active : null;
+  }
+
+  /**
+   * Snap to the expedition between fights: the crew, plus hostiles the crew can see
+   * (`shown` decides which). Units keep their cosmetic facing.
+   */
+  syncExplore(exp: ExpeditionState, shown: (hostileId: string) => boolean, now: number): void {
+    const next = new Map<string, UnitView>();
+    const base = (id: string): Pick<UnitView, 'facing' | 'x' | 'y'> | undefined => this.units.get(id);
+    for (const c of exp.crew) {
+      const prev = base(c.id);
+      next.set(c.id, {
+        id: c.id,
+        faction: 'crew',
+        sourceId: c.id,
+        glyph: c.glyph,
+        tier: 'crew',
+        x: c.pos.x,
+        y: c.pos.y,
+        hp: c.hp,
+        shield: 0,
+        maxHp: c.stats.maxHp,
+        maxShield: 0,
+        state: 'active',
+        facing: prev?.facing ?? 1,
+        alpha: 1,
+        flash: 0,
+        flashColor: '#ffffff',
+        ox: 0,
+        oy: 0,
+        scale: 1,
+        statuses: [],
+        gone: false,
+      });
+    }
+    for (const h of exp.hostiles) {
+      if (!h.alive || !shown(h.id)) continue;
+      const prev = base(h.id);
+      next.set(h.id, {
+        id: h.id,
+        faction: 'hostile',
+        sourceId: h.template,
+        glyph: h.glyph,
+        tier: h.tier,
+        x: h.pos.x,
+        y: h.pos.y,
+        hp: h.hp,
+        shield: 0,
+        maxHp: h.stats.maxHp,
+        maxShield: 0,
+        state: 'active',
+        facing: prev?.facing ?? -1,
+        alpha: 1,
+        flash: 0,
+        flashColor: '#ffffff',
+        ox: 0,
+        oy: 0,
+        scale: 1,
+        statuses: [],
+        gone: false,
+      });
+    }
+    this.units = next;
+    this.syncMap(exp.map, now);
+    this.activeId = null;
+  }
+
+  private syncMap(map: GridMap, now: number): void {
     const surfaces = new Map<string, SurfaceView>();
-    for (const [key, s] of Object.entries(state.map.surfaces)) {
+    for (const [key, s] of Object.entries(map.surfaces)) {
       const prev = this.surfaces.get(key);
       surfaces.set(key, { surface: s.surface, born: prev && prev.surface === s.surface ? prev.born : now - 1000 });
     }
     this.surfaces = surfaces;
-
-    this.props = new Map(Object.entries(state.map.props).map(([key, p]) => [key, { prop: p.prop, hp: p.hp, used: p.used ?? false, shake: 0 }]));
-    const active = state.order[state.turnIndex];
-    this.activeId = state.outcome === 'ongoing' && active ? active : null;
+    this.props = new Map(Object.entries(map.props).map(([key, p]) => [key, { prop: p.prop, hp: p.hp, used: p.used ?? false, shake: 0 }]));
   }
 
   unit(id: string): UnitView | undefined {

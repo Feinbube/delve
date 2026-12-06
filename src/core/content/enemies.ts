@@ -168,9 +168,9 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'M',
     description: 'Security walker with an overload core.',
     stats: stats({
-      maxHp: 42,
-      maxShield: 18,
-      defense: 15,
+      maxHp: 38,
+      maxShield: 12,
+      defense: 14,
       speed: 4,
       accuracy: 5,
       power: 3,

@@ -1,0 +1,263 @@
+import {
+  BAR_SIZE,
+  crewStats,
+  DISCIPLINE_DEFS,
+  getImplant,
+  getSkill,
+  getTree,
+  implantSockets,
+  installImplant,
+  keyContracts,
+  keyLabel,
+  levelOf,
+  levelProgress,
+  nodeStatus,
+  setBarSlot,
+  skillPoints,
+  SOCKET_LEVELS,
+  unlockedSkills,
+  unlockNode,
+  validateBar,
+  type CrewMember,
+  type SkillId,
+  type TreeNode,
+} from '../../core';
+import type { App } from '../app';
+import { spriteImg } from '../art/pixels';
+import { crewSprite } from '../art/sprites';
+import { h } from '../dom';
+import { skillMeta } from '../format';
+import { icon } from './combatHud';
+
+/** Which bar slot the player is filling (kept across refreshes). */
+let activeSlot: number | null = null;
+let barMessage: string | null = null;
+
+/** Crew quarters: pick a crew member, grow their tree, set their bar, fit implants. */
+export function renderCrew(app: App): HTMLElement {
+  const meta = app.meta;
+  const member = meta.roster.find((m) => m.id === app.crewId) ?? meta.roster[0]!;
+  const roster = h(
+    'div',
+    { class: 'roster' },
+    ...meta.roster.map((m) => {
+      const points = skillPoints(m);
+      return h(
+        'button',
+        {
+          class: `roster-card${m.id === member.id ? ' selected' : ''}`,
+          onclick: () => {
+            app.crewId = m.id;
+            activeSlot = null;
+            app.refresh();
+          },
+        },
+        spriteImg(crewSprite(m.discipline), 2, 'px portrait'),
+        h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${DISCIPLINE_DEFS[m.discipline].name}`)),
+        points > 0 ? h('span', { class: 'badge new' }, `${points} pt`) : null,
+      );
+    }),
+  );
+  return h('section', { class: 'panel crew-panel' }, h('div', { class: 'crew-grid' }, roster, detail(app, member)));
+}
+
+function detail(app: App, m: CrewMember): HTMLElement {
+  const stats = crewStats(m);
+  const prog = levelProgress(m.xp);
+  const def = DISCIPLINE_DEFS[m.discipline];
+  const head = h(
+    'div',
+    { class: 'crew-head' },
+    h('div', { class: 'frame big' }, spriteImg(crewSprite(m.discipline), 5, 'px')),
+    h(
+      'div',
+      { class: 'crew-head-info' },
+      h('h2', null, `${m.name} · ${def.name}`),
+      h('p', { class: 'muted' }, m.bio),
+      h(
+        'div',
+        { class: 'xp' },
+        h('b', null, `Level ${prog.level}`),
+        h('div', { class: 'xpbar' }, h('div', { style: { width: prog.needed ? `${(100 * prog.into) / prog.needed}%` : '100%' } })),
+        h('small', null, prog.needed ? `${prog.into} / ${prog.needed} XP` : 'Max level'),
+      ),
+      h(
+        'div',
+        { class: 'insp-stats wide' },
+        stat('HP', stats.maxHp),
+        stat('SHIELD', stats.maxShield),
+        stat('DEF', stats.defense),
+        stat('SPD', stats.speed),
+        stat('ACC', `+${stats.accuracy}`),
+        stat('PWR', `+${stats.power}`),
+        stat('INIT', `+${stats.initiative}`),
+        stat('SAVES', `${stats.saves.body}/${stats.saves.reflex}/${stats.saves.mind}`),
+      ),
+    ),
+  );
+  return h('div', { class: 'crew-detail' }, head, barEditor(app, m), tree(app, m), implants(app, m));
+}
+
+function barEditor(app: App, m: CrewMember): HTMLElement {
+  const problems = validateBar(m);
+  const slots = h('div', { class: 'bar-slots' });
+  for (let i = 0; i < BAR_SIZE; i++) {
+    const id = m.bar[i] ?? null;
+    const skill = id ? getSkill(id) : null;
+    slots.append(
+      h(
+        'button',
+        {
+          class: `bar-slot${activeSlot === i ? ' active' : ''}${skill ? ` slot-${skill.slot}` : ' empty'}`,
+          title: skill ? `${skill.name}: ${skillMeta(skill)}\n${skill.description}\nRight-click to clear.` : 'Empty: click, then pick a skill below',
+          onclick: () => {
+            activeSlot = activeSlot === i ? null : i;
+            app.refresh();
+          },
+          oncontextmenu: (ev: Event) => {
+            ev.preventDefault();
+            setBarSlot(m, i, null);
+            app.refresh();
+          },
+        },
+        skill ? icon(skill.id, 3) : h('span', { class: 'plus' }, '+'),
+        h('span', { class: 'key' }, String(i + 1)),
+      ),
+    );
+  }
+  const pool = h('div', { class: 'skill-pool' });
+  for (const id of unlockedSkills(m)) {
+    const skill = getSkill(id);
+    const on = m.bar.includes(id);
+    pool.append(
+      h(
+        'button',
+        {
+          class: `pool-skill slot-${skill.slot}${on ? ' on' : ''}${id === 'siphon' ? ' siphon' : ''}`,
+          title: `${skill.name} (${skill.slot})\n${skillMeta(skill)}\n${skill.description}`,
+          onclick: () => place(app, m, id),
+        },
+        icon(id, 2),
+        h('span', null, skill.name, h('small', null, `${skill.slot}${skill.windup ? ' · wind-up' : ''}`)),
+      ),
+    );
+  }
+  return h(
+    'div',
+    { class: 'bar-editor' },
+    h('h3', null, 'Skill bar: 8 slots, one elite. Locked once you launch.'),
+    slots,
+    problems.length ? h('ul', { class: 'warn' }, ...problems.map((p) => h('li', null, p))) : null,
+    barMessage ? h('p', { class: 'warn' }, barMessage) : null,
+    h('h4', null, activeSlot !== null ? `Pick a skill for slot ${activeSlot + 1}` : 'Unlocked skills (click to slot)'),
+    pool,
+  );
+}
+
+function place(app: App, m: CrewMember, id: SkillId): void {
+  const slot = activeSlot ?? m.bar.indexOf(null);
+  barMessage = slot < 0 ? 'The bar is full: click a slot first to replace its skill.' : null;
+  if (slot >= 0) setBarSlot(m, slot, id);
+  activeSlot = null;
+  app.refresh();
+}
+
+function tree(app: App, m: CrewMember): HTMLElement {
+  const t = getTree(m.discipline);
+  const points = skillPoints(m);
+  const columns = t.branches.map((branch, b) => {
+    const nodes = t.nodes.filter((n) => n.branch === b).sort((x, y) => x.row - y.row);
+    const rows = Math.max(...t.nodes.map((n) => n.row)) + 1;
+    const col = h('div', { class: 'branch' }, h('h4', null, branch));
+    for (let r = 0; r < rows; r++) {
+      const here = nodes.filter((n) => n.row === r);
+      col.append(h('div', { class: 'tree-row' }, ...here.map((n) => nodeButton(app, m, n))));
+    }
+    return col;
+  });
+  return h(
+    'div',
+    { class: 'tree' },
+    h('h3', null, `${DISCIPLINE_DEFS[m.discipline].name} tree · ${points} skill point${points === 1 ? '' : 's'} free`),
+    h('p', { class: 'muted' }, 'One point per level. Nodes with a key also need the pattern, rune or psi points from a contract: the board shows where.'),
+    h('div', { class: 'branches' }, ...columns),
+  );
+}
+
+function nodeButton(app: App, m: CrewMember, node: TreeNode): HTMLElement {
+  const meta = app.meta;
+  const status = nodeStatus(meta, m, node);
+  const grant = node.grants;
+  const key = keyLabel(node);
+  const where = keyContracts(node).map((c) => c.name);
+  const title = [
+    node.name,
+    grant.kind === 'skill' ? `${getSkill(grant.skill).slot} skill · ${skillMeta(getSkill(grant.skill))}\n${getSkill(grant.skill).description}` : grant.label,
+    `Cost: ${node.cost} point${node.cost === 1 ? '' : 's'}`,
+    key ? `Key: ${key}${where.length ? ` (${where.join(', ')})` : ''}` : null,
+    ...status.missing.map((x) => `✗ ${x}`),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return h(
+    'button',
+    {
+      class: `node ${status.state}${grant.kind === 'skill' ? ` slot-${getSkill(grant.skill).slot}` : ' passive'}`,
+      title,
+      disabled: status.state === 'locked',
+      onclick: () => {
+        if (status.state !== 'available') return;
+        if (node.key && node.key.kind !== 'pattern' && !window.confirm(`Unlock ${node.name}? It uses up ${keyLabel(node)?.replace(' (used up)', '')}.`)) return;
+        unlockNode(meta, m.id, node.id);
+        if (grant.kind === 'skill' && m.bar.includes(null)) setBarSlot(m, m.bar.indexOf(null), grant.skill);
+        app.refresh();
+      },
+    },
+    grant.kind === 'skill' ? icon(grant.skill, 2) : h('span', { class: 'passive-glyph' }, '+'),
+    h('span', { class: 'node-name' }, node.name, h('small', null, status.state === 'unlocked' ? 'unlocked' : `${node.cost} pt${key ? ` · ${key.replace(' (used up)', '')}` : ''}`)),
+  );
+}
+
+function implants(app: App, m: CrewMember): HTMLElement {
+  const meta = app.meta;
+  const sockets = implantSockets(m);
+  const cells = [];
+  for (let i = 0; i < SOCKET_LEVELS.length; i++) {
+    const id = m.implants[i];
+    if (id) cells.push(h('div', { class: 'socket filled', title: getImplant(id).description }, h('b', null, getImplant(id).name), h('small', null, getImplant(id).description)));
+    else if (i < sockets) cells.push(h('div', { class: 'socket open' }, h('b', null, 'Empty socket'), h('small', null, meta.inventory.implants.length ? 'Fit one below' : 'Implants come from contracts')));
+    else cells.push(h('div', { class: 'socket locked' }, h('b', null, 'Locked'), h('small', null, `Opens at level ${SOCKET_LEVELS[i]}`)));
+  }
+  const stock = [...new Set(meta.inventory.implants)];
+  return h(
+    'div',
+    { class: 'implants' },
+    h('h3', null, 'Implants'),
+    h('div', { class: 'sockets' }, ...cells),
+    stock.length
+      ? h(
+          'div',
+          { class: 'implant-stock' },
+          ...stock.map((id) =>
+            h(
+              'button',
+              {
+                class: 'small',
+                disabled: m.implants.length >= sockets,
+                title: getImplant(id).description,
+                onclick: () => {
+                  installImplant(meta, m.id, id);
+                  app.refresh();
+                },
+              },
+              `Fit ${getImplant(id).name}`,
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
+function stat(label: string, value: string | number): HTMLElement {
+  return h('div', { class: 'stat' }, h('small', null, label), h('b', null, String(value)));
+}

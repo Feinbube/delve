@@ -57,7 +57,15 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
     case 'roundStarted':
       return `— Round ${e.round} —`;
     case 'turnSkipped':
-      return `${name(e.unitId)} is stunned and loses the turn.`;
+      return e.reason === 'surprised' ? `${name(e.unitId)} is caught off guard and loses the turn.` : `${name(e.unitId)} is stunned and loses the turn.`;
+    case 'windup':
+      return e.skillId === 'siphon'
+        ? `${name(e.unitId)} starts siphoning ${e.targetUnitId ? name(e.targetUnitId) : 'a foe'}. It completes next turn unless interrupted.`
+        : `${name(e.unitId)} winds up ${getSkill(e.skillId).name}! It lands on their next turn.`;
+    case 'interrupted': {
+      const why = { stunned: 'stunned', downed: 'downed', moved: 'knocked off balance', targetLost: 'target lost' }[e.reason];
+      return `${name(e.unitId)}'s ${getSkill(e.skillId).name} is interrupted (${why}).`;
+    }
     case 'skillUsed': {
       const skill = getSkill(e.skillId);
       if (skill.id === 'dash') return `${name(e.unitId)} dashes.`;
@@ -96,10 +104,8 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
       return `${name(e.unitId)} is destroyed.`;
     case 'revived':
       return `${name(e.unitId)} is back on their feet (${e.hp} HP).`;
-    case 'siphonAttempt':
-      return `${name(e.unitId)} siphons ${name(e.targetId)}: ${e.chance}%, rolled ${e.roll}: ${e.success ? 'CAPTURED' : 'resisted (backlash)'}`;
     case 'siphoned':
-      return `  ${getSkill(e.skillId).name} ripped from ${name(e.targetId)}${e.isNew ? ': NEW pattern!' : ' (already known)'}`;
+      return `${name(e.unitId)} rips ${getSkill(e.skillId).name} out of ${name(e.targetId)}${e.isNew ? ': NEW pattern!' : ' (already known)'}`;
     case 'echoGained':
       return `  ${name(e.unitId)} can use ${getSkill(e.skillId).name} as an echo this fight${e.replaced ? ` (replaces ${getSkill(e.replaced).name})` : ''}.`;
     case 'fell':

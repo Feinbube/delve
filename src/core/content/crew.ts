@@ -1,4 +1,4 @@
-import type { CrewId, Discipline, SkillId, UnitStats } from '../types';
+import type { CrewId, Discipline, UnitStats } from '../types';
 
 export interface DisciplineDef {
   id: Discipline;
@@ -91,34 +91,6 @@ export const DISCIPLINE_DEFS: Record<Discipline, DisciplineDef> = {
   },
 };
 
-/**
- * Skills the ship's archive starts with: two weapon skills, a heal and one utility per
- * discipline. Everything else — second/third utilities, every elite, all xeno skills —
- * has to be siphoned from hostiles during delves.
- */
-export const STARTER_SKILLS: SkillId[] = [
-  'shock_maul',
-  'breach_shotgun',
-  'adrenal_surge',
-  'bulwark',
-  'rail_rifle',
-  'quickdraw',
-  'field_dressing',
-  'target_paint',
-  'arc_caster',
-  'rivet_driver',
-  'shield_projector',
-  'frag_grenade',
-  'needle_pistol',
-  'sedative_jab',
-  'triage',
-  'combat_stim',
-  'mind_spike',
-  'kinetic_wave',
-  'psychic_mending',
-  'phase_step',
-];
-
 export interface CrewSeed {
   id: CrewId;
   name: string;
@@ -126,13 +98,16 @@ export interface CrewSeed {
   bio: string;
 }
 
-/** The starting roster: more crew than fit in one delve party (max 5). */
-export const STARTING_CREW: CrewSeed[] = [
+/** Everyone who can serve on the Magpie. Most join through rescue contracts. */
+export const CREW: CrewSeed[] = [
   { id: 'rook', name: 'Rook Adeyemi', discipline: 'vanguard', bio: 'Ex-dockyard security. Walks into fire so others don\'t have to.' },
-  { id: 'dutch', name: 'Dutch Halloran', discipline: 'vanguard', bio: 'Salvage diver with more titanium than bone.' },
   { id: 'sabine', name: 'Sabine Kessler', discipline: 'marksman', bio: 'Former orbital marksman. Counts every round.' },
-  { id: 'kaia', name: 'Kaia Moreno', discipline: 'marksman', bio: 'Bounty hunter who took the ship\'s contract for the archive access.' },
-  { id: 'taro', name: 'Taro Lindqvist', discipline: 'engineer', bio: 'Keeps the ship flying with tape and spite.' },
+  { id: 'taro', name: 'Taro Lindqvist', discipline: 'engineer', bio: 'Keeps ships flying with tape and spite. Stranded when his last crew ran.' },
   { id: 'mireille', name: 'Mireille Osei', discipline: 'medic', bio: 'Trauma surgeon. Calm in every crisis but her own.' },
   { id: 'vestari', name: "Ves'tari", discipline: 'psion', bio: 'Signal-touched psion who hunts the cult that made her.' },
+  { id: 'kaia', name: 'Kaia Moreno', discipline: 'marksman', bio: 'Bounty hunter who owes the wrong people.' },
+  { id: 'dutch', name: 'Dutch Halloran', discipline: 'vanguard', bio: 'Salvage diver with more titanium than bone.' },
 ];
+
+/** The crew the Magpie starts with. */
+export const STARTING_ROSTER: CrewId[] = ['rook', 'sabine'];

@@ -1,0 +1,143 @@
+/**
+ * Crew levels, derived stats and skill bars. Level, skill points, sockets and stats are
+ * computed from XP, nodes and implants; only those are stored.
+ */
+import { DISCIPLINE_DEFS, getImplant, getNode, getSkill, hasSkill } from '../content';
+import type { SkillId, StatBonus, UnitStats } from '../types';
+import type { CrewMember } from './meta';
+
+/** XP needed to reach each level (index 0 = level 1). */
+export const XP_THRESHOLDS = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];
+export const MAX_LEVEL = XP_THRESHOLDS.length;
+export const BAR_SIZE = 8;
+/** Levels that open an implant socket. */
+export const SOCKET_LEVELS = [3, 6];
+/** Levels that add +1 power. */
+export const POWER_LEVELS = [4, 8];
+export const HP_PER_LEVEL = 2;
+
+export function levelOf(xp: number): number {
+  let level = 1;
+  for (let i = 1; i < XP_THRESHOLDS.length; i++) if (xp >= XP_THRESHOLDS[i]!) level = i + 1;
+  return level;
+}
+
+/** XP progress within the current level: { into, needed } (needed 0 at max level). */
+export function levelProgress(xp: number): { level: number; into: number; needed: number } {
+  const level = levelOf(xp);
+  if (level >= MAX_LEVEL) return { level, into: 0, needed: 0 };
+  const base = XP_THRESHOLDS[level - 1]!;
+  return { level, into: xp - base, needed: XP_THRESHOLDS[level]! - base };
+}
+
+export function spentPoints(member: Pick<CrewMember, 'nodes'>): number {
+  return member.nodes.reduce((sum, id) => sum + getNode(id).cost, 0);
+}
+
+/** Unspent skill points: one per level after the first. */
+export function skillPoints(member: Pick<CrewMember, 'xp' | 'nodes'>): number {
+  return levelOf(member.xp) - 1 - spentPoints(member);
+}
+
+export function implantSockets(member: Pick<CrewMember, 'xp'>): number {
+  const level = levelOf(member.xp);
+  return SOCKET_LEVELS.filter((l) => level >= l).length;
+}
+
+function addBonus(stats: UnitStats, bonus: StatBonus): void {
+  for (const key of ['maxHp', 'maxShield', 'defense', 'speed', 'initiative', 'accuracy', 'power'] as const) {
+    stats[key] += bonus[key] ?? 0;
+  }
+  for (const [save, value] of Object.entries(bonus.saves ?? {})) stats.saves[save as keyof UnitStats['saves']] += value ?? 0;
+}
+
+/** Combat stats: class base + levels + tree passives + implants. */
+export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants'>): UnitStats {
+  const stats = structuredClone(DISCIPLINE_DEFS[member.discipline].stats);
+  const level = levelOf(member.xp);
+  stats.maxHp += (level - 1) * HP_PER_LEVEL;
+  stats.power += POWER_LEVELS.filter((l) => level >= l).length;
+  for (const id of member.nodes) {
+    const grant = getNode(id).grants;
+    if (grant.kind === 'stats') addBonus(stats, grant.bonus);
+  }
+  for (const id of member.implants) addBonus(stats, getImplant(id).bonus);
+  return stats;
+}
+
+/** Skills this crew member can put on the bar: unlocked tree skills plus Neural Siphon. */
+export function unlockedSkills(member: Pick<CrewMember, 'nodes'>): SkillId[] {
+  const out: SkillId[] = [];
+  for (const id of member.nodes) {
+    const grant = getNode(id).grants;
+    if (grant.kind === 'skill') out.push(grant.skill);
+  }
+  out.push('siphon');
+  return out;
+}
+
+export function barSkills(bar: (SkillId | null)[]): SkillId[] {
+  return bar.filter((s): s is SkillId => !!s);
+}
+
+/** Problems with a skill bar (empty = valid). */
+export function validateBar(member: CrewMember, bar: (SkillId | null)[] = member.bar): string[] {
+  const problems: string[] = [];
+  if (bar.length !== BAR_SIZE) problems.push(`The skill bar has ${BAR_SIZE} slots`);
+  const unlocked = new Set(unlockedSkills(member));
+  const seen = new Set<SkillId>();
+  let elites = 0;
+  for (const id of barSkills(bar)) {
+    if (!hasSkill(id)) {
+      problems.push(`Unknown skill ${id}`);
+      continue;
+    }
+    const skill = getSkill(id);
+    if (!unlocked.has(id)) problems.push(`${member.name} has not unlocked ${skill.name}`);
+    if (seen.has(id)) problems.push(`${skill.name} is slotted twice`);
+    seen.add(id);
+    if (skill.slot === 'elite') elites += 1;
+  }
+  if (elites > 1) problems.push('Only one elite skill fits on a bar');
+  if (!barSkills(bar).some((id) => hasSkill(id) && getSkill(id).slot === 'weapon')) problems.push(`${member.name} needs a weapon skill`);
+  return problems;
+}
+
+/**
+ * Fill empty slots with unlocked skills that are not on the bar yet (weapons first, no
+ * second elite). The siphon is left for the player to slot.
+ */
+export function autoFillBar(member: CrewMember): (SkillId | null)[] {
+  const bar = [...member.bar];
+  while (bar.length < BAR_SIZE) bar.push(null);
+  const order = { weapon: 0, heal: 1, utility: 2, elite: 3, universal: 4 } as const;
+  const candidates = unlockedSkills(member)
+    .filter((id) => id !== 'siphon' && !bar.includes(id))
+    .sort((a, b) => order[getSkill(a).slot] - order[getSkill(b).slot]);
+  let elites = barSkills(bar).filter((id) => getSkill(id).slot === 'elite').length;
+  for (const id of candidates) {
+    const free = bar.indexOf(null);
+    if (free < 0) break;
+    if (getSkill(id).slot === 'elite') {
+      if (elites > 0) continue;
+      elites += 1;
+    }
+    bar[free] = id;
+  }
+  return bar;
+}
+
+/** Put a skill (or nothing) in a slot. Moving a skill already on the bar clears its old slot. */
+export function setBarSlot(member: CrewMember, index: number, skillId: SkillId | null): void {
+  if (index < 0 || index >= BAR_SIZE) throw new Error(`Bad slot ${index}`);
+  if (skillId) {
+    if (!unlockedSkills(member).includes(skillId)) throw new Error(`${member.name} has not unlocked ${skillId}`);
+    member.bar = member.bar.map((id) => (id === skillId ? null : id));
+    const skill = getSkill(skillId);
+    if (skill.slot === 'elite') {
+      // One elite per bar: a new elite replaces the old one.
+      member.bar = member.bar.map((id, i) => (i !== index && id && getSkill(id).slot === 'elite' ? null : id));
+    }
+  }
+  member.bar[index] = skillId;
+}

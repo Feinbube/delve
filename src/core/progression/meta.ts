@@ -1,0 +1,89 @@
+/**
+ * Persistent state between contracts: the save file.
+ *
+ * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
+ * choose from for an 8-slot bar). The ship grows through power cores and plants.
+ */
+import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ContractId, type ImplantId, type NodeId, type PlantId } from '../content';
+import type { CrewId, Discipline, SkillId } from '../types';
+import { autoFillBar } from './crew';
+
+export const META_VERSION = 2;
+
+export interface CrewMember {
+  id: CrewId;
+  name: string;
+  discipline: Discipline;
+  bio: string;
+  xp: number;
+  /** Unlocked skill tree nodes (starting nodes included). */
+  nodes: NodeId[];
+  /** Installed implants, one per socket. */
+  implants: ImplantId[];
+  /** The 8-slot skill bar. */
+  bar: (SkillId | null)[];
+}
+
+export interface ContractRecord {
+  completed: boolean;
+  /** Objectives whose rewards came home already (a replay pays only XP for these). */
+  collected: string[];
+  attempts: number;
+}
+
+export interface MetaState {
+  version: typeof META_VERSION;
+  roster: CrewMember[];
+  /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
+  known: SkillId[];
+  inventory: { psi: number; runes: number; implants: ImplantId[] };
+  ship: { core: 1 | 2 | 3; plants: PlantId[] };
+  contracts: Record<ContractId, ContractRecord>;
+  stats: { launched: number; extractions: number; wipes: number };
+}
+
+export function newCrewMember(id: CrewId): CrewMember {
+  const seed = getCrewSeed(id);
+  const tree = TREES.find((t) => t.discipline === seed.discipline)!;
+  const member: CrewMember = {
+    ...seed,
+    xp: 0,
+    nodes: tree.nodes.filter((n) => n.start).map((n) => n.id),
+    implants: [],
+    bar: new Array<SkillId | null>(8).fill(null),
+  };
+  member.bar = autoFillBar(member);
+  return member;
+}
+
+export function createNewMeta(): MetaState {
+  return {
+    version: META_VERSION,
+    roster: STARTING_ROSTER.map(newCrewMember),
+    known: [...STARTER_SKILLS],
+    inventory: { psi: 0, runes: 0, implants: [] },
+    ship: { core: 1, plants: [] },
+    contracts: {},
+    stats: { launched: 0, extractions: 0, wipes: 0 },
+  };
+}
+
+export function getMember(meta: MetaState, id: CrewId): CrewMember {
+  const member = meta.roster.find((c) => c.id === id);
+  if (!member) throw new Error(`Unknown crew ${id}`);
+  return member;
+}
+
+export function contractRecord(meta: MetaState, id: ContractId): ContractRecord {
+  return meta.contracts[id] ?? { completed: false, collected: [], attempts: 0 };
+}
+
+/** Crew who could still join (not yet on the roster). */
+export function unrecruited(meta: MetaState): CrewId[] {
+  return CREW.map((c) => c.id).filter((id) => !meta.roster.some((m) => m.id === id));
+}
+
+/** Is this a save this build can load? */
+export function isCurrentSave(data: unknown): data is MetaState {
+  return typeof data === 'object' && data !== null && (data as { version?: unknown }).version === META_VERSION;
+}

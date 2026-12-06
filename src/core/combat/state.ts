@@ -21,6 +21,26 @@ export interface TurnEconomy {
   movement: number;
 }
 
+/**
+ * A telegraphed skill being wound up (or a siphon being channelled). It resolves at the
+ * start of the caster's next turn unless interrupted.
+ */
+export interface CastState {
+  skillId: SkillId;
+  /** Target tile at cast time. */
+  target: Vec;
+  /** Unit-targeted casts follow this unit (and fizzle if it leaves line of sight). */
+  targetUnitId: UnitId | null;
+  /** Tiles the cast will hit, fixed when it was started (for the telegraph). */
+  tiles: Vec[];
+  /** Where the caster stood when it started. */
+  from: Vec;
+  /** Neural Siphon: the skill being ripped out. */
+  option?: SkillId;
+}
+
+export type InterruptReason = 'stunned' | 'downed' | 'moved' | 'targetLost';
+
 export interface CombatUnit {
   id: UnitId;
   name: string;
@@ -37,6 +57,8 @@ export interface CombatUnit {
   skills: SkillId[];
   /** A skill siphoned this fight: usable until the fight ends. Replaced by the next capture. */
   echo: SkillId | null;
+  /** Wind-up or siphon channel in progress. */
+  casting: CastState | null;
   cooldowns: Record<SkillId, number>;
   statuses: StatusInstance[];
   state: UnitState;
@@ -66,7 +88,7 @@ export interface CombatState {
   round: number;
   rng: RngState;
   outcome: CombatOutcome;
-  /** Skills the crew already knows (archive + this run's imprints): decides what counts as new. */
+  /** Skill patterns the crew already knows (ship + this expedition): decides what counts as new. */
   archive: SkillId[];
   siphoned: SiphonRecord[];
 }
@@ -90,8 +112,12 @@ export interface CombatSetup {
   map: GridMap;
   units: UnitSpawn[];
   seed: number;
-  /** Skills the crew already knows. Default: none. */
+  /** Skill patterns the crew already knows. Default: none. */
   archive?: SkillId[];
+  /** Ambush: this unit takes the first turn (and keeps first place in the order). */
+  opener?: UnitId;
+  /** Ambush: these units start Surprised and lose their first turn. */
+  surprised?: UnitId[];
 }
 
 // ---------------------------------------------------------------------------
@@ -108,13 +134,16 @@ export type CombatEvent =
   | { type: 'combatStarted'; order: UnitId[]; initiative: Record<UnitId, number> }
   | { type: 'roundStarted'; round: number }
   | { type: 'turnStarted'; unitId: UnitId; round: number }
-  | { type: 'turnSkipped'; unitId: UnitId; reason: 'stunned' }
+  | { type: 'turnSkipped'; unitId: UnitId; reason: 'stunned' | 'surprised' }
   | { type: 'turnEnded'; unitId: UnitId }
   | { type: 'moved'; unitId: UnitId; path: Vec[] }
   | { type: 'forcedMove'; unitId: UnitId; from: Vec; to: Vec }
   | { type: 'teleported'; unitId: UnitId; from: Vec; to: Vec }
   | { type: 'dashed'; unitId: UnitId; movement: number }
   | { type: 'skillUsed'; unitId: UnitId; skillId: SkillId; target: Vec; tiles: Vec[] }
+  /** A telegraphed skill (or siphon channel) starts; it resolves at the caster's next turn. */
+  | { type: 'windup'; unitId: UnitId; skillId: SkillId; target: Vec; targetUnitId: UnitId | null; tiles: Vec[] }
+  | { type: 'interrupted'; unitId: UnitId; skillId: SkillId; reason: InterruptReason }
   | { type: 'reactionAttack'; unitId: UnitId; targetId: UnitId; skillId: SkillId }
   | {
       type: 'attackRoll';
@@ -140,8 +169,6 @@ export type CombatEvent =
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }
   | { type: 'revived'; unitId: UnitId; hp: number }
-  /** d100 capture roll: success when roll <= chance (both 0-100). */
-  | { type: 'siphonAttempt'; unitId: UnitId; targetId: UnitId; skillId: SkillId; chance: number; roll: number; success: boolean }
   | { type: 'siphoned'; unitId: UnitId; targetId: UnitId; templateId: string; skillId: SkillId; isNew: boolean }
   | { type: 'echoGained'; unitId: UnitId; skillId: SkillId; replaced: SkillId | null }
   // Environment

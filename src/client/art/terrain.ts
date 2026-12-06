@@ -45,7 +45,8 @@ export interface RoomArt {
 const kindAt = (map: GridMap, x: number, y: number): TileKind => getTile(map, { x, y });
 const isWall = (map: GridMap, x: number, y: number) => kindAt(map, x, y) === 'wall';
 
-export function renderRoom(map: GridMap, theme: Theme, seed = 0): RoomArt {
+/** `floorAt` may tint a tile's floor (rooms on a site each get their own look). */
+export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: number, y: number) => string | undefined): RoomArt {
   const c = canvas(map.width * TILE, map.height * TILE);
   const ctx = ctx2d(c);
   const lights: StaticLight[] = [];
@@ -161,7 +162,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0): RoomArt {
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
       const kind = kindAt(map, tx, ty);
-      if (kind === 'floor' || kind === 'cover') floor(tx, ty, theme.floor);
+      if (kind === 'floor' || kind === 'cover') floor(tx, ty, floorAt?.(tx, ty) ?? theme.floor);
       else if (kind === 'platform') platform(tx, ty);
       else if (kind === 'wall') wall(tx, ty);
     }
@@ -214,25 +215,56 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0): RoomArt {
   return { background: c, lights };
 }
 
-/** Animated starfield for hull breaches (drawn under the room background). */
-export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: number): void {
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
+/** Animated starfield for open space and hull breaches (drawn under the room background). */
+export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: number, view?: { x: number; y: number; w: number; h: number }): void {
+  const x0 = view ? Math.max(0, Math.floor(view.x / TILE) - 1) : 0;
+  const y0 = view ? Math.max(0, Math.floor(view.y / TILE) - 1) : 0;
+  const x1 = view ? Math.min(map.width - 1, Math.ceil((view.x + view.w) / TILE) + 1) : map.width - 1;
+  const y1 = view ? Math.min(map.height - 1, Math.ceil((view.y + view.h) / TILE) + 1) : map.height - 1;
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
       if (getTile(map, { x: tx, y: ty }) !== 'void') continue;
       const X = tx * TILE;
       const Y = ty * TILE;
       ctx.fillStyle = '#02030a';
       ctx.fillRect(X, Y, TILE, TILE);
-      for (let i = 0; i < 6; i++) {
-        const drift = (now / (900 + i * 400)) % TILE;
+      // Parallax: deeper stars drift slower; a few tiles carry a faint nebula wash.
+      if (hash2(tx >> 2, ty >> 2, 301) < 0.18) {
+        ctx.fillStyle = hash2(tx >> 2, ty >> 2, 302) < 0.5 ? 'rgba(60,40,110,0.18)' : 'rgba(30,70,120,0.16)';
+        ctx.fillRect(X, Y, TILE, TILE);
+      }
+      for (let i = 0; i < 4; i++) {
+        const drift = (now / (900 + i * 500)) % TILE;
         const sx = Math.floor(hash2(tx, ty, i) * TILE);
         const sy = Math.floor((hash2(tx, ty, i + 9) * TILE + drift) % TILE);
         const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now / 500 + i * 1.7 + tx));
         ctx.fillStyle = i % 3 === 0 ? `rgba(160,200,255,${twinkle})` : `rgba(255,255,255,${twinkle * 0.7})`;
         ctx.fillRect(X + sx, Y + sy, 1, 1);
       }
+      if (hash2(tx, ty, 303) < 0.015) {
+        // A bright star with a cross glint.
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillRect(X + 7, Y + 6, 1, 3);
+        ctx.fillRect(X + 6, Y + 7, 3, 1);
+      }
     }
   }
 }
+
+/** Floor colours per room theme on a site, so rooms read apart at a glance. */
+export const ROOM_FLOORS: Record<string, string> = {
+  airlock: '#262b36',
+  cargo: '#25272e',
+  fuel_depot: '#2a2720',
+  reactor: '#2c2320',
+  hydroponics: '#1f2a22',
+  breached: '#1d1f26',
+  medbay: '#25303a',
+  barracks: '#262820',
+  chapel: '#2a1f2a',
+  hive: '#261e2c',
+  foundry: '#2e2420',
+  bridge: '#1f2636',
+};
 
 export const tileCenter = (p: Vec): { x: number; y: number } => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });

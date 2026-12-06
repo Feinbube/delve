@@ -1,14 +1,21 @@
-import type { BurstDef, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import { CONTRACTS, type ContractDef, type ContractId } from './contracts';
+import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
+import { IMPLANTS, PLANTS, type ImplantDef, type PlantDef } from './items';
 import { PROPS } from './props';
 import { SKILLS } from './skills';
 import { STATUSES, SURFACES } from './statuses';
+import { TREES, type ClassTree, type TreeNode } from './trees';
 
 export { ENEMIES } from './enemies';
 export { PROPS } from './props';
 export { SKILLS } from './skills';
 export { STATUSES, SURFACES } from './statuses';
-export { DISCIPLINE_DEFS, STARTER_SKILLS, STARTING_CREW } from './crew';
+export { CREW, DISCIPLINE_DEFS, STARTING_ROSTER, type CrewSeed, type DisciplineDef } from './crew';
+export * from './items';
+export * from './trees';
+export * from './contracts';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -24,6 +31,14 @@ const statuses = indexById(STATUSES, 'status');
 const surfaces = indexById(SURFACES, 'surface');
 const enemies = indexById(ENEMIES, 'enemy');
 const props = indexById(PROPS, 'prop');
+const crewSeeds = indexById(CREW, 'crew');
+const implants = indexById(IMPLANTS, 'implant');
+const plants = indexById(PLANTS, 'plant');
+const contracts = indexById(CONTRACTS, 'contract');
+const nodes = indexById(
+  TREES.flatMap((t) => t.nodes),
+  'tree node',
+);
 
 function lookup<T>(map: Map<string, T>, id: string, kind: string): T {
   const found = map.get(id);
@@ -37,10 +52,45 @@ export const getSurface = (id: SurfaceId): SurfaceDef => lookup(surfaces, id, 's
 export const getEnemy = (id: TemplateId): EnemyTemplate => lookup(enemies, id, 'enemy');
 export const getProp = (id: PropId): PropDef => lookup(props, id, 'prop');
 export const hasSkill = (id: SkillId): boolean => skills.has(id);
+export const getCrewSeed = (id: CrewId): CrewSeed => lookup(crewSeeds, id, 'crew member');
+export const getImplant = (id: string): ImplantDef => lookup(implants, id, 'implant');
+export const getPlant = (id: string): PlantDef => lookup(plants, id, 'plant');
+export const getContract = (id: ContractId): ContractDef => lookup(contracts, id, 'contract');
+export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
+export const getTree = (discipline: Discipline): ClassTree => TREES.find((t) => t.discipline === discipline)!;
+
+/** Patterns the ship knows from the start: every class's starting skills. */
+export const STARTER_SKILLS: SkillId[] = TREES.flatMap((t) => t.nodes.filter((n) => n.start && n.grants.kind === 'skill')).map((n) =>
+  n.grants.kind === 'skill' ? n.grants.skill : '',
+);
+
+/** Every skill a crew member of this class can learn from their tree. */
+export function treeSkills(discipline: Discipline): SkillId[] {
+  return getTree(discipline).nodes.flatMap((n) => (n.grants.kind === 'skill' ? [n.grants.skill] : []));
+}
+
+/** Contracts whose enemies carry this skill (a pattern can be siphoned there). */
+export function patternSources(skill: SkillId): ContractDef[] {
+  return CONTRACTS.filter((c) =>
+    c.groups.some((g) => g.members.some((m) => getEnemy(typeof m === 'string' ? m : m.template).skills.includes(skill))),
+  );
+}
+
+/** Contracts that reward this key: a schematic or pattern for a skill, a void rune or psi points. */
+export function keySources(key: { kind: 'pattern'; skill: SkillId } | { kind: 'rune' } | { kind: 'psi' }): ContractDef[] {
+  return CONTRACTS.filter((c) =>
+    c.objectives.some((o) =>
+      o.rewards.some((r) => {
+        if (key.kind === 'pattern') return (r.kind === 'pattern' || r.kind === 'schematic') && r.skill === key.skill;
+        return r.kind === key.kind;
+      }),
+    ),
+  );
+}
 
 /** Skills every unit has without slotting them. */
 export const UNIVERSAL_SKILLS_HOSTILE: SkillId[] = ['dash', 'shove', 'interact'];
-export const UNIVERSAL_SKILLS_CREW: SkillId[] = ['dash', 'shove', 'interact', 'siphon', 'stabilize'];
+export const UNIVERSAL_SKILLS_CREW: SkillId[] = ['dash', 'shove', 'interact', 'stabilize'];
 
 /**
  * Cross-reference check for content. Returns a list of problems (empty = OK).
@@ -59,6 +109,7 @@ export function validateContent(): string[] {
     }
     if (skill.slot === 'universal' && skill.capturable) problems.push(`${skill.id}: universal skills cannot be capturable`);
     if (skill.targeting.kind !== 'self' && skill.range <= 0) problems.push(`${skill.id}: targeted skill needs range > 0`);
+    if (skill.slot === 'elite' && !skill.windup) problems.push(`${skill.id}: elite skills must be telegraphed (windup)`);
   }
   for (const surface of SURFACES) {
     if (surface.applies && !statuses.has(surface.applies.status)) {
@@ -84,6 +135,77 @@ export function validateContent(): string[] {
         problems.push(`${enemy.id}: elite skill ${id} on a non-elite enemy`);
       }
     }
+  }
+  problems.push(...validateProgression());
+  return problems;
+}
+
+/** Trees, crew, items and contracts: every reference resolves and every key can be obtained. */
+function validateProgression(): string[] {
+  const problems: string[] = [];
+  const starters = new Set(STARTER_SKILLS);
+  for (const t of TREES) {
+    const ids = new Set(t.nodes.map((n) => n.id));
+    if (t.nodes.filter((n) => n.start).length !== 4) problems.push(`${t.discipline} tree: needs exactly 4 starting nodes`);
+    const seen = new Set<SkillId>();
+    for (const n of t.nodes) {
+      if (n.parent && !ids.has(n.parent)) problems.push(`${n.id}: unknown parent ${n.parent}`);
+      if (n.parent && getNode(n.parent).branch !== n.branch) problems.push(`${n.id}: parent is in another branch`);
+      if (n.start && (n.cost !== 0 || n.key)) problems.push(`${n.id}: starting nodes are free and need no key`);
+      if (n.grants.kind === 'skill') {
+        const skillId = n.grants.skill;
+        if (!skills.has(skillId)) {
+          problems.push(`${n.id}: unknown skill ${skillId}`);
+          continue;
+        }
+        if (seen.has(skillId)) problems.push(`${n.id}: ${skillId} appears twice in the tree`);
+        seen.add(skillId);
+        const skill = getSkill(skillId);
+        if (skill.slot === 'elite' && n.cost !== 2) problems.push(`${n.id}: elite skills cost 2 points`);
+        if (n.key?.kind === 'pattern' && keySources({ kind: 'pattern', skill: skillId }).length === 0 && patternSources(skillId).length === 0) {
+          problems.push(`${n.id}: no contract provides the ${skillId} pattern`);
+        }
+        if (!n.start && !n.key) problems.push(`${n.id}: skill nodes past the start need a key`);
+        if (n.start && !starters.has(skillId)) problems.push(`${n.id}: starting skill missing from STARTER_SKILLS`);
+      }
+      if (n.key?.kind === 'rune' && keySources({ kind: 'rune' }).length === 0) problems.push(`${n.id}: no contract gives void runes`);
+      if (n.key?.kind === 'psi' && keySources({ kind: 'psi' }).length === 0) problems.push(`${n.id}: no contract gives psi points`);
+    }
+  }
+  for (const id of STARTING_ROSTER) if (!crewSeeds.has(id)) problems.push(`starting roster: unknown crew ${id}`);
+  for (const c of CONTRACTS) {
+    const keys = new Set<string>();
+    for (const g of c.groups) {
+      if (g.at < 0 || g.at > 1) problems.push(`${c.id}: group position must be 0-1`);
+      for (const m of g.members) {
+        const template = typeof m === 'string' ? m : m.template;
+        if (!enemies.has(template)) problems.push(`${c.id}: unknown enemy ${template}`);
+        else if (getEnemy(template).faction !== c.faction) problems.push(`${c.id}: ${template} is not ${c.faction}`);
+        if (typeof m !== 'string' && m.key) keys.add(m.key);
+      }
+    }
+    if (c.objectives.filter((o) => o.primary).length !== 1) problems.push(`${c.id}: needs exactly one primary objective`);
+    for (const o of c.objectives) {
+      if (o.kind === 'hunt') {
+        if (!keys.has(o.carrier)) problems.push(`${c.id}/${o.id}: no group member with key ${o.carrier}`);
+        const carrier = c.groups.flatMap((g) => g.members).find((m) => typeof m !== 'string' && m.key === o.carrier);
+        if (carrier && typeof carrier !== 'string' && enemies.has(carrier.template) && !getEnemy(carrier.template).skills.includes(o.skill)) {
+          problems.push(`${c.id}/${o.id}: ${carrier.template} does not carry ${o.skill}`);
+        }
+      }
+      for (const r of o.rewards) {
+        if ((r.kind === 'pattern' || r.kind === 'schematic') && !skills.has(r.skill)) problems.push(`${c.id}: unknown skill ${r.skill}`);
+        if (r.kind === 'implant' && !implants.has(r.implant)) problems.push(`${c.id}: unknown implant ${r.implant}`);
+        if (r.kind === 'plant' && !plants.has(r.plant)) problems.push(`${c.id}: unknown plant ${r.plant}`);
+        if (r.kind === 'recruit' && !crewSeeds.has(r.crew)) problems.push(`${c.id}: unknown recruit ${r.crew}`);
+      }
+    }
+    for (const req of c.requires.contracts) if (!contracts.has(req)) problems.push(`${c.id}: requires unknown contract ${req}`);
+    if (c.requires.core < c.tier) problems.push(`${c.id}: tier ${c.tier} contracts need core ${c.tier}`);
+  }
+  for (const seed of CREW) {
+    const recruitable = STARTING_ROSTER.includes(seed.id) || CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'recruit' && r.crew === seed.id)));
+    if (!recruitable) problems.push(`crew ${seed.id}: never joins`);
   }
   return problems;
 }

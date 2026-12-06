@@ -2,11 +2,11 @@
  * State mutation: applying damage, statuses, forced movement and whole skills.
  * Every change is mirrored by a CombatEvent so clients can animate and log it.
  */
-import { getStatus, getSurface } from '../content';
+import { getSkill, getStatus, getSurface } from '../content';
 import { rollD20, rollDice } from '../dice';
 import { type Vec } from '../geometry';
+import { hasLineOfSight } from '../grid/los';
 import { surfaceAt } from '../grid/map';
-import { nextInt } from '../rng';
 import type { DamageType, EffectDef, SkillDef, SkillId, StatusId } from '../types';
 import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } from './environment';
 import {
@@ -15,16 +15,17 @@ import {
   attackContext,
   autoFailsSave,
   bestCaptureOption,
-  capturePercent,
   damageablePropAt,
+  getUnit,
   isActive,
   newSkillsOn,
   predictForcedMove,
   saveBonus,
   saveDC,
   stat,
+  unitAt,
 } from './queries';
-import type { CombatEvent, CombatState, CombatUnit } from './state';
+import type { CombatEvent, CombatState, CombatUnit, InterruptReason } from './state';
 
 type Events = CombatEvent[];
 
@@ -64,7 +65,15 @@ export function dealDamage(
   if (element && rawAmount > 0) applyElement(state, [target.pos], element, sourceId, events);
 }
 
+/** Break a wind-up or siphon channel in progress. */
+export function interruptCast(unit: CombatUnit, reason: InterruptReason, events: Events): void {
+  if (!unit.casting) return;
+  events.push({ type: 'interrupted', unitId: unit.id, skillId: unit.casting.skillId, reason });
+  unit.casting = null;
+}
+
 function incapacitate(_state: CombatState, unit: CombatUnit, byId: string | null, events: Events): void {
+  interruptCast(unit, 'downed', events);
   unit.hp = 0;
   unit.statuses = [];
   if (unit.faction === 'crew') {
@@ -96,6 +105,8 @@ export function applyStatus(target: CombatUnit, status: StatusId, turns: number,
   if (existing) existing.turnsLeft = Math.max(existing.turnsLeft, turns);
   else target.statuses.push({ id: status, turnsLeft: turns, sourceId });
   events.push({ type: 'statusApplied', unitId: target.id, status, turns });
+  const flags = getStatus(status).flags ?? [];
+  if (flags.includes('stunned') || flags.includes('surprised')) interruptCast(target, 'stunned', events);
 }
 
 export function cleanse(target: CombatUnit, events: Events): void {
@@ -126,6 +137,7 @@ export function forcedMove(
   events: Events,
 ): void {
   if (!isActive(unit)) return;
+  interruptCast(unit, 'moved', events);
   const from = { ...unit.pos };
   const { path, blocked, falls } = predictForcedMove(state, unit, origin, distance, mode);
   const steps = falls ? path.slice(0, -1) : path;
@@ -143,24 +155,17 @@ export function forcedMove(
 // ---------------------------------------------------------------------------
 
 /**
- * d100 against capturePercent. Success: the target dies, the skill is recorded for
- * imprinting, and the siphoner can use it for the rest of the fight (its "echo").
- * Failure: psionic backlash.
+ * The end of a siphon channel that was not interrupted: certain success. The target
+ * dies, the pattern is recorded for the haul, and the siphoner can use the skill for
+ * the rest of the fight (its "echo").
  */
-export function attemptSiphon(state: CombatState, caster: CombatUnit, target: CombatUnit, option: SkillId | undefined, events: Events): void {
+export function completeSiphon(state: CombatState, caster: CombatUnit, target: CombatUnit, option: SkillId | undefined, events: Events): void {
   const skillId = option ?? bestCaptureOption(state, target);
   if (!skillId) return;
-  const chance = capturePercent(target);
-  const roll = nextInt(state.rng, 1, 100);
-  const success = roll <= chance;
-  events.push({ type: 'siphonAttempt', unitId: caster.id, targetId: target.id, skillId, chance, roll, success });
-  if (!success) {
-    dealDamage(state, caster, rollDice(state.rng, '1d6'), 'psionic', target.id, events);
-    return;
-  }
   const isNew = newSkillsOn(state, target).includes(skillId);
   state.siphoned.push({ by: caster.id, templateId: target.sourceId, skillId, isNew });
   events.push({ type: 'siphoned', unitId: caster.id, targetId: target.id, templateId: target.sourceId, skillId, isNew });
+  interruptCast(target, 'downed', events);
   target.hp = 0;
   target.state = 'dead';
   target.statuses = [];
@@ -174,6 +179,47 @@ export function attemptSiphon(state: CombatState, caster: CombatUnit, target: Co
     caster.cooldowns[skillId] = 0;
     events.push({ type: 'echoGained', unitId: caster.id, skillId, replaced });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Wind-ups
+// ---------------------------------------------------------------------------
+
+function startCast(state: CombatState, caster: CombatUnit, skill: SkillDef, target: Vec, events: Events, option?: SkillId): void {
+  const from = { ...caster.pos };
+  const occupant = skill.targeting.kind === 'unit' ? unitAt(state, target) : undefined;
+  const tiles = areaTiles(state, skill, target, from);
+  caster.casting = { skillId: skill.id, target: { ...target }, targetUnitId: occupant?.id ?? null, tiles, from, ...(option ? { option } : {}) };
+  events.push({ type: 'windup', unitId: caster.id, skillId: skill.id, target: { ...target }, targetUnitId: occupant?.id ?? null, tiles });
+  // The siphon tether holds the target in place for the channel.
+  if (occupant && skill.effects.some((e) => e.type === 'siphon')) applyStatus(occupant, 'rooted', 1, caster.id, events);
+}
+
+/**
+ * Resolve the caster's wind-up at the start of its turn. Unit-targeted casts follow the
+ * target and fizzle if it died or left line of sight.
+ */
+export function resolveCast(state: CombatState, caster: CombatUnit, events: Events): void {
+  const cast = caster.casting;
+  if (!cast || !isActive(caster)) return;
+  const skill = getSkill(cast.skillId);
+  let target = cast.target;
+  let targetUnit: CombatUnit | undefined;
+  if (cast.targetUnitId) {
+    targetUnit = getUnit(state, cast.targetUnitId);
+    if (!isActive(targetUnit) || !hasLineOfSight(state.map, caster.pos, targetUnit.pos)) {
+      interruptCast(caster, 'targetLost', events);
+      return;
+    }
+    target = targetUnit.pos;
+  }
+  caster.casting = null;
+  if (targetUnit && skill.effects.some((e) => e.type === 'siphon')) {
+    events.push({ type: 'skillUsed', unitId: caster.id, skillId: skill.id, target: { ...target }, tiles: [{ ...target }] });
+    completeSiphon(state, caster, targetUnit, cast.option, events);
+    return;
+  }
+  resolveSkill(state, caster, skill, { ...target }, cast.from, events, cast.option);
 }
 
 // ---------------------------------------------------------------------------
@@ -233,7 +279,7 @@ function applyEffectToUnit(
       }
       return;
     case 'siphon':
-      attemptSiphon(state, caster, target, opts.option, events);
+      completeSiphon(state, caster, target, opts.option, events);
       return;
     case 'teleport':
     case 'createSurface':
@@ -301,16 +347,22 @@ export function resolveAgainst(
 }
 
 /**
- * Execute a validated skill. Order: pay costs -> per-cast effects (teleport, dash,
- * interact) -> per-target resolution (x hits) -> props in the area -> surfaces ->
- * elements (area thermal/energy damage ignites slicks, electrifies pools) -> self effects.
+ * Execute a validated skill: pay its costs, then resolve it now, or start its wind-up.
  */
 export function executeSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, target: Vec, events: Events, option?: SkillId): void {
   if (skill.cost === 'action') caster.economy.action = false;
   else caster.economy.bonus = false;
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
+  if (skill.windup) startCast(state, caster, skill, target, events, option);
+  else resolveSkill(state, caster, skill, target, { ...caster.pos }, events, option);
+}
 
-  const from = { ...caster.pos };
+/**
+ * Resolve a skill cast from `from`. Order: per-cast effects (teleport, dash, interact) ->
+ * per-target resolution (x hits) -> props in the area -> surfaces -> elements (area
+ * thermal/energy damage ignites slicks, electrifies pools) -> self effects.
+ */
+function resolveSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, target: Vec, from: Vec, events: Events, option?: SkillId): void {
   const tiles = areaTiles(state, skill, target, from);
   events.push({ type: 'skillUsed', unitId: caster.id, skillId: skill.id, target: { ...target }, tiles });
 

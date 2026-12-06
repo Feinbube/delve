@@ -24,6 +24,13 @@ export const STATUSES: StatusDef[] = [
     flags: ['stunned', 'exposed'],
   },
   {
+    id: 'surprised',
+    name: 'Surprised',
+    description: 'Caught off guard by an ambush: loses its next turn.',
+    kind: 'debuff',
+    flags: ['surprised'],
+  },
+  {
     id: 'rooted',
     name: 'Rooted',
     description: 'Cannot move.',

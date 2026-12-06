@@ -133,8 +133,28 @@ export class Director {
         this.advance(120);
         return;
       case 'turnSkipped':
-        this.at(0, () => fx.float('STUNNED', '#ffe066', this.unitPt(e.unitId)));
+        this.at(0, () => fx.float(e.reason === 'surprised' ? 'SURPRISED' : 'STUNNED', '#ffe066', this.unitPt(e.unitId)));
         this.advance(450);
+        return;
+      case 'windup': {
+        const siphon = e.skillId === 'siphon';
+        this.at(0, () => {
+          const from = this.unitPt(e.unitId);
+          fx.float(siphon ? 'CHANNELLING' : `${getSkill(e.skillId).name.toUpperCase()}!`, siphon ? '#f3c6ff' : '#ff8a6a', { x: from.x, y: from.y - 8 }, 1100, 10);
+          fx.ring(from, 3, 14, siphon ? '#c07cff' : '#ff6b5a', 500);
+          fx.light(from, 22, siphon ? '#c07cff' : '#ff5a4a', 700, 0.8);
+          if (siphon && e.targetUnitId) fx.beam(from, this.unitPt(e.targetUnitId), '#9a4ae0', '#f3c6ff', 900, 'tether');
+        });
+        this.advance(520);
+        return;
+      }
+      case 'interrupted':
+        this.at(0, () => {
+          const at = this.unitPt(e.unitId);
+          fx.float('INTERRUPTED', '#ffffff', { x: at.x, y: at.y - 8 }, 1100, 12);
+          fx.burst(at, ['#ffffff', '#ffe066'], 10, 40, { life: 350 });
+        });
+        this.advance(420);
         return;
       case 'moved': {
         const steps = e.path;
@@ -382,12 +402,8 @@ export class Director {
         });
         this.advance(240);
         return;
-      case 'siphonAttempt':
-        this.siphon(e);
-        return;
       case 'siphoned':
-        this.at(0, () => fx.stream(this.unitPt(e.targetId), this.unitPt(e.unitId), ['#f3c6ff', '#c07cff', '#ffffff'], 40));
-        this.advance(350);
+        this.siphon(e);
         return;
       case 'echoGained':
         this.at(0, () => {
@@ -571,28 +587,22 @@ export class Director {
     this.advance(violent ? 320 : 200);
   }
 
-  private siphon(e: Extract<CombatEvent, { type: 'siphonAttempt' }>): void {
+  private siphon(e: Extract<CombatEvent, { type: 'siphoned' }>): void {
     const fx = this.fx;
     const from = this.unitPt(e.unitId);
     const to = this.unitPt(e.targetId);
     this.at(0, () => {
-      fx.beam(from, to, '#9a4ae0', '#f3c6ff', 900, 'tether');
-      fx.float(`${e.chance}%`, '#f3c6ff', { x: to.x, y: to.y - 10 }, 900, 6);
-      fx.light(to, 24, '#c07cff', 900, 0.9);
+      fx.beam(from, to, '#9a4ae0', '#f3c6ff', 700, 'tether');
+      fx.light(to, 24, '#c07cff', 700, 0.9);
     });
-    for (let i = 0; i < 6; i++) this.at(i * 110, () => fx.stream(this.unitPt(e.targetId), this.unitPt(e.unitId), ['#f3c6ff', '#c07cff'], 4));
-    this.at(760, () => {
-      if (e.success) {
-        fx.float('CAPTURED', '#f3c6ff', { x: to.x, y: to.y - 4 }, 1400, 18);
-        fx.ring(to, 2, 16, '#f3c6ff', 500);
-        fx.light(to, 40, '#e0a0ff', 500, 1.2);
-        fx.addShake(2, 250);
-      } else {
-        fx.float('RESISTED', '#ff6b6b', { x: to.x, y: to.y - 4 }, 1200, 14);
-        fx.burst(from, DAMAGE_COLORS.psionic, 12, 60, { life: 400 });
-      }
+    for (let i = 0; i < 6; i++) this.at(i * 90, () => fx.stream(this.unitPt(e.targetId), this.unitPt(e.unitId), ['#f3c6ff', '#c07cff', '#ffffff'], 6));
+    this.at(600, () => {
+      fx.float(e.isNew ? 'PATTERN CAPTURED' : 'SIPHONED', '#f3c6ff', { x: to.x, y: to.y - 4 }, 1400, 18);
+      fx.ring(to, 2, 16, '#f3c6ff', 500);
+      fx.light(to, 40, '#e0a0ff', 500, 1.2);
+      fx.addShake(2, 250);
     });
-    this.advance(800);
+    this.advance(650);
   }
 }
 

@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeUnit,
-  autoResolve,
+  applyCommand,
   createCombat,
-  createRng,
+  autopilot,
+  autoSpend,
+  CONTRACTS,
+  createNewMeta,
   decide,
-  ENEMIES,
-  enemySpawns,
-  generateRoomLayout,
   getUnit,
-  pickEnemies,
-  threatBudget,
+  mapFromAscii,
+  newCrewMember,
+  SKILLS,
+  startExpedition,
+  startFight,
+  unrecruited,
   validateCommand,
-  type EnemyFaction,
-  type UnitSpawn,
+  XP_THRESHOLDS,
 } from '../src/core';
 import { arena, giveTurn, OPEN_ROOM, spawn } from './helpers';
 
@@ -61,79 +64,81 @@ describe('AI', () => {
 
     // A badly wounded foe carrying a skill the crew lacks: a sure capture beats a shot.
     const weak = arena(OPEN_ROOM, [
-      spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle']),
+      spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon']),
       spawn('b', 'hostile', { x: 2, y: 3 }, ['shock_maul'], {}, 5),
       spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
     ]);
     giveTurn(weak, 'a');
     expect(decide(weak).at(-1)).toMatchObject({ skillId: 'siphon', target: { x: 2, y: 3 } });
+
+    // Nothing new to learn: just shoot it.
+    const known = createCombat({
+      map: mapFromAscii(OPEN_ROOM),
+      units: [
+        spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon']),
+        spawn('b', 'hostile', { x: 2, y: 3 }, ['shock_maul'], {}, 5),
+        spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
+      ],
+      seed: 1,
+      archive: ['shock_maul'],
+    }).state;
+    giveTurn(known, 'a');
+    expect(decide(known).at(-1)).not.toMatchObject({ skillId: 'siphon' });
+  });
+
+  it('interrupts a telegraphed elite attack when it can', () => {
+    const state = arena(OPEN_ROOM, [
+      spawn('a', 'crew', { x: 2, y: 2 }, ['rail_rifle', 'stasis_lock']),
+      spawn('w', 'hostile', { x: 6, y: 2 }, ['shock_maul', 'seismic_slam'], { maxHp: 60, saves: { body: 0, reflex: 0, mind: -30 } }),
+    ]);
+    giveTurn(state, 'w');
+    applyCommand(state, { type: 'useSkill', unitId: 'w', skillId: 'seismic_slam', target: { x: 6, y: 2 } });
+    giveTurn(state, 'a');
+    expect(decide(state).at(-1)).toMatchObject({ skillId: 'stasis_lock', target: { x: 6, y: 2 } });
   });
 });
 
 describe('AI vs AI fuzzing', () => {
-  const factions: EnemyFaction[] = ['scavengers', 'synthetics', 'xenos', 'cult'];
-  const party = (pos: { x: number; y: number }[]): UnitSpawn[] => [
-    spawn('van', 'crew', pos[0]!, ['shock_maul', 'breach_shotgun', 'adrenal_surge', 'bulwark', 'mag_tether', 'seismic_slam'], {
-      maxHp: 36,
-      maxShield: 10,
-      defense: 15,
-      speed: 5,
-      accuracy: 5,
-      power: 3,
-    }),
-    spawn('mrk', 'crew', pos[1]!, ['rail_rifle', 'quickdraw', 'field_dressing', 'target_paint', 'suppressing_fire', 'deadeye'], {
-      maxHp: 27,
-      maxShield: 6,
-      defense: 13,
-      accuracy: 6,
-      power: 3,
-    }),
-    spawn('eng', 'crew', pos[2]!, ['arc_caster', 'rivet_driver', 'shield_projector', 'frag_grenade', 'incendiary_grenade', 'smoke_canister'], {
-      maxHp: 28,
-      maxShield: 8,
-      accuracy: 5,
-      power: 3,
-    }),
-    spawn('med', 'crew', pos[3]!, ['needle_pistol', 'sedative_jab', 'triage', 'combat_stim', 'purge_protocol', 'nanite_cloud'], {
-      maxHp: 28,
-      maxShield: 6,
-      accuracy: 5,
-      power: 3,
-    }),
-    spawn('psi', 'crew', pos[4]!, ['mind_spike', 'kinetic_wave', 'psychic_mending', 'phase_step', 'stasis_lock', 'singularity'], {
-      maxHp: 24,
-      maxShield: 6,
-      accuracy: 5,
-      power: 4,
-    }),
-  ];
-
-  it('every faction and room kind plays out to a result without illegal commands', () => {
-    let fights = 0;
-    for (let seed = 1; seed <= 24; seed++) {
-      const faction = factions[seed % factions.length]!;
-      const kind = (['combat', 'elite', 'boss'] as const)[seed % 3]!;
-      const rng = createRng(seed);
-      const layout = generateRoomLayout(rng);
-      const hostiles = enemySpawns(rng, pickEnemies(rng, faction, kind, threatBudget(1 + (seed % 3), kind, seed % 4)), layout.hostileSpawns, 1);
-      const { state } = createCombat({ seed, map: layout.map, units: [...party(layout.crewSpawns.slice(0, 5)), ...hostiles] });
-      autoResolve(state, 600);
-      expect(['victory', 'defeat']).toContain(state.outcome);
-      fights++;
+  /** A veteran crew of five with every class, so all kinds of skills get exercised. */
+  function veterans() {
+    const meta = createNewMeta();
+    meta.ship.core = 3;
+    meta.known = SKILLS.map((s) => s.id);
+    meta.inventory.runes = 20;
+    meta.inventory.psi = 20;
+    for (const id of unrecruited(meta)) meta.roster.push(newCrewMember(id));
+    for (const m of meta.roster) {
+      m.xp = XP_THRESHOLDS[XP_THRESHOLDS.length - 1]!;
+      autoSpend(meta, m.id);
     }
-    expect(fights).toBe(24);
-  }, 30_000);
+    return meta;
+  }
+
+  it('every contract plays out to an extraction or a wipe without illegal commands', () => {
+    const meta = veterans();
+    const party = meta.roster.slice(0, 5).map((m) => m.id);
+    for (const contract of CONTRACTS) {
+      const exp = startExpedition(meta, contract.id, party, 1);
+      const phase = autopilot(exp);
+      expect(['extracted', 'wiped'], contract.id).toContain(phase);
+      expect(exp.stats.fights, contract.id).toBeGreaterThan(0);
+    }
+  }, 60_000);
 
   it('only ever proposes legal first commands', () => {
-    for (let seed = 100; seed < 112; seed++) {
-      const rng = createRng(seed);
-      const layout = generateRoomLayout(rng);
-      const hostiles = enemySpawns(rng, ENEMIES.filter((e) => e.tier !== 'boss').slice(seed % 10, (seed % 10) + 4), layout.hostileSpawns, 2);
-      const { state } = createCombat({ seed, map: layout.map, units: [...party(layout.crewSpawns.slice(0, 5)), ...hostiles] });
-      const [cmd] = decide(state);
-      expect(cmd).toBeDefined();
-      expect(validateCommand(state, cmd!)).toBeNull();
-      expect(getUnit(state, activeUnit(state)!.id)).toBeDefined();
+    const meta = veterans();
+    const party = meta.roster.slice(0, 5).map((m) => m.id);
+    for (const contract of CONTRACTS) {
+      const exp = startExpedition(meta, contract.id, party, 2);
+      for (const group of exp.groups) {
+        const fork = structuredClone(exp);
+        startFight(fork, [group.id]);
+        const state = fork.combat!;
+        const [cmd] = decide(state);
+        expect(cmd, contract.id).toBeDefined();
+        expect(validateCommand(state, cmd!), contract.id).toBeNull();
+        expect(getUnit(state, activeUnit(state)!.id)).toBeDefined();
+      }
     }
   });
 });

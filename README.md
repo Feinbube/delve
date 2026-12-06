@@ -44,15 +44,19 @@ npm run build      # typecheck + production build into dist/
    is where you level crew, unlock tree nodes, install implants and set skill bars.
 2. **Bounty board:** pick a contract. The brief lists objectives, every reward, XP, the
    threat, named targets and party size. Choose your crew and launch.
-3. **Explore:** click to move the party, or select one crew member to move alone. Red cones
-   are enemy sight ranges; step into one and the fight starts. Use a skill on an unaware
-   enemy (or the fuel cell next to it) to ambush: they lose their first turn.
+3. **Explore:** click to move the party; shift-click (or select a portrait first) to move
+   one crew member alone. Drag or `WASD` to pan, the mouse wheel to zoom. Red areas are
+   enemy sight ranges (`V` toggles them); a path that would be seen turns red. Step into
+   one and the fight starts. Use a skill (`1`–`8`) on an unaware enemy, or the fuel cell
+   next to it, to ambush: they lose their first turn.
 4. **Fight:** click a highlighted tile to move. Press `1`–`8` (or click) to pick a skill,
    then a target. Hover for hit chances, save odds and what a shot sets off. `E` ends the
    turn, `Esc` cancels, `Space` skips animations. Red floor markings are telegraphed
    attacks: get out, or stun, shove or down the caster to interrupt.
 5. **Capture:** with Neural Siphon slotted, get within 2 tiles of a foe below half HP
-   (elites must be stunned or rooted), siphon it and keep it from breaking the channel.
+   (elites must be stunned or rooted) and siphon it: a bonus action that ends your turn,
+   so a Mag Tether or Stasis Lock followed by the siphon is one turn's work. Keep the
+   target's friends from breaking the channel until your next turn.
 6. **Collect and extract:** walk onto items and stranded crew, then return to the airlock.
    A wipe loses everything from the contract.
 

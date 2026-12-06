@@ -37,22 +37,26 @@ src/
       mapgen.ts            Site generation from a contract's fixed seed: room shapes,
                            corridors, hull and space, themes, placement of groups and objectives
       state.ts             ExpeditionState and ExploreEvent types
-      explore.ts           Start, vision and fog, party movement, detection, pickups,
-                           med-gel, extraction
+      vision.ts            Fog of war (what the crew has seen), who spots whom
+      explore.ts           Start (with threat scaling), party movement, detection,
+                           pickups, med-gel, extraction
       fight.ts             Start a fight in place (detected or ambush), end it (carry-over)
       results.ts           Apply an extraction or a wipe to the MetaState
+      autopilot.ts         Plays a whole expedition with the AI (tests and the sim)
     index.ts               Public API barrel
   client/                  Browser UI (DOM + Canvas 2D), no game rules
-    app.ts                 Screen router
-    save.ts                Versioned localStorage save
+    app.ts                 Screen router and the actions screens call (launch, go, ...)
+    save.ts                Versioned localStorage save (meta and a running expedition)
     screens/
-      ship.ts              The Magpie hub: stations, idle crew
+      ship.ts              The Magpie hub: clickable cross-section, resources, tabs
       board.ts             Bounty board, contract brief, party selection
       crew.ts              Crew screen: stats, skill tree, implants, 8-slot bar
+      stations.ts          Pattern archive and ship status (reactor, hydroponics, stores)
       expedition.ts        The site: camera, fog, exploring, fights in place
       combatHud.ts         Combat controls: skill bar, initiative, inspector, tooltips
       debrief.ts           What came home: rewards, XP, level-ups
-    art/                   Pixel art built in code: sprites, icons, font, terrain, ship
+    art/                   Pixel art built in code: sprites, icons, font, terrain,
+                           ship.ts (the hub cross-section, drawn from the save)
     render/
       view.ts              ViewModel: what the screen shows (lags the rules while animating)
       director.ts          Turns events into a timed show on the ViewModel

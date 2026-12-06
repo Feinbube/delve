@@ -1,12 +1,13 @@
 /**
- * Draws one frame of the tactical map at native pixel size (16px tiles). The canvas is
- * scaled up by an integer factor in CSS for crisp pixels.
+ * Draws one frame of a site map at native pixel size (16px tiles). The canvas is scaled
+ * up by an integer factor in CSS for crisp pixels, and panned by the camera.
  *
- * Layers: starfield -> room -> surfaces -> tile overlays -> shadows -> y-sorted crates,
- * props and units -> smoke/steam -> effects -> lighting -> markers and floating text.
+ * Layers: starfield -> rooms -> surfaces -> tile overlays -> shadows -> y-sorted crates,
+ * props and units -> smoke/steam -> effects -> lighting -> fog of war -> markers, labels
+ * and floating text.
  */
-import { getProp, getTile, type CombatState, type Vec } from '../../core';
-import { textSprite } from '../art/font';
+import { getProp, getTile, type GridMap, type Vec } from '../../core';
+import { textSprite, textWidth } from '../art/font';
 import { cached, canvas, ctx2d, hash2, silhouette } from '../art/pixels';
 import { coverSprite, hovers, propFlash, propSprite, unitFlash, unitSprite } from '../art/sprites';
 import { drawGas, drawSurfaces, surfaceLight } from '../art/surfaces';
@@ -19,6 +20,8 @@ export interface Overlay {
   reachable?: Set<string>;
   path?: Vec[];
   pathWarn?: boolean;
+  /** Steps after this index walk into a hostile's sight (drawn red). */
+  pathSpottedAt?: number | null;
   targets?: Vec[];
   targetKind?: 'harm' | 'help' | 'capture';
   area?: Vec[];
@@ -27,8 +30,51 @@ export interface Overlay {
 }
 
 export interface Markers {
-  /** Hostiles carrying skills the crew has not captured: unitId -> capture % (0 if too healthy). */
-  dataCores: Map<string, number>;
+  /** Hostiles carrying patterns the ship lacks: 'ready' once a siphon could start. */
+  cores: Map<string, 'ready' | 'carrier'>;
+  /** Hunt targets named by the contract. */
+  hunts: Set<string>;
+}
+
+export interface Scene {
+  fog?: FogLayer;
+  /** Visible region in map pixels (things outside are skipped). */
+  view?: { x: number; y: number; w: number; h: number };
+  labels?: { x: number; y: number; text: string; color: string }[];
+  objectives?: { pos: Vec; kind: 'retrieve' | 'rescue' | 'airlock' }[];
+  /** Floor watched by visible hostiles (faint red). */
+  sight?: Set<string>;
+  /** Tiles that telegraphed wind-ups will hit. */
+  telegraphs?: Vec[];
+}
+
+/**
+ * Fog of war at one pixel per tile, drawn scaled up with smoothing for soft edges:
+ * black where nothing is known, dimmed where explored but out of sight.
+ */
+export class FogLayer {
+  readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {
+    this.canvas = canvas(width, height);
+    this.ctx = ctx2d(this.canvas);
+  }
+
+  update(explored: number[], visible: Set<number>): void {
+    const img = this.ctx.createImageData(this.width, this.height);
+    for (let i = 0; i < this.width * this.height; i++) {
+      const alpha = visible.has(i) ? 0 : explored[i] === 1 ? 150 : 255;
+      img.data[i * 4 + 0] = 2;
+      img.data[i * 4 + 1] = 3;
+      img.data[i * 4 + 2] = 10;
+      img.data[i * 4 + 3] = alpha;
+    }
+    this.ctx.putImageData(img, 0, 0);
+  }
 }
 
 const PROP_LIGHT: Record<string, string> = { power_node: '#4fd8ff', fuel_cell: '#ff9b3d', toxic_vat: '#b6ff4a', coolant_tank: '#9fe8ff' };
@@ -39,57 +85,70 @@ export class WorldRenderer {
   private readonly light: HTMLCanvasElement;
   private readonly lctx: CanvasRenderingContext2D;
   private room: RoomArt;
+  private covers: Vec[] = [];
 
   constructor(
-    private readonly state: CombatState,
+    private readonly getMap: () => GridMap,
     private readonly theme: Theme,
     seed: number,
+    floorAt?: (x: number, y: number) => string | undefined,
   ) {
-    const w = state.map.width * TILE;
-    const h = state.map.height * TILE;
+    const map = getMap();
+    const w = map.width * TILE;
+    const h = map.height * TILE;
     this.canvas = canvas(w, h);
     this.ctx = ctx2d(this.canvas);
     this.light = canvas(w, h);
     this.lctx = ctx2d(this.light);
-    this.room = renderRoom(state.map, theme, seed);
+    this.room = renderRoom(map, theme, seed, floorAt);
+    for (let ty = 0; ty < map.height; ty++) for (let tx = 0; tx < map.width; tx++) if (getTile(map, { x: tx, y: ty }) === 'cover') this.covers.push({ x: tx, y: ty });
+  }
+
+  private get map(): GridMap {
+    return this.getMap();
   }
 
   private lift(x: number, y: number): number {
-    return getTile(this.state.map, { x: Math.round(x), y: Math.round(y) }) === 'platform' ? PLATFORM_LIFT : 0;
+    return getTile(this.map, { x: Math.round(x), y: Math.round(y) }) === 'platform' ? PLATFORM_LIFT : 0;
   }
 
-  draw(now: number, vm: ViewModel, fx: Effects, overlay: Overlay, markers: Markers): void {
+  draw(now: number, vm: ViewModel, fx: Effects, overlay: Overlay, markers: Markers, scene: Scene = {}): void {
     const ctx = this.ctx;
-    const map = this.state.map;
+    const map = this.map;
+    const view = scene.view ?? { x: 0, y: 0, w: this.canvas.width, h: this.canvas.height };
+    const margin = TILE * 3;
+    const inView = (px: number, py: number) => px >= view.x - margin && px <= view.x + view.w + margin && py >= view.y - margin && py <= view.y + view.h + margin;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#02030a';
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.fillRect(view.x, view.y, view.w, view.h);
     const shake = fx.shake();
     ctx.translate(shake.x, shake.y);
 
-    drawVoid(ctx, map, now);
-    ctx.drawImage(this.room.background, 0, 0);
+    drawVoid(ctx, map, now, view);
+    ctx.drawImage(this.room.background, view.x, view.y, view.w, view.h, view.x, view.y, view.w, view.h);
     drawSurfaces(ctx, map, vm.surfaces, now);
+    if (scene.sight) this.drawSight(now, scene.sight);
+    if (scene.telegraphs) this.drawTelegraphs(now, scene.telegraphs);
     this.drawOverlayTiles(now, overlay);
+    if (scene.objectives) for (const o of scene.objectives) this.drawObjective(now, o.pos, o.kind);
 
     // Y-sorted actors: cover crates, props, units.
     type Actor = { y: number; draw: () => void };
     const actors: Actor[] = [];
-    for (let ty = 0; ty < map.height; ty++) {
-      for (let tx = 0; tx < map.width; tx++) {
-        if (getTile(map, { x: tx, y: ty }) !== 'cover') continue;
-        const sprite = coverSprite(Math.floor(hash2(tx, ty, 77) * 3));
-        actors.push({ y: ty + 0.1, draw: () => ctx.drawImage(sprite, tx * TILE + (TILE - sprite.width) / 2, ty * TILE + TILE - sprite.height) });
-      }
+    for (const c of this.covers) {
+      if (!inView(c.x * TILE, c.y * TILE)) continue;
+      const sprite = coverSprite(Math.floor(hash2(c.x, c.y, 77) * 3));
+      actors.push({ y: c.y + 0.1, draw: () => ctx.drawImage(sprite, c.x * TILE + (TILE - sprite.width) / 2, c.y * TILE + TILE - sprite.height) });
     }
     for (const [key, p] of vm.props) {
       const [tx, ty] = key.split(',').map(Number) as [number, number];
+      if (!inView(tx * TILE, ty * TILE)) continue;
       actors.push({ y: ty + 0.2, draw: () => this.drawProp(now, tx, ty, p.prop, p.shake, p.used) });
       p.shake = Math.max(0, p.shake - 0.08);
     }
     for (const u of vm.units.values()) {
       if (u.gone) continue;
-      actors.push({ y: u.y + (u.state === 'downed' ? 0.05 : 0.5), draw: () => this.drawUnit(now, u, vm.activeId === u.id, overlay.selectedId === u.id, markers.dataCores.get(u.id)) });
+      actors.push({ y: u.y + (u.state === 'downed' ? 0.05 : 0.5), draw: () => this.drawUnit(now, u, vm.activeId === u.id, overlay.selectedId === u.id, markers.cores.get(u.id)) });
       u.flash = Math.max(0, u.flash - 0.12);
     }
     actors.sort((a, b) => a.y - b.y);
@@ -97,13 +156,83 @@ export class WorldRenderer {
 
     drawGas(ctx, map, vm.surfaces, now);
     fx.drawWorld(ctx, now);
-    this.drawLighting(now, vm, fx);
+    this.drawLighting(now, vm, fx, view);
+    if (scene.fog) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(scene.fog.canvas, 0, 0, scene.fog.width * TILE, scene.fog.height * TILE);
+      ctx.restore();
+    }
 
     // UI-ish layers stay readable above the darkness.
-    for (const u of vm.units.values()) if (!u.gone && u.state !== 'dead') this.drawUnitHud(now, u, vm.activeId === u.id, markers.dataCores.get(u.id));
+    if (scene.labels) for (const l of scene.labels) this.drawLabel(l.x, l.y, l.text, l.color);
+    for (const u of vm.units.values()) if (!u.gone && u.state !== 'dead') this.drawUnitHud(now, u, vm.activeId === u.id, markers.cores.get(u.id), markers.hunts.has(u.id));
     this.drawHover(now, overlay);
     fx.drawText(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  private drawLabel(x: number, y: number, text: string, color: string): void {
+    const sprite = textSprite(text.toUpperCase(), color);
+    const X = Math.round(x - textWidth(text.toUpperCase()) / 2);
+    this.ctx.globalAlpha = 0.85;
+    this.ctx.drawImage(sprite, X, Math.round(y));
+    this.ctx.globalAlpha = 1;
+  }
+
+  private drawSight(now: number, sight: Set<string>): void {
+    const ctx = this.ctx;
+    const a = 0.07 + 0.03 * Math.sin(now / 400);
+    ctx.fillStyle = `rgba(255,70,60,${a})`;
+    for (const key of sight) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      ctx.fillRect(x * TILE, y * TILE - this.lift(x, y), TILE, TILE);
+    }
+    ctx.fillStyle = 'rgba(255,90,70,0.35)';
+    for (const key of sight) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      if ((x + y) % 2 === 0) ctx.fillRect(x * TILE + 7, y * TILE + 7 - this.lift(x, y), 2, 2);
+    }
+  }
+
+  private drawTelegraphs(now: number, tiles: Vec[]): void {
+    const ctx = this.ctx;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 140);
+    for (const p of tiles) {
+      const X = p.x * TILE;
+      const Y = p.y * TILE - this.lift(p.x, p.y);
+      ctx.fillStyle = `rgba(255,40,30,${0.18 + pulse * 0.2})`;
+      ctx.fillRect(X + 1, Y + 1, TILE - 2, TILE - 2);
+      ctx.fillStyle = `rgba(255,120,90,${0.5 + pulse * 0.4})`;
+      for (let i = 0; i < TILE; i += 4) {
+        ctx.fillRect(X + i, Y + 1, 2, 1);
+        ctx.fillRect(X + i, Y + TILE - 2, 2, 1);
+      }
+    }
+  }
+
+  private drawObjective(now: number, p: Vec, kind: 'retrieve' | 'rescue' | 'airlock'): void {
+    const ctx = this.ctx;
+    const color = kind === 'airlock' ? '#4fd8ff' : kind === 'rescue' ? '#7dff9a' : '#ffd24a';
+    const bob = Math.round(Math.sin(now / 260) * 1.5);
+    const cx = p.x * TILE + TILE / 2;
+    const top = p.y * TILE - 10 + bob;
+    const r = 5 + Math.round((Math.sin(now / 300) + 1) * 1.5);
+    ctx.fillStyle = color;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + now / 1200;
+      ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(p.y * TILE + TILE - 4 + Math.sin(a) * r * 0.45), 1, 1);
+    }
+    // A beacon diamond above the tile.
+    ctx.fillStyle = '#07090f';
+    ctx.fillRect(cx - 4, top - 1, 9, 7);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - 3, top + 2, 7, 1);
+    ctx.fillRect(cx - 2, top + 1, 5, 3);
+    ctx.fillRect(cx - 1, top, 3, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx, top + 2, 1, 1);
+    if (kind === 'airlock') this.drawLabel(cx, p.y * TILE + TILE + 2, 'extract', color);
   }
 
   private drawOverlayTiles(now: number, o: Overlay): void {
@@ -134,14 +263,19 @@ export class WorldRenderer {
       }
     }
     if (o.path && o.path.length > 0) {
-      ctx.fillStyle = o.pathWarn ? '#ffb347' : '#9df0ff';
-      for (const p of o.path) {
+      const spotted = o.pathSpottedAt ?? null;
+      o.path.forEach((p, i) => {
+        ctx.fillStyle = spotted !== null && i >= spotted ? '#ff5a4a' : o.pathWarn && spotted === null ? '#ffb347' : '#9df0ff';
         const cx = p.x * TILE + TILE / 2;
         const cy = p.y * TILE + TILE / 2 - this.lift(p.x, p.y);
         ctx.fillRect(cx - 1, cy - 1, 2, 2);
+      });
+      if (spotted !== null && o.path[spotted]) {
+        const at = o.path[spotted];
+        this.ctx.drawImage(textSprite('!', '#ff5a4a'), at.x * TILE + 6, at.y * TILE - 2 - this.lift(at.x, at.y));
       }
       const end = o.path[o.path.length - 1]!;
-      this.brackets(end.x, end.y, o.pathWarn ? '#ffb347' : '#9df0ff', 1 + Math.round(pulse));
+      this.brackets(end.x, end.y, spotted !== null ? '#ff5a4a' : o.pathWarn ? '#ffb347' : '#9df0ff', 1 + Math.round(pulse));
     }
     if (o.targets) {
       const color = o.targetKind === 'help' ? '#7dff9a' : o.targetKind === 'capture' ? '#e0a0ff' : '#ff6b5a';
@@ -197,7 +331,7 @@ export class WorldRenderer {
     return { cx: u.x * TILE + TILE / 2 + u.ox, feet: u.y * TILE + TILE - 2 - this.lift(u.x, u.y) + u.oy + bob };
   }
 
-  private drawUnit(now: number, u: UnitView, active: boolean, selected: boolean, dataCore: number | undefined): void {
+  private drawUnit(now: number, u: UnitView, active: boolean, selected: boolean, core: 'ready' | 'carrier' | undefined): void {
     const ctx = this.ctx;
     const flip = u.facing < 0;
     const sprite = unitSprite(u, flip);
@@ -205,8 +339,8 @@ export class WorldRenderer {
     const groundY = u.y * TILE + TILE - 3 - this.lift(u.x, u.y);
 
     // Ground rings: active unit, selection, capture-ready glow.
-    if (u.state === 'active' && (active || selected || (dataCore ?? 0) >= 50)) {
-      const color = (dataCore ?? 0) >= 50 && !active ? '#c07cff' : active ? (u.faction === 'crew' ? '#62d7ff' : '#ff6b5a') : '#ffffff';
+    if (u.state === 'active' && (active || selected || core === 'ready')) {
+      const color = core === 'ready' && !active ? '#c07cff' : active ? (u.faction === 'crew' ? '#62d7ff' : '#ff6b5a') : '#ffffff';
       const r = 6 + (active ? Math.round(Math.sin(now / 200)) : 0);
       ctx.fillStyle = color;
       for (let i = 0; i < 20; i++) {
@@ -253,7 +387,7 @@ export class WorldRenderer {
     ctx.globalAlpha = 1;
   }
 
-  private drawUnitHud(now: number, u: UnitView, active: boolean, dataCore: number | undefined): void {
+  private drawUnitHud(now: number, u: UnitView, active: boolean, core: 'ready' | 'carrier' | undefined, hunted: boolean): void {
     const ctx = this.ctx;
     const sprite = unitSprite(u, false);
     const { cx, feet } = this.unitAnchor(u, now);
@@ -275,10 +409,10 @@ export class WorldRenderer {
     const frac = u.hp / Math.max(1, u.maxHp);
     ctx.fillStyle = u.faction === 'crew' ? (frac > 0.5 ? '#5ee88a' : frac > 0.25 ? '#ffd24a' : '#ff4b4b') : '#ff5a4a';
     ctx.fillRect(X, Y, Math.max(u.hp > 0 ? 1 : 0, Math.round(w * frac)), 2);
-    // Capture threshold tick (75% HP: below it the siphon can be attempted).
-    if (u.faction === 'hostile' && dataCore !== undefined) {
+    // Siphon threshold tick (half HP).
+    if (u.faction === 'hostile' && core !== undefined) {
       ctx.fillStyle = '#e0a0ff';
-      ctx.fillRect(X + Math.round(w * 0.75), Y - 1, 1, 4);
+      ctx.fillRect(X + Math.round(w * 0.5), Y - 1, 1, 4);
     }
     // Status pips.
     u.statuses.slice(0, 4).forEach((s, i) => {
@@ -288,8 +422,8 @@ export class WorldRenderer {
       ctx.fillRect(X + i * 4, Y + 4, 2, 2);
     });
     // Data core: an uncaptured skill rides on this hostile.
-    if (dataCore !== undefined) {
-      const ready = dataCore >= 50;
+    if (core !== undefined) {
+      const ready = core === 'ready';
       const pulse = Math.sin(now / (ready ? 120 : 300)) > 0;
       const dx = Math.round(cx);
       const dy = Y - (u.maxShield > 0 && u.shield > 0 ? 9 : 7);
@@ -302,10 +436,14 @@ export class WorldRenderer {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(dx, dy, 1, 1);
     }
+    if (hunted) {
+      const label = textSprite('HUNT', '#f3c6ff');
+      ctx.drawImage(label, Math.round(cx - label.width / 2), Y - (core !== undefined ? 17 : 10) - (active ? 6 : 0));
+    }
     if (active && u.state === 'active') {
       const bounce = Math.round(Math.sin(now / 160) * 1.5);
       const color = u.faction === 'crew' ? '#62d7ff' : '#ff6b5a';
-      const ay = Y - (dataCore !== undefined ? 14 : 8) + bounce;
+      const ay = Y - (core !== undefined ? 14 : 8) + bounce;
       ctx.fillStyle = '#07090f';
       ctx.fillRect(Math.round(cx) - 3, ay - 1, 7, 4);
       ctx.fillStyle = color;
@@ -315,14 +453,16 @@ export class WorldRenderer {
     }
   }
 
-  private drawLighting(now: number, vm: ViewModel, fx: Effects): void {
+  private drawLighting(now: number, vm: ViewModel, fx: Effects, view: { x: number; y: number; w: number; h: number }): void {
     const l = this.lctx;
-    const w = this.light.width;
-    const h = this.light.height;
+    const vx = Math.max(0, Math.floor(view.x));
+    const vy = Math.max(0, Math.floor(view.y));
+    const w = Math.min(this.light.width - vx, Math.ceil(view.w));
+    const h = Math.min(this.light.height - vy, Math.ceil(view.h));
     l.globalCompositeOperation = 'source-over';
-    l.clearRect(0, 0, w, h);
+    l.clearRect(vx, vy, w, h);
     l.fillStyle = this.theme.ambient;
-    l.fillRect(0, 0, w, h);
+    l.fillRect(vx, vy, w, h);
     const lights: { x: number; y: number; r: number; color: string; k: number }[] = [];
     for (const s of this.room.lights) lights.push({ x: s.x, y: s.y, r: s.radius * (0.92 + 0.08 * Math.sin(now / 700 + s.x)), color: s.color, k: 0.7 });
     for (const [key, s] of vm.surfaces) {
@@ -347,8 +487,10 @@ export class WorldRenderer {
       const fade = 1 - t.age / t.life;
       lights.push({ x: t.x, y: t.y, r: t.radius, color: t.color, k: Math.min(1, t.intensity * fade) });
     }
+    const near = (L: { x: number; y: number; r: number }) => L.x + L.r >= vx && L.x - L.r <= vx + w && L.y + L.r >= vy && L.y - L.r <= vy + h;
+    const shown = lights.filter(near);
     l.globalCompositeOperation = 'destination-out';
-    for (const L of lights) {
+    for (const L of shown) {
       const g = l.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
       g.addColorStop(0, `rgba(0,0,0,${Math.min(1, L.k)})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -356,9 +498,9 @@ export class WorldRenderer {
       l.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
     }
     const ctx = this.ctx;
-    ctx.drawImage(this.light, 0, 0);
+    ctx.drawImage(this.light, vx, vy, w, h, vx, vy, w, h);
     ctx.globalCompositeOperation = 'lighter';
-    for (const L of lights) {
+    for (const L of shown) {
       if (L.color === '#cfe8ff' || L.color === '#ffb0a0') continue;
       const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
       g.addColorStop(0, hexAlpha(L.color, 0.22 * L.k));
@@ -376,7 +518,7 @@ export class WorldRenderer {
     const sy = this.canvas.height / rect.height;
     const x = Math.floor(((clientX - rect.left) * sx) / TILE);
     const y = Math.floor(((clientY - rect.top) * sy) / TILE);
-    if (x < 0 || y < 0 || x >= this.state.map.width || y >= this.state.map.height) return null;
+    if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return null;
     return { x, y };
   }
 

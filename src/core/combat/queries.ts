@@ -79,8 +79,9 @@ export function reactionSkill(unit: CombatUnit): SkillDef | undefined {
 // ---------------------------------------------------------------------------
 
 /** Can `foe` take an opportunity attack against `mover` right now? */
-export function canMakeOpportunityAttack(foe: CombatUnit, mover: CombatUnit): boolean {
+export function canMakeOpportunityAttack(state: CombatState, foe: CombatUnit, mover: CombatUnit): boolean {
   return (
+    !holdsReaction(state, foe, mover) &&
     isActive(foe) &&
     areFoes(foe, mover) &&
     foe.economy.reaction &&
@@ -90,11 +91,24 @@ export function canMakeOpportunityAttack(foe: CombatUnit, mover: CombatUnit): bo
   );
 }
 
+/**
+ * Crew with a siphon among them hold their reaction against a weakened pattern carrier,
+ * so an automatic hit never kills a capture.
+ */
+export function holdsReaction(state: CombatState, attacker: CombatUnit, target: CombatUnit): boolean {
+  return (
+    attacker.faction === 'crew' &&
+    target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD &&
+    newSkillsOn(state, target).length > 0 &&
+    state.units.some((u) => u.faction === 'crew' && isActive(u) && u.skills.includes('siphon'))
+  );
+}
+
 /** Foes whose opportunity attack a walk along `path` (starting at the unit) would provoke. */
 export function provokers(state: CombatState, unit: CombatUnit, path: Vec[]): CombatUnit[] {
   const steps = [unit.pos, ...path];
   return state.units.filter((foe) => {
-    if (!canMakeOpportunityAttack(foe, unit)) return false;
+    if (!canMakeOpportunityAttack(state, foe, unit)) return false;
     for (let i = 0; i < steps.length - 1; i++) {
       if (chebyshev(foe.pos, steps[i]!) <= 1 && chebyshev(foe.pos, steps[i + 1]!) > 1) return true;
     }
@@ -262,8 +276,8 @@ export function targetBlocker(state: CombatState, unit: CombatUnit, skill: Skill
   if (t.who === 'enemy' && !areFoes(occupant, unit)) return 'Needs an enemy';
   if (t.who === 'ally' && areFoes(occupant, unit)) return 'Needs an ally';
   if (hasEffect(skill, 'siphon')) {
-    if (capturableSkills(occupant).length === 0) return 'No skills to siphon';
-    if (capturePercent(occupant) <= 0) return 'Too healthy to siphon: wound it first';
+    const problem = siphonBlocker(occupant);
+    if (problem) return problem;
   }
   return null;
 }
@@ -484,19 +498,79 @@ export function newSkillsOn(state: CombatState, unit: CombatUnit): SkillId[] {
   return capturableSkills(unit).filter((id) => !known.has(id));
 }
 
+/** Below this share of max HP a foe can be siphoned. */
+export const SIPHON_HP_THRESHOLD = 0.5;
+
+export interface SiphonCondition {
+  label: string;
+  met: boolean;
+}
+
 /**
- * Capture chance in whole percent (the engine rolls d100 against this exact number).
- * 0% at 75% HP or more, rising to 100% at 25% HP. Stunned or rooted: +25%.
- * Elites -15%, bosses -25%. Wound first, then siphon.
+ * What a siphon on `target` needs, each marked met or not (shown in tooltips).
+ * Range (2 tiles) is checked like any other skill range.
  */
-export function capturePercent(target: CombatUnit): number {
-  const base = (0.75 - target.hp / target.stats.maxHp) / 0.5;
-  if (base <= 0) return 0;
-  let p = Math.min(1, base);
-  if (hasFlag(target, 'stunned') || hasFlag(target, 'rooted')) p += 0.25;
-  if (target.tier === 'elite') p -= 0.15;
-  if (target.tier === 'boss') p -= 0.25;
-  return Math.round(Math.min(1, Math.max(0, p)) * 100);
+export function siphonConditions(target: CombatUnit): SiphonCondition[] {
+  const out: SiphonCondition[] = [
+    { label: 'Carries a skill to take', met: capturableSkills(target).length > 0 },
+    { label: 'Below half HP', met: target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD },
+  ];
+  if (target.tier === 'elite' || target.tier === 'boss') {
+    out.push({ label: 'Stunned or Rooted (elites and bosses)', met: hasFlag(target, 'stunned') || hasFlag(target, 'rooted') });
+  }
+  return out;
+}
+
+/** Why `target` cannot be siphoned right now, or null if it can. */
+export function siphonBlocker(target: CombatUnit): string | null {
+  if (capturableSkills(target).length === 0) return 'No skills to siphon';
+  if (target.hp >= target.stats.maxHp * SIPHON_HP_THRESHOLD) return 'Too healthy to siphon: get it below half HP';
+  if ((target.tier === 'elite' || target.tier === 'boss') && !hasFlag(target, 'stunned') && !hasFlag(target, 'rooted')) {
+    return 'Elites and bosses must be Stunned or Rooted first';
+  }
+  return null;
+}
+
+/** Is someone channelling a siphon on this unit? Returns the caster. */
+export function siphonedBy(state: CombatState, target: CombatUnit): CombatUnit | undefined {
+  return state.units.find((u) => u.casting?.skillId === 'siphon' && u.casting.targetUnitId === target.id && isActive(u));
+}
+
+// ---------------------------------------------------------------------------
+// Telegraphs (wind-ups)
+// ---------------------------------------------------------------------------
+
+/** Tiles a cast will hit when it resolves (unit-targeted casts follow their target). */
+export function castTiles(state: CombatState, caster: CombatUnit): Vec[] {
+  const cast = caster.casting;
+  if (!cast) return [];
+  if (cast.targetUnitId) {
+    const target = state.units.find((u) => u.id === cast.targetUnitId);
+    if (!target || target.state === 'dead') return [];
+    if (!getSkill(cast.skillId).targeting.area) return [target.pos];
+    return areaTiles(state, getSkill(cast.skillId), target.pos, cast.from);
+  }
+  return cast.tiles;
+}
+
+/** Tiles threatened by harmful casts of `unit`'s foes (the AI steps out of these). */
+export function telegraphedTiles(state: CombatState, unit: CombatUnit): Set<string> {
+  const out = new Set<string>();
+  for (const foe of foesOf(state, unit)) {
+    if (!foe.casting || foe.casting.skillId === 'siphon' || !isHarmful(getSkill(foe.casting.skillId))) continue;
+    for (const p of castTiles(state, foe)) out.add(vecKey(p));
+  }
+  return out;
+}
+
+/** Would this effect on a casting unit break its cast? */
+export function interruptsCast(effect: SkillDef['effects'][number]): boolean {
+  if (effect.type === 'push' || effect.type === 'pull') return true;
+  if (effect.type === 'applyStatus') {
+    const flags = getStatus(effect.status).flags ?? [];
+    return flags.includes('stunned') || flags.includes('surprised');
+  }
+  return false;
 }
 
 const CAPTURE_PRIORITY: Record<SkillSlot, number> = { elite: 0, weapon: 1, utility: 2, heal: 3, universal: 4 };

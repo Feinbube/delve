@@ -1,0 +1,100 @@
+/**
+ * The AI plays a whole contract: walk to each objective (and each Hunt carrier), fight
+ * whatever spots the crew with the combat AI on both sides, patch up with med-gel, then
+ * walk back to the airlock and extract. Used by the balance sim and the tests; players
+ * can lean on the same combat AI with auto-battle.
+ */
+import { autoResolve } from '../combat/autoplay';
+import type { CombatEvent } from '../combat/state';
+import { getContract } from '../content';
+import { chebyshev, DIRS8, octile, vecKey, type Vec } from '../geometry';
+import { isWalkable } from '../grid/map';
+import { floodFill } from '../grid/path';
+import { endFight, extract, extractBlocker, moveParty, useMedgel } from './explore';
+import type { ExpeditionState } from './state';
+
+export interface AutopilotOptions {
+  /** Stop after this many moves (safety valve). */
+  maxMoves?: number;
+  /** Go home as soon as the primary objective is done. */
+  primaryOnly?: boolean;
+  /** Sees every fight's combat events (the sim counts reactions, siphons, falls). */
+  onCombatEvents?: (events: CombatEvent[]) => void;
+}
+
+/** Where the crew wants to go next: the nearest open objective or Hunt carrier. */
+function nextGoal(exp: ExpeditionState, primaryOnly: boolean): Vec | null {
+  const contract = getContract(exp.contractId);
+  const leader = exp.crew[0]!;
+  const goals: Vec[] = [];
+  for (const o of exp.objectives) {
+    if (o.done) continue;
+    const def = contract.objectives.find((d) => d.id === o.id)!;
+    if (primaryOnly && !def.primary) continue;
+    if (o.pos) goals.push(o.pos);
+    else if (def.kind === 'hunt') {
+      // Only worth chasing if someone can siphon.
+      if (!exp.crew.some((c) => c.skills.includes('siphon'))) continue;
+      const carrier = exp.hostiles.find((h) => h.alive && h.key === def.carrier);
+      if (!carrier) continue;
+      const beside = DIRS8.map((d) => ({ x: carrier.pos.x + d.x, y: carrier.pos.y + d.y })).find(
+        (p) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && h.pos.x === p.x && h.pos.y === p.y),
+      );
+      if (beside) goals.push(beside);
+    }
+  }
+  if (goals.length === 0) return null;
+  const field = floodFill(exp.map, leader.pos, { budget: Infinity });
+  const reachable = goals.filter((g) => field.has(vecKey(g)));
+  const pool = reachable.length > 0 ? reachable : goals;
+  return pool.reduce((best, g) => (octile(leader.pos, g) < octile(leader.pos, best) ? g : best));
+}
+
+function fightIfNeeded(exp: ExpeditionState, opts: AutopilotOptions): void {
+  for (let guard = 0; guard < 20 && exp.phase === 'combat' && exp.combat; guard++) {
+    const events = autoResolve(exp.combat);
+    opts.onCombatEvents?.(events);
+    if (exp.combat.outcome === 'ongoing') {
+      // Stalemate guard: call it a loss rather than spin forever.
+      exp.combat.outcome = 'defeat';
+    }
+    endFight(exp);
+  }
+}
+
+function patchUp(exp: ExpeditionState): void {
+  for (const c of [...exp.crew].sort((a, b) => a.hp / a.stats.maxHp - b.hp / b.stats.maxHp)) {
+    if (exp.medgel <= 0) return;
+    if (c.hp < c.stats.maxHp * 0.45) useMedgel(exp, c.id);
+  }
+}
+
+/** Play the contract to the end. Returns the final phase. */
+export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): ExpeditionState['phase'] {
+  const maxMoves = opts.maxMoves ?? 60;
+  const primaryOnly = opts.primaryOnly ?? false;
+  for (let move = 0; move < maxMoves; move++) {
+    fightIfNeeded(exp, opts);
+    if (exp.phase !== 'explore') return exp.phase;
+    patchUp(exp);
+    const goal = nextGoal(exp, primaryOnly) ?? exp.airlock;
+    const leader = exp.crew[0]!;
+    if (chebyshev(goal, exp.airlock) === 0 && extractBlocker(exp) === null) {
+      extract(exp);
+      return exp.phase;
+    }
+    const before = vecKey(leader.pos);
+    moveParty(exp, leader.id, goal);
+    if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
+      // Stuck: give up on this goal by heading home.
+      moveParty(exp, leader.id, exp.airlock);
+      if (extractBlocker(exp) === null) {
+        extract(exp);
+        return exp.phase;
+      }
+    }
+  }
+  fightIfNeeded(exp, opts);
+  if (exp.phase === 'explore' && extractBlocker(exp) === null) extract(exp);
+  return exp.phase;
+}

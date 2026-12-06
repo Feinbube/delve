@@ -1,30 +1,37 @@
 /**
- * Headless balance simulation: the AI plays whole delves for the crew.
+ * Headless balance simulation: the AI plays whole campaigns.
  *
- *   npm run sim                       # 40 runs, default party
- *   npm run sim -- --runs 200 --party rook,sabine,taro --push 2
+ *   npm run sim                         # 8 campaigns
+ *   npm run sim -- --runs 20 --seed 7
  *
- * --push N  keep descending until deck N's boss is dead (otherwise extract at the
- *           first opportunity). Prints survival, fight win rates by faction/room kind,
- *           and which skills get captured — the numbers to watch when tuning content.
+ * Each campaign starts from a new save and plays like a sensible player: take the next
+ * contract on the board, slot Neural Siphon when there is a Hunt, spend skill points,
+ * install implants, and replay a finished contract for XP after a wipe. The combat AI
+ * plays both sides. Prints, per contract, how often the crew pulls it off and how long
+ * fights take: the numbers to watch when tuning content.
  */
 import {
-  autoResolve,
-  canDescend,
-  canExtract,
+  applyResult,
+  autopilot,
+  autoSpend,
+  BAR_SIZE,
+  boardContracts,
+  CONTRACTS,
   createNewMeta,
-  currentRoom,
-  descend,
-  enterRoom,
-  extract,
-  finishCombat,
+  getContract,
+  getEnemy,
   getSkill,
-  nextRooms,
-  pick,
-  settleRun,
-  startRun,
-  createRng,
-  type RunState,
+  implantSockets,
+  installImplant,
+  levelOf,
+  partySize,
+  recordLaunch,
+  setBarSlot,
+  startExpedition,
+  type CombatEvent,
+  type ContractDef,
+  type CrewMember,
+  type MetaState,
 } from '../src/core';
 
 function arg(name: string, fallback: string): string {
@@ -32,93 +39,146 @@ function arg(name: string, fallback: string): string {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1]! : fallback;
 }
 
-const runs = Number(arg('runs', '40'));
-const party = arg('party', 'rook,sabine,taro,mireille,vestari').split(',');
-const pushTo = Number(arg('push', '1'));
+const runs = Number(arg('runs', '8'));
 const baseSeed = Number(arg('seed', '1'));
+const maxExpeditions = Number(arg('max', '70'));
 
-const fights = new Map<string, { won: number; total: number; rounds: number }>();
-const captured = new Map<string, number>();
-let siphonAttempts = 0;
-let siphonSuccesses = 0;
-let propsDestroyed = 0;
-let falls = 0;
-let reactions = 0;
-let extractions = 0;
-let deepest = 0;
-let roomsTotal = 0;
-
-function record(key: string, won: boolean, rounds: number) {
-  const entry = fights.get(key) ?? { won: 0, total: 0, rounds: 0 };
-  entry.total++;
-  entry.rounds += rounds;
-  if (won) entry.won++;
-  fights.set(key, entry);
+interface ContractStats {
+  attempts: number;
+  successes: number;
+  wipes: number;
+  firstTry: number;
+  firstTotal: number;
+  fights: number;
+  rounds: number;
+  level: number;
+  captures: number;
 }
+const perContract = new Map<string, ContractStats>(CONTRACTS.map((c) => [c.id, { attempts: 0, successes: 0, wipes: 0, firstTry: 0, firstTotal: 0, fights: 0, rounds: 0, level: 0, captures: 0 }]));
+const counters = { siphons: 0, interrupts: 0, windups: 0, reactions: 0, props: 0, falls: 0, ambushes: 0 };
+let finished = 0;
+let expeditionsToFinish = 0;
+const finalLevels: number[] = [];
 
-function playRun(run: RunState, seed: number): void {
-  const choose = createRng(seed ^ 0x5eed);
-  for (let step = 0; step < 200; step++) {
-    if (run.phase === 'extracted' || run.phase === 'wiped') return;
-    if (canDescend(run) && run.depth < pushTo) {
-      descend(run);
-      continue;
-    }
-    if (canExtract(run) && (run.depth >= pushTo || currentRoom(run).kind === 'boss')) {
-      if (currentRoom(run).kind === 'boss' || run.depth >= pushTo) {
-        // Extract at the first opportunity on the target deck.
-        extract(run);
-        return;
-      }
-    }
-    const options = nextRooms(run);
-    if (options.length === 0) {
-      if (canExtract(run)) extract(run);
-      return;
-    }
-    const room = pick(choose, options);
-    enterRoom(run, room.id);
-    if (run.combat) {
-      const events = autoResolve(run.combat, 1000);
-      for (const e of events) {
-        if (e.type === 'siphonAttempt') {
-          siphonAttempts++;
-          if (e.success) siphonSuccesses++;
-        } else if (e.type === 'propDestroyed') propsDestroyed++;
-        else if (e.type === 'fell' && !e.survived) falls++;
-        else if (e.type === 'surfaceReaction') reactions++;
-      }
-      record(`${run.deck.faction.padEnd(10)} ${room.kind}`, run.combat.outcome === 'victory', run.combat.round);
-      finishCombat(run);
-    }
+function countEvents(events: CombatEvent[]): void {
+  for (const e of events) {
+    if (e.type === 'siphoned') counters.siphons++;
+    else if (e.type === 'interrupted') counters.interrupts++;
+    else if (e.type === 'windup') counters.windups++;
+    else if (e.type === 'surfaceReaction') counters.reactions++;
+    else if (e.type === 'propDestroyed') counters.props++;
+    else if (e.type === 'fell' && !e.survived) counters.falls++;
   }
 }
 
+/** Crew who can Stun or Root from their bar (elites must be held still to be siphoned). */
+function canHold(member: CrewMember): boolean {
+  return member.bar.some((id) => id && getSkill(id).effects.some((e) => e.type === 'applyStatus' && (e.status === 'stunned' || e.status === 'rooted')));
+}
+
+/** Hunts whose carrier is an elite or a boss. */
+function eliteHunt(contract: ContractDef): boolean {
+  return contract.objectives.some(
+    (o) =>
+      o.kind === 'hunt' &&
+      contract.groups.some((g) => g.members.some((m) => typeof m !== 'string' && m.key === o.carrier && ['elite', 'boss'].includes(getEnemy(m.template).tier))),
+  );
+}
+
+/** Pick the party: roster order, but bring someone who can Stun or Root to an elite Hunt. */
+function pickParty(meta: MetaState, contract: ContractDef): CrewMember[] {
+  const size = partySize(meta);
+  const party = meta.roster.slice(0, size);
+  if (eliteHunt(contract) && !party.some(canHold)) {
+    const holder = meta.roster.slice(size).find(canHold);
+    if (holder) party[size - 1] = holder;
+  }
+  return party;
+}
+
+/** Slot Neural Siphon, preferring someone who can also Stun or Root (one-turn combo). */
+function slotSiphon(party: CrewMember[], contract: ContractDef): void {
+  for (const m of party) if (m.bar.includes('siphon')) setBarSlot(m, m.bar.indexOf('siphon'), null);
+  const member = (eliteHunt(contract) ? party.find(canHold) : undefined) ?? party.find((m) => m.bar.includes(null)) ?? party[0]!;
+  const free = member.bar.indexOf(null);
+  setBarSlot(member, free >= 0 ? free : BAR_SIZE - 1, 'siphon');
+}
+
+function levelUp(meta: MetaState): void {
+  for (const m of meta.roster) autoSpend(meta, m.id);
+  for (const implant of [...meta.inventory.implants]) {
+    const m = meta.roster.find((x) => x.implants.length < implantSockets(x));
+    if (m) installImplant(meta, m.id, implant);
+  }
+}
+
+function nextContract(meta: MetaState, lastFailed: string | null): ContractDef | null {
+  const board = boardContracts(meta).filter((e) => e.status.available);
+  const attempts = (c: ContractDef) => meta.contracts[c.id]?.attempts ?? 0;
+  // The least-tried open contract (board order breaks ties).
+  const fresh = board.filter((e) => !e.status.completed).sort((a, b) => attempts(a.contract) - attempts(b.contract))[0];
+  if (!fresh) return null;
+  if (lastFailed && attempts(fresh.contract) > 0) {
+    // Everything open has beaten us once: grind XP on the hardest finished contract.
+    const done = board.filter((e) => e.status.completed).sort((a, b) => b.contract.tier - a.contract.tier)[0];
+    if (done) return done.contract;
+  }
+  return fresh.contract;
+}
+
 const started = performance.now();
-for (let i = 0; i < runs; i++) {
+for (let run = 0; run < runs; run++) {
   const meta = createNewMeta();
-  const run = startRun(meta, party, baseSeed + i);
-  playRun(run, baseSeed + i);
-  if (run.phase !== 'extracted' && run.phase !== 'wiped') continue;
-  const summary = settleRun(meta, run);
-  if (summary.outcome === 'extracted') extractions++;
-  deepest = Math.max(deepest, summary.depth);
-  roomsTotal += summary.roomsCleared;
-  for (const id of summary.archived) captured.set(id, (captured.get(id) ?? 0) + 1);
+  let lastFailed: string | null = null;
+  let expeditions = 0;
+  for (; expeditions < maxExpeditions; expeditions++) {
+    const contract = nextContract(meta, lastFailed);
+    if (!contract) break;
+    const party = pickParty(meta, contract);
+    if (contract.objectives.some((o) => o.kind === 'hunt')) slotSiphon(party, contract);
+    const stats = perContract.get(contract.id)!;
+    const first = (meta.contracts[contract.id]?.attempts ?? 0) === 0;
+    const exp = startExpedition(meta, contract.id, party.map((m) => m.id), baseSeed * 1000 + run * 100 + expeditions);
+    recordLaunch(meta);
+    autopilot(exp, { onCombatEvents: countEvents });
+    const result = applyResult(meta, exp);
+    stats.attempts++;
+    stats.fights += exp.stats.fights;
+    stats.rounds += exp.stats.rounds;
+    stats.level += party.reduce((sum, m) => sum + levelOf(m.xp - result.xp), 0) / party.length;
+    stats.captures += exp.haul.patterns.length;
+    counters.ambushes += exp.stats.ambushes;
+    if (result.outcome === 'wiped') stats.wipes++;
+    const success = result.completed;
+    if (success) stats.successes++;
+    if (first) {
+      stats.firstTotal++;
+      if (success) stats.firstTry++;
+    }
+    lastFailed = success ? null : contract.id;
+    levelUp(meta);
+  }
+  if (CONTRACTS.every((c) => meta.contracts[c.id]?.completed)) {
+    finished++;
+    expeditionsToFinish += expeditions;
+  }
+  finalLevels.push(...meta.roster.map((m) => levelOf(m.xp)));
 }
 const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
-const pct = (a: number, b: number) => `${((100 * a) / Math.max(1, b)).toFixed(0)}%`.padStart(4);
-console.log(`\n${runs} runs | party: ${party.join(', ')} | push to deck ${pushTo} | ${elapsed}s`);
-console.log(`extracted ${pct(extractions, runs)} | avg rooms cleared ${(roomsTotal / runs).toFixed(1)} | deepest deck ${deepest}\n`);
+const pct = (a: number, b: number) => (b === 0 ? '   -' : `${((100 * a) / b).toFixed(0)}%`.padStart(4));
+const avg = (a: number, b: number) => (b === 0 ? '  -' : (a / b).toFixed(1).padStart(4));
+console.log(`\n${runs} campaigns | ${elapsed}s`);
 console.log(
-  `siphons ${siphonSuccesses}/${siphonAttempts} succeeded | props destroyed ${propsDestroyed} | foes lost to the void ${falls} | surface reactions ${reactions}\n`,
+  `finished ${pct(finished, runs)} | expeditions to finish ${avg(expeditionsToFinish, finished)} | final crew level ${avg(finalLevels.reduce((a, b) => a + b, 0), finalLevels.length)}`,
 );
-console.log('fight results (faction / room kind):');
-for (const [key, f] of [...fights].sort()) {
-  console.log(`  ${key.padEnd(20)} won ${pct(f.won, f.total)} of ${String(f.total).padStart(4)}  avg ${(f.rounds / f.total).toFixed(1)} rounds`);
-}
-console.log('\nskills archived (times):');
-for (const [id, n] of [...captured].sort((a, b) => b[1] - a[1])) {
-  console.log(`  ${getSkill(id).name.padEnd(20)} ${n}`);
+console.log(
+  `siphons ${counters.siphons} | interrupts ${counters.interrupts} of ${counters.windups} wind-ups | reactions ${counters.reactions} | props destroyed ${counters.props} | foes lost to the void ${counters.falls}\n`,
+);
+console.log('contract              tier  tries  success  first-try  wipes  fights  rounds/fight  party lvl  patterns');
+for (const c of CONTRACTS) {
+  const s = perContract.get(c.id)!;
+  console.log(
+    `${getContract(c.id).name.padEnd(22)} ${String(c.tier).padStart(3)} ${String(s.attempts).padStart(6)}  ${pct(s.successes, s.attempts)}     ${pct(s.firstTry, s.firstTotal)}    ${pct(s.wipes, s.attempts)}   ${avg(s.fights, s.attempts)}     ${avg(s.rounds, s.fights)}         ${avg(s.level, s.attempts)}     ${avg(s.captures, s.attempts)}`,
+  );
 }

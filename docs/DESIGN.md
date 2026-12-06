@@ -14,7 +14,7 @@ Two references set the bar:
 - **Baldur's Gate 3** for play: explore a hand-shaped place, spot the opportunities,
   choose where and how to start the fight, and fight turn by turn with the environment.
 
-Status markers: ✅ built · 🛠 being built (milestone M1, see [ROADMAP.md](ROADMAP.md)) · 🔭 later.
+Status markers: ✅ built (milestone M1, see [ROADMAP.md](ROADMAP.md)) · 🛠 being built · 🔭 later.
 Requirements are numbered in [REQUIREMENTS.md](REQUIREMENTS.md); player-facing user stories
 are in [USER_STORIES.md](USER_STORIES.md).
 
@@ -39,7 +39,7 @@ are in [USER_STORIES.md](USER_STORIES.md).
 
 ---
 
-## The loop 🛠
+## The loop ✅
 
 ```
         ┌──────────────────────────── The Magpie (hub) ───────────────────────────┐
@@ -53,7 +53,7 @@ are in [USER_STORIES.md](USER_STORIES.md).
    Wipe: back to the ship with nothing from this contract.
 ```
 
-## The ship (hub) 🛠
+## The ship (hub) ✅
 
 The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a room:
 
@@ -69,7 +69,7 @@ The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a
 Power core tiers: **Mk I** (party 3, small sites), **Mk II** (party 4, medium sites),
 **Mk III** (party 5, large sites).
 
-## Contracts (bounty board) 🛠
+## Contracts (bounty board) ✅
 
 A contract is authored data, not a random roll:
 
@@ -82,6 +82,9 @@ A contract is authored data, not a random roll:
 - **Reward list:** every collectible and the XP for each objective, shown in full on the
   board.
 - **Threat:** a 1–5 rating, the enemy groups you'll meet and any named elites or bosses.
+  Threat scales the hostiles on site: rank-and-file hostiles get ×(1.3 + 0.1 × threat) HP,
+  elites and bosses ×(1 + 0.07 × threat); every hostile gets +threat−1 power and
+  +⌊threat/2⌋ accuracy.
 - **Requirements:** a power core tier and earlier contracts.
 
 Rules:
@@ -91,7 +94,7 @@ Rules:
 - A **wipe** sends the crew home with nothing from this contract: no items, no XP.
 - Completed contracts can be **replayed** for XP. Rewards already collected stay collected.
 
-## Crew, levels and skill trees 🛠
+## Crew, levels and skill trees ✅
 
 ### Crew
 - Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
@@ -135,7 +138,7 @@ sockets. Installing one consumes it, so you choose who gets it.
   tool costs you a skill.
 - Bars are set on the ship and locked for the contract.
 
-## Collectibles 🛠
+## Collectibles ✅
 
 | Kind | Example | Where | Used for |
 |---|---|---|---|
@@ -149,7 +152,7 @@ sockets. Installing one consumes it, so you choose who gets it.
 | Power core | Core Mk II | Retrieved | Reactor tier: party size, contract tier |
 | Drone recipe 🔭 | Sentry turret | Retrieved | Fabricator / Engineer drones |
 
-## Expeditions (exploring a site) 🛠
+## Expeditions (exploring a site) ✅
 
 - The site is one large map with fog of war. Crew reveal what they can see.
 - **Out of combat** you move in real time: click to move the party (it follows the
@@ -166,7 +169,7 @@ sockets. Installing one consumes it, so you choose who gets it.
 - **Med-gel** heals one crew member by half their max HP, out of combat.
 - **Extraction:** return to the airlock and extract.
 
-## Maps 🛠
+## Maps ✅
 
 Sites are generated from a fixed seed per contract, from building blocks that read clearly:
 
@@ -205,7 +208,9 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   Energy does double damage to shields; toxic and psionic bypass them.
 - **Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Chilled, Shocked,
   Overclocked, Fortified, Regenerating.
-- **Reactions:** leaving a foe's melee reach provokes an opportunity attack.
+- **Reactions:** leaving a foe's melee reach provokes an opportunity attack. While the
+  party has Neural Siphon slotted, crew **hold their reaction** against a foe that is below
+  half HP and still carries a pattern you lack, so an automatic hit never kills a capture.
 - **Downed:** crew at 0 HP are downed, not dead; an ally can Stabilise them.
 
 ### Environment and chain reactions ✅
@@ -216,7 +221,7 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
 - Valves and pumps flood an area (Interact).
 - Hull breaches: forced movement into open space is a fall.
 
-### Telegraphs and interrupts 🛠
+### Telegraphs and interrupts ✅
 - Elite skills have a **wind-up**: the caster commits to a target area (or target unit)
   and the skill fires at the start of its next turn. The area is shown on the floor.
 - A wind-up is **interrupted** if the caster is stunned, downed or moved by force before it
@@ -225,11 +230,13 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
 - Units in a telegraphed area can walk out. The AI does the same, and it tries to
   interrupt your wind-ups.
 
-### Skill capture: a hunt, not a dice roll 🛠
+### Skill capture: a hunt, not a dice roll ✅
 **Neural Siphon** is a slotted skill and a channel:
 
 1. Target a hostile **below half HP** within 2 tiles. Elites and bosses must also be
-   **Stunned or Rooted** when you start.
+   **Stunned or Rooted** when you start. Starting the channel is a bonus action that ends
+   your turn, so one crew member can Stun or Root and then siphon in the same turn
+   (Mag Tether pulls the target in and Roots it: a natural combo).
 2. The siphon tethers the target (it is Rooted while the channel lasts) and completes at
    the start of your next turn.
 3. It **succeeds for certain** if your crew member is still up and wasn't stunned or
@@ -243,7 +250,7 @@ The fight around a capture becomes the puzzle: weaken but don't kill, stun or ro
 elite, protect the channelling crew member, and keep the target's friends from breaking
 the tether.
 
-## Readability and learning curve 🛠
+## Readability and learning curve ✅
 
 - **One thing at a time:** every action gets an announcement banner (who, what, on whom)
   and the camera follows it. Playback defaults to a readable speed; Space skips it.
@@ -260,14 +267,18 @@ the tether.
 - **Auto-battle** stays as an option, but contracts are tuned so the AI loses fights that a
   thinking player wins (see Balance).
 
-## Look and feel ✅ / 🛠
+## Look and feel ✅
 
 - Pixel art at 16 px per tile, scaled by whole numbers. Sprites are built in code. ✅
 - Rooms themed per faction with 3/4 walls, lit strips, platforms, animated surfaces and
   lighting. ✅
-- 🛠 Starfield outside the hull; fog of war; a camera that pans across large sites.
-- 🛠 The *Magpie* hub as an animated cross-section with crew idling in their stations.
-- 🛠 Larger crew portraits for the crew screen.
+- Starfield outside the hull; fog of war; a camera that pans and zooms across large
+  sites (drag, WASD, mouse wheel). ✅
+- The *Magpie* hub as an animated cross-section: crew walk the decks, the archive lights
+  a shelf per known pattern, plants grow in hydroponics, the reactor glows by core tier,
+  the workshop shows what is in stores. Click a room to open its station. ✅
+- Large crew portraits on the crew screen. ✅
+- 🔭 Hand-drawn portraits and per-room props on the hub.
 
 ## Balance targets
 

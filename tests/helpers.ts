@@ -1,9 +1,11 @@
 import {
   activeUnit,
+  applyCommand,
   createCombat,
   getUnit,
   mapFromAscii,
   stat,
+  type CombatEvent,
   type CombatState,
   type UnitSpawn,
   type UnitStats,
@@ -56,6 +58,17 @@ export function giveTurn(state: CombatState, unitId: string): void {
   const unit = getUnit(state, unitId);
   unit.economy = { action: true, bonus: true, reaction: true, movement: stat(unit, 'speed') };
   if (activeUnit(state)?.id !== unitId) throw new Error('giveTurn failed');
+}
+
+/** End turns until it is `unitId`'s turn; returns everything that happened on the way. */
+export function passUntil(state: CombatState, unitId: string): CombatEvent[] {
+  const events: CombatEvent[] = [];
+  for (let guard = 0; guard < 30 && state.outcome === 'ongoing'; guard++) {
+    const current = activeUnit(state)!;
+    if (current.id === unitId) break;
+    events.push(...applyCommand(state, { type: 'endTurn', unitId: current.id }));
+  }
+  return events;
 }
 
 export const OPEN_ROOM = [

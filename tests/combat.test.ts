@@ -33,7 +33,7 @@ describe('combat setup', () => {
 
   it('gives crew and hostiles their universal skills', () => {
     const state = arena(OPEN_ROOM, [spawn('a', 'crew', { x: 1, y: 1 }, ['shock_maul']), spawn('b', 'hostile', { x: 8, y: 4 }, ['shock_maul'])]);
-    expect(getUnit(state, 'a').skills).toEqual(['shock_maul', 'dash', 'shove', 'interact', 'siphon', 'stabilize']);
+    expect(getUnit(state, 'a').skills).toEqual(['shock_maul', 'dash', 'shove', 'interact', 'stabilize']);
     expect(getUnit(state, 'b').skills).toEqual(['shock_maul', 'dash', 'shove', 'interact']);
   });
 });

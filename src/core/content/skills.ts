@@ -7,12 +7,14 @@ import type { SkillDef } from '../types';
  *
  * Conventions:
  * - Weapon skills are at-will (cooldown 0), the backbone of each turn.
- * - Elite skills are big, long-cooldown plays and only drop from elites and bosses.
+ * - Elite skills are big, long-cooldown plays carried by elites and bosses. They are
+ *   telegraphed (windup): they fire at the start of the caster's next turn.
  * - Single-target attacks scale with power; area damage generally does not.
  */
 export const SKILLS: SkillDef[] = [
   // -------------------------------------------------------------------------
-  // Universal — innate to every unit (siphon/stabilise: crew only). Never slotted.
+  // Universal: innate to every unit (stabilise: crew only). Never slotted.
+  // Neural Siphon is not universal: crew slot it like any other skill.
   // -------------------------------------------------------------------------
   {
     id: 'dash',
@@ -48,15 +50,16 @@ export const SKILLS: SkillDef[] = [
     id: 'siphon',
     name: 'Neural Siphon',
     description:
-      'Rip a skill out of a wounded foe within 2 tiles. Capture chance rises as it weakens (100% at 25% HP or less; +25% if Stunned or Rooted; harder on elites and bosses). Success kills it, imprints the skill and lets you use it for the rest of the fight. Failure: 1d6 psionic backlash.',
-    slot: 'universal',
+      'Bonus action that ends your turn. Channel on a foe within 2 tiles that is below half HP (elites and bosses must also be Stunned or Rooted). The foe is Rooted while you channel. At the start of your next turn you rip out the skill you chose: the foe dies, you can use the skill for the rest of the fight, and its pattern is yours if you extract. Breaks if you are stunned, downed or moved, or if the foe dies first.',
+    slot: 'utility',
     discipline: 'any',
-    cost: 'action',
+    cost: 'bonus',
     cooldown: 0,
     range: 2,
     targeting: { kind: 'unit', who: 'enemy' },
     resolution: { kind: 'auto' },
     effects: [{ type: 'siphon' }],
+    windup: true,
     capturable: false,
     tags: ['capture'],
   },
@@ -197,7 +200,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'seismic_slam',
     name: 'Seismic Slam',
-    description: 'ELITE. Hit everything adjacent for 3d6 kinetic and Stun for 1 turn (Body half, no stun).',
+    description: 'ELITE, telegraphed. Hit everything adjacent for 3d6 kinetic and Stun for 1 turn (Body half, no stun).',
     slot: 'elite',
     discipline: 'vanguard',
     cost: 'action',
@@ -209,6 +212,7 @@ export const SKILLS: SkillDef[] = [
       { type: 'damage', dice: '3d6', damageType: 'kinetic' },
       { type: 'applyStatus', status: 'stunned', duration: 1 },
     ],
+    windup: true,
     capturable: true,
     tags: ['melee', 'area', 'control'],
   },
@@ -297,7 +301,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'deadeye',
     name: 'Deadeye',
-    description: 'ELITE. A perfect shot: +6 to hit, 4d10 kinetic.',
+    description: 'ELITE, telegraphed. A perfect shot: +6 to hit, 4d10 kinetic.',
     slot: 'elite',
     discipline: 'marksman',
     cost: 'action',
@@ -306,6 +310,7 @@ export const SKILLS: SkillDef[] = [
     targeting: { kind: 'unit', who: 'enemy' },
     resolution: { kind: 'attack', accuracy: 6 },
     effects: [{ type: 'damage', dice: '4d10', damageType: 'kinetic' }],
+    windup: true,
     capturable: true,
     tags: ['ranged'],
   },
@@ -426,7 +431,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'overload_pulse',
     name: 'Overload Pulse',
-    description: 'ELITE. Radius-2.5 burst around you: 3d6 energy and Stunned 1 turn (Body half, no stun).',
+    description: 'ELITE, telegraphed. Radius-2.5 burst around you: 3d6 energy and Stunned 1 turn (Body half, no stun).',
     slot: 'elite',
     discipline: 'engineer',
     cost: 'action',
@@ -438,6 +443,7 @@ export const SKILLS: SkillDef[] = [
       { type: 'damage', dice: '3d6', damageType: 'energy' },
       { type: 'applyStatus', status: 'stunned', duration: 1 },
     ],
+    windup: true,
     capturable: true,
     tags: ['area', 'control'],
   },
@@ -548,7 +554,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'nanite_cloud',
     name: 'Nanite Cloud',
-    description: 'ELITE. Allies in a radius-2 area heal 2d6+power and Regenerate for 3 turns.',
+    description: 'ELITE, telegraphed. Allies in a radius-2 area heal 2d6+power and Regenerate for 3 turns.',
     slot: 'elite',
     discipline: 'medic',
     cost: 'action',
@@ -561,6 +567,7 @@ export const SKILLS: SkillDef[] = [
       { type: 'heal', dice: '2d6', scaling: true },
       { type: 'applyStatus', status: 'regenerating', duration: 3 },
     ],
+    windup: true,
     capturable: true,
     tags: ['heal', 'area'],
   },
@@ -649,7 +656,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'singularity',
     name: 'Singularity',
-    description: 'ELITE. Radius-2.5 implosion: 2d8 psionic and pull 2 towards the centre (Body half, no pull).',
+    description: 'ELITE, telegraphed. Radius-2.5 implosion: 2d8 psionic and pull 2 towards the centre (Body half, no pull).',
     slot: 'elite',
     discipline: 'psion',
     cost: 'action',
@@ -661,6 +668,7 @@ export const SKILLS: SkillDef[] = [
       { type: 'damage', dice: '2d8', damageType: 'psionic' },
       { type: 'pull', distance: 2 },
     ],
+    windup: true,
     capturable: true,
     tags: ['area', 'control'],
   },
@@ -742,7 +750,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'brood_shriek',
     name: 'Brood Shriek',
-    description: 'ELITE. Foes within 3 take 1d8 psionic and are Suppressed and Exposed for 2 turns (Mind half, no debuffs).',
+    description: 'ELITE, telegraphed. Foes within 3 take 1d8 psionic and are Suppressed and Exposed for 2 turns (Mind half, no debuffs).',
     slot: 'elite',
     discipline: 'any',
     cost: 'action',
@@ -755,7 +763,99 @@ export const SKILLS: SkillDef[] = [
       { type: 'applyStatus', status: 'suppressed', duration: 2 },
       { type: 'applyStatus', status: 'exposed', duration: 2 },
     ],
+    windup: true,
     capturable: true,
     tags: ['area', 'control', 'xeno'],
+  },
+
+  // -------------------------------------------------------------------------
+  // Void: unlocked with a void rune in each class tree. No hostile carries them.
+  // -------------------------------------------------------------------------
+  {
+    id: 'event_horizon',
+    name: 'Event Horizon',
+    description: 'Foes within 2 are pulled 1 tile towards you and Rooted for 1 turn (Body negates).',
+    slot: 'utility',
+    discipline: 'vanguard',
+    cost: 'action',
+    cooldown: 4,
+    range: 0,
+    targeting: { kind: 'self', area: { shape: 'circle', radius: 2 } },
+    resolution: { kind: 'save', save: 'body', onSave: 'negate' },
+    effects: [
+      { type: 'pull', distance: 1 },
+      { type: 'applyStatus', status: 'rooted', duration: 1 },
+    ],
+    capturable: false,
+    tags: ['void', 'area', 'control'],
+  },
+  {
+    id: 'null_round',
+    name: 'Null Round',
+    description: 'A round that erases what it hits: 2d6+power psionic (ignores shields) and Exposed for 2 turns.',
+    slot: 'utility',
+    discipline: 'marksman',
+    cost: 'action',
+    cooldown: 3,
+    range: 10,
+    targeting: { kind: 'unit', who: 'enemy' },
+    resolution: { kind: 'attack' },
+    effects: [
+      { type: 'damage', dice: '2d6', damageType: 'psionic', scaling: true },
+      { type: 'applyStatus', status: 'exposed', duration: 2 },
+    ],
+    capturable: false,
+    tags: ['void', 'ranged'],
+  },
+  {
+    id: 'vacuum_charge',
+    name: 'Vacuum Charge',
+    description: 'Radius-1.5 implosion then blast: 2d6 kinetic and push 2 from the centre (Body half, no push). Made for hull breaches.',
+    slot: 'utility',
+    discipline: 'engineer',
+    cost: 'action',
+    cooldown: 4,
+    range: 6,
+    targeting: { kind: 'tile', area: { shape: 'circle', radius: 1.5 } },
+    resolution: { kind: 'save', save: 'body', onSave: 'half' },
+    effects: [
+      { type: 'damage', dice: '2d6', damageType: 'kinetic' },
+      { type: 'push', distance: 2 },
+    ],
+    capturable: false,
+    tags: ['void', 'area', 'control'],
+  },
+  {
+    id: 'hollow_ward',
+    name: 'Hollow Ward',
+    description: 'Wrap an ally in nothing: shield 2d6+power and cleanse every debuff.',
+    slot: 'utility',
+    discipline: 'medic',
+    cost: 'bonus',
+    cooldown: 3,
+    range: 6,
+    targeting: { kind: 'unit', who: 'ally' },
+    resolution: { kind: 'auto' },
+    effects: [{ type: 'shield', dice: '2d6', scaling: true }, { type: 'cleanse' }],
+    capturable: false,
+    tags: ['void', 'support'],
+  },
+  {
+    id: 'unmaking',
+    name: 'Unmaking',
+    description: '3d6 psionic and Corroded for 2 turns (Mind half, no corrosion).',
+    slot: 'utility',
+    discipline: 'psion',
+    cost: 'action',
+    cooldown: 4,
+    range: 7,
+    targeting: { kind: 'unit', who: 'enemy' },
+    resolution: { kind: 'save', save: 'mind', onSave: 'half' },
+    effects: [
+      { type: 'damage', dice: '3d6', damageType: 'psionic' },
+      { type: 'applyStatus', status: 'corroded', duration: 2 },
+    ],
+    capturable: false,
+    tags: ['void'],
   },
 ];

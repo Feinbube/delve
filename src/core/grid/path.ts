@@ -31,16 +31,12 @@ export function floodFill(map: GridMap, start: Vec, opts: PathOptions): Map<stri
   const startKey = vecKey(start);
   nodes.set(startKey, { pos: start, cost: 0, prev: null });
   weight.set(startKey, 0);
-  const open: string[] = [startKey];
+  const open = new MinHeap();
+  open.push(startKey, 0);
   const closed = new Set<string>();
 
-  while (open.length > 0) {
-    // Maps are small (~300 tiles); a linear scan beats a heap in clarity.
-    let bestIdx = 0;
-    for (let i = 1; i < open.length; i++) {
-      if (weight.get(open[i]!)! < weight.get(open[bestIdx]!)!) bestIdx = i;
-    }
-    const currentKey = open.splice(bestIdx, 1)[0]!;
+  while (open.size > 0) {
+    const currentKey = open.pop()!;
     if (closed.has(currentKey)) continue;
     closed.add(currentKey);
     const current = nodes.get(currentKey)!;
@@ -57,16 +53,67 @@ export function floodFill(map: GridMap, start: Vec, opts: PathOptions): Map<stri
       const cost = current.cost + (diagonal ? DIAGONAL_COST : 1);
       if (cost > opts.budget) continue;
       const nextKey = vecKey(next);
+      if (closed.has(nextKey)) continue;
       const w = weight.get(currentKey)! + (diagonal ? DIAGONAL_COST : 1) + penalty(next);
       const known = weight.get(nextKey);
       if (known === undefined || w < known) {
         nodes.set(nextKey, { pos: next, cost, prev: currentKey });
         weight.set(nextKey, w);
-        open.push(nextKey);
+        open.push(nextKey, w);
       }
     }
   }
   return nodes;
+}
+
+/** Binary min-heap of keys by weight (stale entries are skipped by the caller). */
+class MinHeap {
+  private keys: string[] = [];
+  private weights: number[] = [];
+
+  get size(): number {
+    return this.keys.length;
+  }
+
+  push(key: string, weight: number): void {
+    this.keys.push(key);
+    this.weights.push(weight);
+    let i = this.keys.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (this.weights[parent]! <= this.weights[i]!) break;
+      this.swap(i, parent);
+      i = parent;
+    }
+  }
+
+  pop(): string | undefined {
+    if (this.keys.length === 0) return undefined;
+    const top = this.keys[0];
+    const lastKey = this.keys.pop()!;
+    const lastWeight = this.weights.pop()!;
+    if (this.keys.length > 0) {
+      this.keys[0] = lastKey;
+      this.weights[0] = lastWeight;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < this.keys.length && this.weights[l]! < this.weights[m]!) m = l;
+        if (r < this.keys.length && this.weights[r]! < this.weights[m]!) m = r;
+        if (m === i) break;
+        this.swap(i, m);
+        i = m;
+      }
+    }
+    return top;
+  }
+
+  private swap(a: number, b: number): void {
+    [this.keys[a], this.keys[b]] = [this.keys[b]!, this.keys[a]!];
+    [this.weights[a], this.weights[b]] = [this.weights[b]!, this.weights[a]!];
+  }
 }
 
 /** Reconstruct the path (excluding the start tile) to `target` from a flood fill result. */

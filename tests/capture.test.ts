@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeUnit,
   applyCommand,
   bestCaptureOption,
-  capturePercent,
   createCombat,
-  createNewMeta,
-  enterRoom,
-  finishCombat,
   getUnit,
   mapFromAscii,
   newSkillsOn,
-  nextRooms,
-  startRun,
+  siphonConditions,
   validateCommand,
   type CombatState,
 } from '../src/core';
-import { arena, giveTurn, OPEN_ROOM, spawn } from './helpers';
+import { arena, giveTurn, OPEN_ROOM, passUntil, spawn } from './helpers';
 
 const siphonAt = (state: CombatState, x: number, y: number, option?: string) =>
   applyCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x, y }, ...(option ? { option } : {}) });
@@ -25,7 +21,11 @@ function duel(hp: number, opts: { seed?: number; archive?: string[]; tier?: 'sta
   if (opts.tier) thug.tier = opts.tier;
   const { state } = createCombat({
     map: mapFromAscii(OPEN_ROOM),
-    units: [spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle']), thug, spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul'])],
+    units: [
+      spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon']),
+      thug,
+      spawn('c', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
+    ],
     seed: opts.seed ?? 1,
     archive: opts.archive ?? [],
   });
@@ -33,55 +33,90 @@ function duel(hp: number, opts: { seed?: number; archive?: string[]; tier?: 'sta
   return state;
 }
 
-describe('capture chance', () => {
-  it('rises from 0% at 75% HP to 100% at 25% HP', () => {
-    const at = (hp: number) => capturePercent(getUnit(duel(hp), 'b'));
-    expect(at(20)).toBe(0);
-    expect(at(15)).toBe(0);
-    expect(at(10)).toBe(50);
-    expect(at(5)).toBe(100);
-    expect(at(1)).toBe(100);
-  });
-
-  it('is easier on stunned or rooted foes and harder on elites and bosses', () => {
-    const stunned = duel(10);
-    getUnit(stunned, 'b').statuses.push({ id: 'rooted', turnsLeft: 1, sourceId: null });
-    expect(capturePercent(getUnit(stunned, 'b'))).toBe(75);
-    expect(capturePercent(getUnit(duel(10, { tier: 'elite' }), 'b'))).toBe(35);
-    expect(capturePercent(getUnit(duel(10, { tier: 'boss' }), 'b'))).toBe(25);
-    expect(capturePercent(getUnit(duel(5, { tier: 'boss' }), 'b'))).toBe(75);
-  });
-
-  it('cannot be attempted on healthy foes or out of range', () => {
-    expect(validateCommand(duel(20), { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 } })).toMatch(/healthy/);
+describe('siphon conditions', () => {
+  it('needs the target below half HP and within 2 tiles', () => {
+    expect(validateCommand(duel(10), { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 } })).toMatch(/healthy/);
+    expect(validateCommand(duel(9), { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 } })).toBeNull();
     const far = duel(2);
     getUnit(far, 'b').pos = { x: 4, y: 1 };
     expect(validateCommand(far, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 4, y: 1 } })).toMatch(/range/);
   });
+
+  it('needs elites and bosses Stunned or Rooted', () => {
+    const elite = duel(5, { tier: 'elite' });
+    expect(validateCommand(elite, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 } })).toMatch(/Stunned or Rooted/);
+    expect(siphonConditions(getUnit(elite, 'b')).map((c) => c.met)).toEqual([true, true, false]);
+    getUnit(elite, 'b').statuses.push({ id: 'rooted', turnsLeft: 1, sourceId: null });
+    expect(validateCommand(elite, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 } })).toBeNull();
+  });
+
+  it('is a slotted skill, not an innate one', () => {
+    const state = arena(OPEN_ROOM, [spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle']), spawn('b', 'hostile', { x: 2, y: 1 }, ['shock_maul'], {}, 1)]);
+    giveTurn(state, 'a');
+    expect(validateCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 2, y: 1 } })).toMatch(/not on this unit/i);
+  });
 });
 
-describe('siphoning', () => {
-  it('kills the target, records the skill and grants it as an echo for the fight', () => {
+describe('siphon channel', () => {
+  it('roots the target, ends the turn and succeeds for certain at the start of the next turn', () => {
     const state = duel(4);
-    const events = siphonAt(state, 3, 1);
-    expect(events.find((e) => e.type === 'siphonAttempt')).toMatchObject({ chance: 100, success: true });
+    const start = siphonAt(state, 3, 1);
+    expect(start.map((e) => e.type)).toContain('windup');
+    expect(getUnit(state, 'a').casting).toMatchObject({ skillId: 'siphon', targetUnitId: 'b' });
+    expect(getUnit(state, 'b').statuses.map((s) => s.id)).toContain('rooted');
+    expect(activeUnit(state)?.id).not.toBe('a');
+    expect(getUnit(state, 'b').state).toBe('active');
+
+    const later = passUntil(state, 'a');
+    expect(later.find((e) => e.type === 'siphoned')).toMatchObject({ unitId: 'a', targetId: 'b', skillId: 'shock_maul', isNew: true });
     expect(getUnit(state, 'b').state).toBe('dead');
-    // Default pick: a new weapon before a utility.
     expect(state.siphoned).toEqual([{ by: 'a', templateId: 'scav_thug', skillId: 'shock_maul', isNew: true }]);
     const a = getUnit(state, 'a');
     expect(a.echo).toBe('shock_maul');
-    expect(a.skills).toContain('shock_maul');
-    expect(events.map((e) => e.type)).toContain('echoGained');
+    expect(a.casting).toBeNull();
+    // The caster still gets its turn after the capture.
+    expect(activeUnit(state)?.id).toBe('a');
+    expect(a.economy.action).toBe(true);
+  });
+
+  it('breaks when the siphoner is stunned before it completes', () => {
+    const { state } = createCombat({
+      map: mapFromAscii(OPEN_ROOM),
+      units: [
+        spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon'], { saves: { body: 0, reflex: 0, mind: -30 } }),
+        spawn('b', 'hostile', { x: 3, y: 1 }, ['shock_maul', 'mag_tether'], { maxHp: 20 }, 4),
+        spawn('c', 'hostile', { x: 6, y: 3 }, ['stasis_lock']),
+      ],
+      seed: 3,
+    });
+    giveTurn(state, 'a');
+    siphonAt(state, 3, 1);
+    passUntil(state, 'c');
+    const stun = applyCommand(state, { type: 'useSkill', unitId: 'c', skillId: 'stasis_lock', target: { x: 1, y: 1 } });
+    expect(stun.find((e) => e.type === 'interrupted')).toMatchObject({ unitId: 'a', skillId: 'siphon', reason: 'stunned' });
+    expect(getUnit(state, 'a').casting).toBeNull();
+    passUntil(state, 'b');
+    expect(state.siphoned).toEqual([]);
+    expect(getUnit(state, 'b').state).toBe('active');
+  });
+
+  it('loses the pattern if the target dies first', () => {
+    const state = duel(4);
+    siphonAt(state, 3, 1);
+    const b = getUnit(state, 'b');
+    b.hp = 0;
+    b.state = 'dead';
+    const events = passUntil(state, 'a');
+    expect(events.find((e) => e.type === 'interrupted')).toMatchObject({ unitId: 'a', reason: 'targetLost' });
+    expect(state.siphoned).toEqual([]);
   });
 
   it('captures the chosen skill and rejects options the target does not carry', () => {
     const state = duel(4);
     expect(validateCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'siphon', target: { x: 3, y: 1 }, option: 'rail_rifle' })).toMatch(/carry/);
     siphonAt(state, 3, 1, 'mag_tether');
+    passUntil(state, 'a');
     expect(state.siphoned[0]).toMatchObject({ skillId: 'mag_tether', isNew: true });
-    // The echo is usable right away (next action).
-    const a = getUnit(state, 'a');
-    a.economy.action = true;
     expect(validateCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'mag_tether', target: { x: 8, y: 4 } })).not.toMatch(/not on this unit/i);
   });
 
@@ -91,68 +126,23 @@ describe('siphoning', () => {
     expect(newSkillsOn(state, b)).toEqual(['mag_tether']);
     expect(bestCaptureOption(state, b)).toBe('mag_tether');
     siphonAt(state, 3, 1, 'shock_maul');
+    passUntil(state, 'a');
     expect(state.siphoned[0]).toMatchObject({ skillId: 'shock_maul', isNew: false });
   });
 
   it('a later capture replaces the echo', () => {
     const state = arena(OPEN_ROOM, [
-      spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle']),
+      spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon']),
       spawn('b', 'hostile', { x: 2, y: 1 }, ['shock_maul'], {}, 1),
       spawn('c', 'hostile', { x: 1, y: 2 }, ['mag_tether'], {}, 1),
       spawn('d', 'hostile', { x: 8, y: 4 }, ['shock_maul']),
     ]);
     giveTurn(state, 'a');
     siphonAt(state, 2, 1);
-    giveTurn(state, 'a');
-    const events = siphonAt(state, 1, 2);
+    passUntil(state, 'a');
+    siphonAt(state, 1, 2);
+    const events = passUntil(state, 'a');
     expect(events.find((e) => e.type === 'echoGained')).toMatchObject({ skillId: 'mag_tether', replaced: 'shock_maul' });
     expect(getUnit(state, 'a').skills).not.toContain('shock_maul');
-  });
-
-  it('failure leaves the foe alive and backlashes the siphoner', () => {
-    let failures = 0;
-    let successes = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const state = duel(10, { seed }); // 50%
-      const events = siphonAt(state, 3, 1);
-      const attempt = events.find((e) => e.type === 'siphonAttempt');
-      if (attempt?.type !== 'siphonAttempt') throw new Error('no attempt');
-      expect(attempt.chance).toBe(50);
-      expect(attempt.success).toBe(attempt.roll <= 50);
-      if (attempt.success) {
-        successes++;
-        expect(getUnit(state, 'b').state).toBe('dead');
-      } else {
-        failures++;
-        expect(getUnit(state, 'b').state).toBe('active');
-        expect(events).toContainEqual(expect.objectContaining({ type: 'damaged', unitId: 'a', damageType: 'psionic' }));
-        expect(state.siphoned).toEqual([]);
-      }
-    }
-    expect(failures).toBeGreaterThan(5);
-    expect(successes).toBeGreaterThan(5);
-  });
-});
-
-describe('imprinting on a run', () => {
-  it('imprints new captures automatically after the fight', () => {
-    const meta = createNewMeta();
-    const run = startRun(meta, ['rook'], 3);
-    const room = nextRooms(run).find((r) => r.kind === 'combat')!;
-    enterRoom(run, room.id);
-    const combat = run.combat!;
-    expect(combat.archive).toEqual(run.knownSkills);
-    const known = run.knownSkills[0]!;
-    combat.siphoned.push(
-      { by: 'rook', templateId: 'scav_thug', skillId: 'mag_tether', isNew: true },
-      { by: 'rook', templateId: 'scav_thug', skillId: known, isNew: false },
-    );
-    combat.outcome = 'victory';
-    finishCombat(run);
-    expect(run.phase).toBe('map');
-    expect(run.pendingImprints).toEqual(['mag_tether']);
-    expect(run.imprints).toEqual([{ skillId: 'mag_tether', from: 'scav_thug', by: 'rook' }]);
-    expect(run.knownSkills).toContain('mag_tether');
-    expect(run.log.at(-1)).toMatch(/imprinted Mag Tether/);
   });
 });

@@ -1,0 +1,112 @@
+import {
+  BASE_MEDGEL,
+  CORE_TIERS,
+  DISCIPLINES,
+  DISCIPLINE_DEFS,
+  getImplant,
+  getPlant,
+  keySources,
+  partySize,
+  patternSources,
+  PLANTS,
+  SKILLS,
+  type Discipline,
+} from '../../core';
+import type { App } from '../app';
+import { h } from '../dom';
+import { skillMeta } from '../format';
+import { icon } from './combatHud';
+
+/** The archive: every capturable skill, known or not, and where to find the rest. */
+export function renderArchive(app: App): HTMLElement {
+  const known = new Set(app.meta.known);
+  const capturable = SKILLS.filter((s) => s.capturable);
+  const groups: (Discipline | 'any')[] = [...DISCIPLINES, 'any'];
+  return h(
+    'section',
+    { class: 'panel archive' },
+    h('h2', null, `Pattern archive ${capturable.filter((s) => known.has(s.id)).length}/${capturable.length}`),
+    h(
+      'p',
+      { class: 'capture-howto' },
+      h('b', null, 'Patterns unlock tree nodes. '),
+      'Siphon a carrier (below half HP, within 2 tiles; elites must be Stunned or Rooted) and extract alive. Some patterns and schematics are also contract rewards. A known pattern is shared by the whole crew: anyone whose tree has that node can unlock it.',
+    ),
+    ...groups.map((g) => {
+      const skills = capturable.filter((s) => s.discipline === g);
+      if (skills.length === 0) return null;
+      return h(
+        'div',
+        { class: 'archive-group' },
+        h('h4', null, g === 'any' ? 'Any class' : DISCIPLINE_DEFS[g].name),
+        h(
+          'div',
+          { class: 'archive-skills' },
+          ...skills.map((s) => {
+            const where = [...new Set([...patternSources(s.id), ...keySources({ kind: 'pattern', skill: s.id })].map((c) => c.name))];
+            return h(
+              'span',
+              { class: `chip slot-${s.slot}${known.has(s.id) ? '' : ' unknown'}`, title: `${s.name}: ${skillMeta(s)}\n${s.description}${where.length ? `\nFound on: ${where.join(', ')}` : ''}` },
+              known.has(s.id) ? icon(s.id, 2) : null,
+              known.has(s.id) ? s.name : `? ${s.name}`,
+            );
+          }),
+        ),
+      );
+    }),
+  );
+}
+
+/** Ship systems: core, garden, stores. */
+export function renderShipStatus(app: App): HTMLElement {
+  const meta = app.meta;
+  const core = CORE_TIERS[meta.ship.core - 1]!;
+  const next = CORE_TIERS.find((c) => c.tier === meta.ship.core + 1);
+  const medgel = BASE_MEDGEL + meta.ship.plants.reduce((n, id) => n + getPlant(id).medgel, 0);
+  const runeSources = keySources({ kind: 'rune' }).map((c) => c.name);
+  const psiSources = keySources({ kind: 'psi' }).map((c) => c.name);
+  return h(
+    'section',
+    { class: 'panel ship-status' },
+    h(
+      'div',
+      { class: 'ship-cards' },
+      h(
+        'div',
+        { class: 'ship-card' },
+        h('h3', null, 'Reactor'),
+        h('b', null, core.name),
+        h('p', { class: 'muted' }, `Powers a party of ${partySize(meta)} and the jump drive to tier ${meta.ship.core} contracts.`),
+        next ? h('p', { class: 'muted' }, `Next: ${next.name} (party of ${next.party}). Power cores are contract rewards.`) : h('p', { class: 'muted' }, 'The best core money cannot buy.'),
+      ),
+      h(
+        'div',
+        { class: 'ship-card' },
+        h('h3', null, 'Hydroponics'),
+        h('b', null, `${medgel} med-gel per contract`),
+        ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted' }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
+      ),
+      h(
+        'div',
+        { class: 'ship-card' },
+        h('h3', null, 'Stores'),
+        h('p', null, `Psi points: ${meta.inventory.psi}`, h('small', null, `Unlock psi nodes in the trees. Found on: ${psiSources.join(', ') || 'none'}`)),
+        h('p', null, `Void runes: ${meta.inventory.runes}`, h('small', null, `Unlock void skills. Found on: ${runeSources.join(', ') || 'none'}`)),
+        h(
+          'p',
+          null,
+          `Implants: ${meta.inventory.implants.length}`,
+          h('small', null, meta.inventory.implants.length ? meta.inventory.implants.map((id) => getImplant(id).name).join(', ') + '. Fit them in the crew screen.' : 'Fit implants at levels 3 and 6.'),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'ship-card' },
+        h('h3', null, 'Log'),
+        h('p', { class: 'muted' }, `Contracts launched: ${meta.stats.launched}`),
+        h('p', { class: 'muted' }, `Extractions: ${meta.stats.extractions}`),
+        h('p', { class: 'muted' }, `Crews lost: ${meta.stats.wipes}`),
+      ),
+    ),
+  );
+}

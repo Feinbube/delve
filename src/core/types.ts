@@ -46,13 +46,26 @@ export interface UnitStats {
   affinities?: Partial<Record<DamageType, Affinity>>;
 }
 
+/** A flat stat bonus from a tree node, an implant or a level. */
+export interface StatBonus {
+  maxHp?: number;
+  maxShield?: number;
+  defense?: number;
+  speed?: number;
+  initiative?: number;
+  accuracy?: number;
+  power?: number;
+  saves?: Partial<Record<SaveKind, number>>;
+}
+
 // ---------------------------------------------------------------------------
 // Skills
 // ---------------------------------------------------------------------------
 
 /**
- * Loadout slot a skill fits in (GW-style bar): 2 weapon, 1 heal, 3 utility, 1 elite.
- * 'universal' skills (dash, shove, siphon, stabilise) are innate and never slotted.
+ * Skill category. Skill bars have 8 open slots (at most one elite); the category tells
+ * players and the AI what a skill is for. 'universal' skills (dash, shove, interact,
+ * stabilise) are innate and never slotted.
  */
 export type SkillSlot = 'weapon' | 'heal' | 'utility' | 'elite' | 'universal';
 
@@ -100,7 +113,7 @@ export type EffectDef =
   | { type: 'dash' }
   /** Raise a downed ally. */
   | { type: 'revive'; dice: string }
-  /** Capture attempt: see combat/queries.ts#captureChance. Success defeats the target and imprints a skill. */
+  /** Neural Siphon: channel on a weakened foe; see combat/queries.ts#siphonBlocker. */
   | { type: 'siphon' }
   /** Operate an interactive prop (valve, pump) on the target tile. */
   | { type: 'interact' };
@@ -129,6 +142,12 @@ export interface SkillDef {
   reactionAttack?: boolean;
   /** Line of sight required to the target point (default true). */
   requiresSight?: boolean;
+  /**
+   * Telegraphed: using it ends the caster's turn and fixes the target; it resolves at the
+   * start of the caster's next turn unless interrupted (stunned, downed, moved by force).
+   * Every elite skill has a wind-up.
+   */
+  windup?: boolean;
   /** Can this skill be captured with a siphon? Universal skills never are. */
   capturable: boolean;
   tags: string[];
@@ -146,7 +165,9 @@ export type StatusFlag =
   /** Attackers have advantage. */
   | 'exposed'
   /** Own attacks have disadvantage; cannot take reactions. */
-  | 'suppressed';
+  | 'suppressed'
+  /** Loses its next turn (ambushed). Unlike stunned, grants no advantage. */
+  | 'surprised';
 
 export interface StatusDef {
   id: StatusId;

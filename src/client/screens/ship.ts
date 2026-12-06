@@ -1,0 +1,127 @@
+import { BASE_MEDGEL, CORE_TIERS, getPlant, partySize, SKILLS } from '../../core';
+import type { App, Screen } from '../app';
+import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipStation } from '../art/ship';
+import { h } from '../dom';
+import { renderBoard } from './board';
+import { renderCrew } from './crew';
+import { renderArchive, renderShipStatus } from './stations';
+
+export type Station = ShipStation;
+
+const TABS: { station: Station; label: string }[] = [
+  { station: 'board', label: 'Bounty board' },
+  { station: 'crew', label: 'Crew' },
+  { station: 'archive', label: 'Archive' },
+  { station: 'ship', label: 'Ship' },
+];
+
+/**
+ * The hub: the Magpie in cross-section on top (click a room to open its station),
+ * the station's panel below.
+ */
+export class ShipScreen implements Screen {
+  el: HTMLElement;
+  private readonly art: ShipArt;
+  private readonly stage = h('div', { class: 'ship-stage' });
+  private hover: Hotspot | null = null;
+  private frame = 0;
+  private disposed = false;
+  private readonly resize: ResizeObserver;
+
+  constructor(app: App) {
+    const meta = app.meta;
+    this.art = new ShipArt({
+      crew: meta.roster.map((m) => ({ id: m.id, discipline: m.discipline })),
+      core: meta.ship.core,
+      plants: meta.ship.plants.length,
+      patterns: meta.known.length,
+      patternsTotal: SKILLS.filter((s) => s.capturable).length,
+      implants: meta.inventory.implants.length,
+      runes: meta.inventory.runes,
+      psi: meta.inventory.psi,
+    });
+    const c = this.art.canvas;
+    c.className = 'ship-canvas';
+    c.addEventListener('mousemove', (ev) => {
+      this.hover = this.spotAt(ev);
+      c.style.cursor = this.hover ? 'pointer' : 'default';
+    });
+    c.addEventListener('mouseleave', () => (this.hover = null));
+    c.addEventListener('click', (ev) => {
+      const spot = this.spotAt(ev);
+      if (spot) app.go(spot.station);
+    });
+    this.stage.append(c);
+
+    const medgel = BASE_MEDGEL + meta.ship.plants.reduce((n, id) => n + getPlant(id).medgel, 0);
+    const panel =
+      app.station === 'board' ? renderBoard(app) : app.station === 'crew' ? renderCrew(app) : app.station === 'archive' ? renderArchive(app) : renderShipStatus(app);
+    this.el = h(
+      'div',
+      { class: 'screen ship' },
+      h(
+        'header',
+        { class: 'ship-top' },
+        h('h1', null, 'THE MAGPIE'),
+        h(
+          'div',
+          { class: 'resources' },
+          res('Core', CORE_TIERS[meta.ship.core - 1]!.name, `Party of ${partySize(meta)}`),
+          res('Med-gel', String(medgel), 'per contract'),
+          res('Psi', String(meta.inventory.psi), 'points'),
+          res('Runes', String(meta.inventory.runes), 'void'),
+          res('Implants', String(meta.inventory.implants.length), 'unfitted'),
+          res('Patterns', String(meta.known.length), 'known'),
+        ),
+        h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),
+        h(
+          'button',
+          {
+            class: 'small danger',
+            onclick: () => {
+              if (window.confirm('Start over with a fresh crew? Everything is lost.')) app.resetSave();
+            },
+          },
+          'New game',
+        ),
+      ),
+      app.notice ? h('div', { class: 'notice' }, h('span', null, app.notice), h('button', { class: 'small', onclick: () => app.dismissNotice() }, 'OK')) : null,
+      this.stage,
+      panel,
+    );
+    this.resize = new ResizeObserver(() => this.fit());
+    this.resize.observe(this.stage);
+    this.frame = requestAnimationFrame(this.loop);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.resize.disconnect();
+  }
+
+  private loop = (now: number): void => {
+    if (this.disposed) return;
+    this.art.draw(now, this.hover);
+    this.frame = requestAnimationFrame(this.loop);
+  };
+
+  private fit(): void {
+    // Integer scales keep the pixel art crisp; the hub never takes more than ~40% of the height.
+    const w = this.stage.clientWidth - 8;
+    const k = Math.max(1, Math.min(4, Math.floor(w / SHIP_W), Math.floor((window.innerHeight * 0.42) / SHIP_H)));
+    this.art.canvas.style.width = `${SHIP_W * k}px`;
+    this.art.canvas.style.height = `${SHIP_H * k}px`;
+  }
+
+  private spotAt(ev: MouseEvent): Hotspot | null {
+    const rect = this.art.canvas.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / rect.width) * SHIP_W;
+    const y = ((ev.clientY - rect.top) / rect.height) * SHIP_H;
+    return this.art.hotspotAt(x, y);
+  }
+}
+
+function res(label: string, value: string, sub: string): HTMLElement {
+  return h('div', { class: 'res' }, h('small', null, label), h('b', null, value), h('small', null, sub));
+}

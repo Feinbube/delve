@@ -21,12 +21,12 @@ import {
   areaTiles,
   areFoes,
   attackContext,
-  capturePercent,
   circleArea,
   critChance,
   foesOf,
   hasStatus,
   hitChance,
+  interruptsCast,
   isActive,
   isHarmful,
   movementRange,
@@ -35,10 +35,12 @@ import {
   provokers,
   saveBonus,
   saveFailChance,
+  SIPHON_HP_THRESHOLD,
   skillBlocker,
   stat,
   survivesFall,
   targetBlocker,
+  telegraphedTiles,
   unitAt,
   validTargets,
 } from './queries';
@@ -67,6 +69,38 @@ const STATUS_VALUE: Record<string, number> = {
 };
 
 /** Rough threat of a unit — prioritise healers, elites and damage dealers. */
+/**
+ * A foe worth keeping alive: it carries a pattern the crew lacks and someone on the
+ * caster's side has Neural Siphon slotted. Killing it would throw the pattern away.
+ */
+function wantsCapture(state: CombatState, caster: CombatUnit, target: CombatUnit): boolean {
+  // Past round 12 a capture that has not happened is not worth a stalemate.
+  if (state.round > 12 || !areFoes(caster, target) || newSkillsOn(state, target).length === 0) return false;
+  const allies = state.units.filter((u) => isActive(u) && !areFoes(u, caster));
+  if (!allies.some((u) => u.skills.includes('siphon'))) return false;
+  if (target.tier !== 'elite' && target.tier !== 'boss') return true;
+  // Elites and bosses must be held: only spare one if somebody can stun or root it.
+  return hasStatus(target, 'stunned') || hasStatus(target, 'rooted') || allies.some((u) => u.skills.some((id) => getSkill(id).effects.some(holds)));
+}
+
+function holds(e: SkillDef['effects'][number]): boolean {
+  return e.type === 'applyStatus' && (e.status === 'stunned' || e.status === 'rooted');
+}
+
+/**
+ * A siphon holder with a capture target in reach (held, if it must be) keeps its bonus
+ * action for the siphon instead of spending it on something else.
+ */
+function captureWindow(state: CombatState, unit: CombatUnit): boolean {
+  if (!unit.skills.includes('siphon') || !unit.economy.bonus) return false;
+  return foesOf(state, unit).some(
+    (f) =>
+      wantsCapture(state, unit, f) &&
+      ((f.tier !== 'elite' && f.tier !== 'boss') || hasStatus(f, 'stunned') || hasStatus(f, 'rooted')) &&
+      octile(f.pos, unit.pos) <= unit.economy.movement + 2,
+  );
+}
+
 function threatOf(unit: CombatUnit): number {
   const tierWeight = { crew: 1.2, minion: 0.7, standard: 1, elite: 1.4, boss: 1.6 }[unit.tier];
   const healer = unit.skills.some((id) => getSkill(id).effects.some((e) => e.type === 'heal' && getSkill(id).slot !== 'universal'));
@@ -106,11 +140,26 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
 
   let value = 0;
   const effectiveHp = target.hp + (target.shield > 0 ? target.shield : 0);
+  const capture = wantsCapture(state, caster, target);
+  // Breaking a foe's wind-up or siphon channel is worth a lot (Guild Wars interrupts).
+  if (foe && target.casting && skill.effects.some(interruptsCast)) {
+    const cast = getSkill(target.casting.skillId);
+    value += (cast.slot === 'elite' || target.casting.skillId === 'siphon' ? 18 : 10) * applyP;
+  }
   for (const effect of skill.effects) {
     switch (effect.type) {
       case 'damage': {
         const dmg = expectedDamage(caster, target, effect, critP) * (applyP + partialP * 0.5) * hits;
-        const killBonus = foe && dmg >= effectiveHp ? 10 + target.hp * 0.5 : 0;
+        const kills = foe && dmg >= effectiveHp;
+        if (capture) {
+          // Wear it down for the siphon: no damage once it is weak enough, and no likely kills.
+          const onHit = expectedDamage(caster, target, effect, 0) * hits;
+          if (target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD || onHit * 1.5 >= effectiveHp) {
+            value -= 20;
+            break;
+          }
+        }
+        const killBonus = kills ? 10 + target.hp * 0.5 : 0;
         value += (foe ? 1 : -1.5) * (Math.min(dmg, effectiveHp) * threatOf(target) + killBonus);
         break;
       }
@@ -133,6 +182,10 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         const base = STATUS_VALUE[effect.status] ?? 3;
         const good = (def.kind === 'debuff') === foe;
         value += (good ? 1 : -1) * base * applyP * threatOf(target);
+        // Elites and bosses must be held still before they can be siphoned.
+        if (capture && (effect.status === 'stunned' || effect.status === 'rooted') && (target.tier === 'elite' || target.tier === 'boss')) {
+          value += (target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD ? 30 : 6) * applyP;
+        }
         break;
       }
       case 'cleanse': {
@@ -147,6 +200,10 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
           break;
         }
         const landing = predictForcedMove(state, target, origin, effect.distance, effect.type);
+        if (capture && (landing.blocked || landing.falls)) {
+          value -= 20; // a slam into a wall or a drop into space could kill it
+          break;
+        }
         let gain = 0.25;
         if (landing.falls) gain = survivesFall(target) ? 9 : 15 + target.hp * threatOf(target);
         else if (landing.blocked) gain = 3.5;
@@ -159,10 +216,9 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         if (!foe && target.state === 'downed') value += 25;
         break;
       case 'siphon': {
-        // A capture is a kill plus a skill; a failed roll costs 1d6 backlash.
-        const p = capturePercent(target) / 100;
+        // A capture is a delayed kill plus a pattern; only new patterns make it worth the channel.
         const fresh = newSkillsOn(state, target).length > 0;
-        value += p * (10 + target.hp * threatOf(target) + (fresh ? 20 : 4)) - (1 - p) * 4;
+        value += (8 + target.hp * threatOf(target)) * 0.6 + (fresh ? 25 : 0);
         break;
       }
       default:
@@ -182,6 +238,8 @@ interface EnvContext {
   active: boolean;
   props: Map<string, number>;
   slicks: Map<string, number>;
+  /** Tiles foes' wind-ups will hit. */
+  danger: Set<string>;
 }
 
 function makeEnvContext(state: CombatState, caster: CombatUnit): EnvContext {
@@ -189,7 +247,13 @@ function makeEnvContext(state: CombatState, caster: CombatUnit): EnvContext {
     const def = getSurface(s.surface);
     return def.flammable || def.conductive || s.surface === 'fire';
   });
-  return { caster, active: reactive || Object.keys(state.map.props).length > 0, props: new Map(), slicks: new Map() };
+  return {
+    caster,
+    active: reactive || Object.keys(state.map.props).length > 0,
+    props: new Map(),
+    slicks: new Map(),
+    danger: telegraphedTiles(state, caster),
+  };
 }
 
 /** Value of `dmg` (+ optional status) landing on a unit, from the caster's side. */
@@ -341,8 +405,9 @@ function interactionSetupValue(state: CombatState, ctx: EnvContext, burst: Burst
 }
 
 /** Positional score of standing on `pos` at the end of an action. */
-function positionValue(state: CombatState, unit: CombatUnit, pos: Vec, rangedBias: boolean): number {
+function positionValue(state: CombatState, unit: CombatUnit, pos: Vec, rangedBias: boolean, danger: Set<string>): number {
   let value = 0;
+  if (danger.has(vecKey(pos))) value -= 14;
   const surface = surfaceAt(state.map, pos);
   if (surface && getSurface(surface.surface).applies) value -= 6;
   if (surface && getSurface(surface.surface).obscures) value += 1.5;
@@ -416,7 +481,7 @@ function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, f
     let value = 0;
     if (teleports) {
       // Mobility: melee units want to close in, ranged units want a safer spot.
-      value += positionValue(state, unit, target, ranged) - positionValue(state, unit, from, ranged);
+      value += positionValue(state, unit, target, ranged, ctx.danger) - positionValue(state, unit, from, ranged, ctx.danger);
       if (!ranged) value += (nearestFoeDistance(state, unit, from) - nearestFoeDistance(state, unit, target)) * 0.8;
     }
     const origin = skill.targeting.area?.shape === 'circle' && skill.targeting.kind !== 'self' ? target : from;
@@ -426,6 +491,8 @@ function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, f
       // Smoke is worth it when it shelters allies.
       value += affectedUnits(state, unit, { ...skill, affects: 'allies' }, target, from).length * 2;
     }
+    // A wind-up lands a turn late and can be interrupted.
+    if (skill.windup && skill.id !== 'siphon') value *= 0.8;
     if (value <= 0 || (harmful && value <= 0.5)) continue;
     if (!best || value > best.value) best = { target, value };
   }
@@ -448,14 +515,15 @@ export function bestSkillPlan(state: CombatState, unit: CombatUnit): AiPlan | nu
 
   let best: AiPlan | null = null;
   const ctx = makeEnvContext(state, unit);
+  const keepBonus = captureWindow(state, unit);
   for (const spot of standing) {
     const moveCost = spot.cost === 0 ? 0 : spot.cost * 0.15 + provokers(state, unit, pathTo(range, spot.pos) ?? []).length * 4;
-    const posValue = positionValue(state, unit, spot.pos, ranged);
+    const posValue = positionValue(state, unit, spot.pos, ranged, ctx.danger);
     for (const skill of usable) {
       const scored = scoreSkillFrom(state, unit, skill, spot.pos, ctx);
       if (!scored) continue;
       // Bonus actions are "free" relative to actions: nudge them up so units use both.
-      const economyBias = skill.cost === 'bonus' ? 0.5 : 0;
+      const economyBias = skill.cost !== 'bonus' ? 0 : keepBonus && skill.id !== 'siphon' ? -15 : 0.5;
       const total = scored.value + posValue - moveCost + economyBias;
       if (total > (best?.score ?? 1)) {
         const commands: Command[] = [];
@@ -488,11 +556,12 @@ function distanceToFoes(state: CombatState, unit: CombatUnit): Map<string, numbe
 function advancePlan(state: CombatState, unit: CombatUnit): Command | null {
   if (unit.economy.movement < 1) return null;
   const dist = distanceToFoes(state, unit);
+  const danger = telegraphedTiles(state, unit);
   let best: { pos: Vec; score: number } | null = null;
   for (const node of movementRange(state, unit).values()) {
     if (node.cost > 0 && unitAt(state, node.pos)) continue;
     const d = dist.get(vecKey(node.pos)) ?? Infinity;
-    const score = -d + positionValue(state, unit, node.pos, false) * 0.5 - node.cost * 0.01;
+    const score = -d + positionValue(state, unit, node.pos, false, danger) * 0.5 - node.cost * 0.01;
     if (!best || score > best.score) best = { pos: node.pos, score };
   }
   if (!best || vecEq(best.pos, unit.pos)) return null;
@@ -517,6 +586,7 @@ export function decide(state: CombatState): Command[] {
     return [{ type: 'useSkill', unitId: unit.id, skillId: 'dash', target: unit.pos }];
   }
   const advance = advancePlan(state, unit);
-  if (advance && nearestFoe > MELEE) return [advance];
+  const threatened = telegraphedTiles(state, unit).has(vecKey(unit.pos));
+  if (advance && (nearestFoe > MELEE || threatened)) return [advance];
   return [endTurn];
 }
