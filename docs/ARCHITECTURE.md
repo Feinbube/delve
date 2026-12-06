@@ -7,11 +7,12 @@ src/
     rng.ts dice.ts      Seeded RNG (state lives inside game state) and dice expressions
     geometry.ts         Vec, octile distance, Bresenham lines
     grid/               Tile map, line of sight + cover, Dijkstra pathing
-    content/            ALL game data: skills, statuses, surfaces, enemies, crew
+    content/            ALL game data: skills, statuses, surfaces, props, enemies, crew
     combat/
       state.ts          CombatState, CombatUnit, Command and CombatEvent types
       queries.ts        Read-only rules: targeting, areas, hit chance, save odds, movement
-      resolve.ts        Mutations: damage, statuses, forced movement, executeSkill
+      resolve.ts        Mutations: damage, statuses, forced movement, siphon, executeSkill
+      environment.ts    Props, bursts and chains, surface reactions (ignite/electrify/steam), falls
       engine.ts         createCombat / validateCommand / applyCommand + turn flow
       ai.ts             Utility AI (decide) — used by hostiles and auto-battle
       autoplay.ts       playAiTurn / autoResolve helpers
@@ -24,7 +25,13 @@ src/
   client/               Browser UI (DOM + Canvas 2D), no game rules
     app.ts              Screen router + save/load
     screens/            hangar, deck map, combat, debrief
-    render/             Canvas renderer for the tactical map
+    art/                Pixel art built in code: sprites, skill icons, pixel font, terrain, surfaces
+    render/
+      view.ts           ViewModel: what the screen shows (lags the rules while animating)
+      director.ts       Turns CombatEvents into a timed show on the ViewModel
+      fx.ts             Particles, beams, projectiles, floating text, lights, screen shake
+      world.ts          Draws a frame: room, surfaces, y-sorted actors, lighting, HUD markers
+  gallery.ts            Sprite sheet page (gallery.html, dev only)
 tests/                  Vitest suites (rules, AI fuzzing, delve flow, content integrity)
 scripts/simulate.ts     Headless balance simulation
 ```
@@ -50,7 +57,8 @@ Clone with `structuredClone` for what-if analysis.
 ```ts
 type Command =
   | { type: 'move'; unitId; to }
-  | { type: 'useSkill'; unitId; skillId; target }   // target is always a tile
+  | { type: 'useSkill'; unitId; skillId; target; option? }   // target is always a tile;
+                                                            // option: which skill a siphon takes
   | { type: 'endTurn'; unitId };
 
 validateCommand(state, cmd)  // -> reason string | null  (UI uses it to explain "why not")
@@ -59,10 +67,13 @@ applyCommand(state, cmd)     // -> CombatEvent[]        (UI animates/logs these)
 
 The player, the AI, tests and the sim all go through this interface, so there is a single
 source of truth for the rules. Events (`attackRoll`, `damaged`, `statusApplied`,
-`forcedMove`, ...) are the only thing a client needs for animation, sound and logs.
+`forcedMove`, `burst`, `surfaceReaction`, `siphonAttempt`, `fell`, ...) are the only thing a
+client needs for animation, sound and logs. Events come out in causal order, so a chain
+reaction is a run of `burst` and `surfaceReaction` events the client can play one by one.
 
 **5. Shared queries.** Hit chance, save odds, valid targets, area shapes and opportunity
-attack warnings come from `combat/queries.ts`, used by the engine, the AI *and* the UI.
+attack warnings, forced-move predictions (including falls) and capture chances come from
+`combat/queries.ts`, used by the engine, the AI *and* the UI.
 What the tooltip says is what the dice use.
 
 **6. Data-driven content.** Skills are compositions of a targeting rule, a resolution rule
@@ -105,9 +116,17 @@ skills from their effects automatically. A new **effect type** needs a case in
 exposed, suppressed) and an optional start-of-turn `tick`. A new flag needs handling where
 flags are read (`queries.ts`, `engine.ts`).
 
+### Add a prop
+`content/props.ts`: HP (or `null` for indestructible), cover, the damage types that set it
+off instantly (`volatile`), its `burst` (radius, damage, save, status, surface, element), or
+an `interaction` (verb + burst) used with the Interact skill. `delve/encounter.ts` places
+props (`PROP_WEIGHTS`). Give it art in `client/art/sprites.ts` (`PROP_ART`).
+
 ### Add an enemy
 `content/enemies.ts`: faction, tier (minion/standard/elite/boss), threat cost, stats, skills.
-Elites and bosses must carry at least one elite-slot skill (tested).
+Elites and bosses must carry at least one elite-slot skill (tested). Map it to a sprite
+template and palette in `client/art/sprites.ts` (`HOSTILE_ART`); new skills get an icon
+glyph in `client/art/icons.ts` (`SKILL_GLYPH`).
 
 ### Add a room type
 `delve/deck.ts` (`RoomKind`, `ROOM_INFO`, generation weights) and `delve/run.ts#enterRoom`.
@@ -115,15 +134,30 @@ Elites and bosses must carry at least one elite-slot skill (tested).
 ## Testing
 
 - `npm test`: unit tests for dice/RNG/grid, combat rules (action economy, cooldowns, cover,
-  high ground, shields, reactions, statuses, surfaces, siphon, downs), loadout rules, deck and
-  room generation invariants, full delve runs, and AI-vs-AI fuzzing across factions.
+  high ground, shields, reactions, statuses, surfaces, downs), skill capture (odds, options,
+  echoes, imprints), the environment (bursts, chains, ignition, electrified pools, steam,
+  falls, and the AI using all of them), loadout rules, deck and room generation invariants,
+  full delve runs, and AI-vs-AI fuzzing across factions.
 - `npm run sim`: balance numbers (see DESIGN.md).
 - Tests may build tiny arenas with `mapFromAscii` and hand turns out with `giveTurn`
   (`tests/helpers.ts`).
 
 ## Client notes
 
-The client is intentionally thin and framework-free: a small `h()` DOM helper, one canvas
-renderer with placeholder vector art, and an `App` router. Hostile turns are played by
-`decide()` one command per ~400 ms so the player can follow them. When the project picks
-an art direction, `client/render/` is the piece to replace.
+The client is framework-free: a small `h()` DOM helper, an `App` router, and a pixel-art
+canvas for the tactical map.
+
+- **Art is code.** Sprites are ASCII templates plus palettes (`art/sprites.ts`); the builder
+  adds the outline and rim light. Terrain is generated per room from the map and a faction
+  theme. There are no image files to load.
+- **Native resolution.** The world canvas is 16 px per tile and the stage scales it by a
+  whole number with `image-rendering: pixelated`.
+- **Rules first, show second.** On a command the rules state jumps ahead at once.
+  `Director.play(events)` schedules each event on a timeline (a cursor that advances by
+  each event's lead time) and moves the `ViewModel`. When the queue drains the view
+  `sync`s to the rules state, so the picture always ends up exactly where the rules are.
+  Input waits for the show; Space skips it.
+- **AI pacing.** Hostile turns (and auto-battle) run one `decide()` command at a time,
+  each after the previous one has finished animating.
+- Rule numbers in tooltips (hit %, save %, capture %, move cost) all come from core queries.
+  `Math.random` is fine in the client, for cosmetic jitter only.

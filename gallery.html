@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Delve art gallery</title>
+    <style>
+      body { background: #0b0f18; color: #cfd8e6; font: 12px monospace; margin: 16px; }
+      h2 { margin: 18px 0 6px; font-size: 13px; color: #8fb3dd; }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+      figure { margin: 0; text-align: center; background: #151c29; padding: 6px; border-radius: 4px; }
+      figcaption { margin-top: 4px; font-size: 10px; color: #7f8b9b; }
+      img, canvas { image-rendering: pixelated; display: block; margin: 0 auto; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/client/gallery.ts"></script>
+  </body>
+</html>

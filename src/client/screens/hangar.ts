@@ -12,6 +12,9 @@ import {
   type LoadoutSlot,
 } from '../../core';
 import type { App } from '../app';
+import { skillIcon } from '../art/icons';
+import { spriteImg } from '../art/pixels';
+import { crewSprite } from '../art/sprites';
 import { h } from '../dom';
 import { skillMeta, skillSources, skillTooltip } from '../format';
 
@@ -36,7 +39,7 @@ function crewCard(app: App, member: CrewMember): HTMLElement {
         app.refresh();
       },
     },
-    h('div', { class: 'crew-glyph' }, DISCIPLINE_DEFS[member.discipline].glyph),
+    h('div', { class: 'frame' }, spriteImg(crewSprite(member.discipline), 2)),
     h(
       'div',
       { class: 'crew-info' },
@@ -76,6 +79,7 @@ function loadoutEditor(app: App, member: CrewMember): HTMLElement {
       'div',
       { class: `slot slot-${slot}` },
       h('div', { class: 'slot-label' }, `${SLOT_NAMES[slot]} ${member.loadout[slot].length > 1 ? index + 1 : ''}`),
+      skill ? spriteImg(skillIcon(skill.id), 2, 'px icon') : h('div', { class: 'empty-icon' }),
       select,
       h('div', { class: 'slot-desc', title: skill ? skillTooltip(skill) : '' }, skill ? `${skillMeta(skill)} — ${skill.description}` : options.length === 0 ? 'Nothing captured for this slot yet.' : ''),
     );
@@ -83,9 +87,12 @@ function loadoutEditor(app: App, member: CrewMember): HTMLElement {
   return h(
     'section',
     { class: 'panel loadout' },
-    h('h2', null, `${member.name} — ${def.name}`),
-    h('p', { class: 'muted' }, member.bio),
-    h('p', { class: 'muted' }, def.role),
+    h(
+      'div',
+      { class: 'loadout-head' },
+      h('div', { class: 'frame' }, spriteImg(crewSprite(member.discipline), 4)),
+      h('div', null, h('h2', null, `${member.name} — ${def.name}`), h('p', { class: 'muted' }, member.bio), h('p', { class: 'muted' }, def.role)),
+    ),
     h(
       'div',
       { class: 'statline' },
@@ -105,7 +112,12 @@ function archivePanel(app: App): HTMLElement {
     'section',
     { class: 'panel archive' },
     h('h2', null, `Skill Archive ${capturable.filter((s) => known.has(s.id)).length}/${capturable.length}`),
-    h('p', { class: 'muted' }, 'Siphon hostiles at ≤25% HP to imprint their skills. Imprints are only archived if the crew extracts.'),
+    h(
+      'p',
+      { class: 'capture-howto' },
+      h('b', null, 'Capture skills from hostiles. '),
+      'Every capturable skill is carried by some enemy. Wound it below 75% HP, then use Siphon (range 2): the lower its HP, the better the odds (stunned or rooted foes are easier). Success rips one skill out: your crew can use it as an echo for the rest of the fight, and a new one is imprinted. Extract alive to archive it for every future run.',
+    ),
     ...groups.map((group) =>
       h(
         'div',
@@ -118,8 +130,8 @@ function archivePanel(app: App): HTMLElement {
             .filter((s) => s.discipline === group)
             .map((s) =>
               known.has(s.id)
-                ? h('span', { class: `chip slot-${s.slot}`, title: skillTooltip(s) }, s.name)
-                : h('span', { class: 'chip unknown', title: `Not captured. Carried by: ${skillSources(s.id).join(', ') || 'nobody'}` }, `??? ${s.slot}`),
+                ? h('span', { class: `chip slot-${s.slot}`, title: skillTooltip(s) }, spriteImg(skillIcon(s.id), 1, 'px icon'), s.name)
+                : h('span', { class: 'chip unknown', title: `Not captured yet. Hunt: ${skillSources(s.id).join(', ') || 'nobody'}` }, `??? ${s.slot}`),
             ),
         ),
       ),

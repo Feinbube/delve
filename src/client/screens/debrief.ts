@@ -1,5 +1,7 @@
 import { getSkill, type RunSummary } from '../../core';
 import type { App } from '../app';
+import { skillIcon } from '../art/icons';
+import { spriteImg } from '../art/pixels';
 import { h } from '../dom';
 
 export function renderDebrief(app: App, summary: RunSummary): HTMLElement {
@@ -17,7 +19,7 @@ export function renderDebrief(app: App, summary: RunSummary): HTMLElement {
             'div',
             null,
             h('h3', null, summary.archived.length > 0 ? 'New skills archived' : 'No new skills this time'),
-            h('div', { class: 'archive-skills' }, ...summary.archived.map((id) => h('span', { class: `chip slot-${getSkill(id).slot}` }, getSkill(id).name))),
+            h('div', { class: 'archive-skills' }, ...summary.archived.map((id) => h('span', { class: `chip slot-${getSkill(id).slot}` }, spriteImg(skillIcon(id), 2, 'px icon'), getSkill(id).name))),
           )
         : h(
             'div',

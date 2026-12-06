@@ -1,5 +1,6 @@
 import {
   ENEMIES,
+  getProp,
   getSkill,
   getStatus,
   getSurface,
@@ -7,8 +8,17 @@ import {
   MELEE,
   type CombatEvent,
   type CombatState,
+  type EnemyFaction,
   type SkillDef,
 } from '../core';
+
+export const FACTION_NAME: Record<EnemyFaction, string> = {
+  scavengers: 'Scavenger clans',
+  synthetics: 'Rogue synthetics',
+  xenos: 'Xeno brood',
+  cult: 'The Choir',
+};
+
 
 export const COST_LABEL = { action: 'Action', bonus: 'Bonus' } as const;
 
@@ -86,8 +96,35 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
       return `${name(e.unitId)} is destroyed.`;
     case 'revived':
       return `${name(e.unitId)} is back on their feet (${e.hp} HP).`;
+    case 'siphonAttempt':
+      return `${name(e.unitId)} siphons ${name(e.targetId)}: ${e.chance}%, rolled ${e.roll}: ${e.success ? 'CAPTURED' : 'resisted (backlash)'}`;
     case 'siphoned':
-      return `${name(e.unitId)} siphons ${name(e.targetId)}'s neural pattern!`;
+      return `  ${getSkill(e.skillId).name} ripped from ${name(e.targetId)}${e.isNew ? ': NEW pattern!' : ' (already known)'}`;
+    case 'echoGained':
+      return `  ${name(e.unitId)} can use ${getSkill(e.skillId).name} as an echo this fight${e.replaced ? ` (replaces ${getSkill(e.replaced).name})` : ''}.`;
+    case 'fell':
+      return e.survived ? `${name(e.unitId)} goes over the edge and catches the ledge!` : `${name(e.unitId)} is lost to the void.`;
+    case 'propDamaged':
+      return `  ${getProp(e.propId).name} takes ${e.amount} (${e.hpLeft} left).`;
+    case 'propDestroyed':
+      return `  ${getProp(e.propId).name} is wrecked.`;
+    case 'burst': {
+      const def = getProp(e.propId);
+      return def.hp === null ? `  The ${def.name.toLowerCase()} discharges.` : `${def.name} DETONATES!`;
+    }
+    case 'interacted':
+      return `${name(e.unitId)}: ${e.verb} (${getProp(e.propId).name}).`;
+    case 'surfaceReaction':
+      switch (e.reaction) {
+        case 'ignite':
+          return `The oil ignites! (${e.tiles.length} tiles)`;
+        case 'electrify':
+          return `The coolant is electrified! (${e.tiles.length} tiles)`;
+        case 'quench':
+          return '  Fire hisses out into steam.';
+        default:
+          return '  Coolant boils into steam.';
+      }
     case 'combatEnded':
       return e.outcome === 'victory' ? '=== VICTORY ===' : '=== THE CREW HAS FALLEN ===';
     default:

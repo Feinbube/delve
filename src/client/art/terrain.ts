@@ -1,0 +1,238 @@
+/**
+ * Procedural room art, rendered once per fight into a background canvas: plated
+ * floors, 3/4-view walls with lights and vents, raised platforms with hazard-striped
+ * faces, and torn hull breaches (transparent: the starfield is drawn underneath).
+ * Each faction's deck gets its own palette and decals.
+ */
+import { getTile, type EnemyFaction, type GridMap, type TileKind, type Vec } from '../../core';
+import { canvas, ctx2d, hash2, shade } from './pixels';
+
+export const TILE = 16;
+/** Pixels a platform surface (and anything standing on it) is raised by. */
+export const PLATFORM_LIFT = 3;
+
+export interface Theme {
+  floor: string;
+  wallTop: string;
+  wallFace: string;
+  platform: string;
+  accent: string;
+  /** Static light colour from wall fixtures. */
+  light: string;
+  decal: string;
+  ambient: string;
+}
+
+export const THEMES: Record<EnemyFaction, Theme> = {
+  scavengers: { floor: '#232630', wallTop: '#0f1116', wallFace: '#3a3630', platform: '#3a3d48', accent: '#e0a030', light: '#ffb347', decal: '#6a3a1a', ambient: 'rgba(10,8,6,0.5)' },
+  synthetics: { floor: '#1e2633', wallTop: '#0c1119', wallFace: '#2f3c52', platform: '#34445c', accent: '#4fd8ff', light: '#7fe4ff', decal: '#2a5a70', ambient: 'rgba(4,8,16,0.45)' },
+  xenos: { floor: '#1f1e2a', wallTop: '#0e0c14', wallFace: '#2c2638', platform: '#363245', accent: '#b6ff4a', light: '#c6ff7a', decal: '#4a2a5a', ambient: 'rgba(8,4,14,0.55)' },
+  cult: { floor: '#231d24', wallTop: '#100b0f', wallFace: '#3a2630', platform: '#3e3040', accent: '#ff5a5a', light: '#ff7a6a', decal: '#6e2234', ambient: 'rgba(14,4,8,0.55)' },
+};
+
+export interface StaticLight {
+  x: number;
+  y: number;
+  radius: number;
+  color: string;
+}
+
+export interface RoomArt {
+  background: HTMLCanvasElement;
+  lights: StaticLight[];
+}
+
+const kindAt = (map: GridMap, x: number, y: number): TileKind => getTile(map, { x, y });
+const isWall = (map: GridMap, x: number, y: number) => kindAt(map, x, y) === 'wall';
+
+export function renderRoom(map: GridMap, theme: Theme, seed = 0): RoomArt {
+  const c = canvas(map.width * TILE, map.height * TILE);
+  const ctx = ctx2d(c);
+  const lights: StaticLight[] = [];
+  const px = (x: number, y: number, color: string, w = 1, h = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  const floor = (tx: number, ty: number, base: string) => {
+    const X = tx * TILE;
+    const Y = ty * TILE;
+    const r = hash2(tx, ty, seed);
+    const tone = shade(base, 0.92 + hash2(tx, ty, seed + 1) * 0.16);
+    px(X, Y, tone, TILE, TILE);
+    px(X, Y, shade(tone, 1.25), TILE, 1);
+    px(X, Y, shade(tone, 1.12), 1, TILE);
+    px(X, Y + TILE - 1, shade(tone, 0.6), TILE, 1);
+    px(X + TILE - 1, Y, shade(tone, 0.7), 1, TILE);
+    if (r < 0.14) {
+      // Grate.
+      px(X + 3, Y + 3, shade(tone, 0.45), 10, 10);
+      for (let i = 0; i < 5; i++) px(X + 4, Y + 4 + i * 2, shade(tone, 0.8), 8, 1);
+    } else if (r < 0.24) {
+      // Diamond plate.
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.18), 1, 1);
+    } else {
+      for (const [dx, dy] of [[2, 2], [13, 2], [2, 13], [13, 13]] as const) px(X + dx, Y + dy, shade(tone, 1.35));
+    }
+    // Scuffs and decals.
+    for (let i = 0; i < 3; i++) {
+      if (hash2(tx, ty, seed + 10 + i) < 0.4) px(X + 2 + Math.floor(hash2(tx, ty, seed + 20 + i) * 12), Y + 2 + Math.floor(hash2(tx, ty, seed + 30 + i) * 12), shade(tone, 0.8));
+    }
+    if (hash2(tx, ty, seed + 40) < 0.08) {
+      const dx = 3 + Math.floor(hash2(tx, ty, seed + 41) * 7);
+      const dy = 3 + Math.floor(hash2(tx, ty, seed + 42) * 7);
+      px(X + dx, Y + dy, theme.decal, 4, 2);
+      px(X + dx + 1, Y + dy + 2, theme.decal, 3, 1);
+    }
+  };
+
+  const platform = (tx: number, ty: number) => {
+    const X = tx * TILE;
+    const Y = ty * TILE;
+    const tone = shade(theme.platform, 0.95 + hash2(tx, ty, seed + 3) * 0.1);
+    const front = kindAt(map, tx, ty + 1) !== 'platform';
+    const top = front ? TILE - PLATFORM_LIFT - 1 : TILE;
+    px(X, Y, tone, TILE, top);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.2), 1, 1);
+    if (kindAt(map, tx, ty - 1) !== 'platform') px(X, Y, shade(tone, 1.4), TILE, 1);
+    if (kindAt(map, tx - 1, ty) !== 'platform') px(X, Y, shade(tone, 1.25), 1, top);
+    if (kindAt(map, tx + 1, ty) !== 'platform') px(X + TILE - 1, Y, shade(tone, 0.65), 1, top);
+    if (front) {
+      const fy = Y + top;
+      px(X, fy, shade(tone, 0.55), TILE, PLATFORM_LIFT + 1);
+      for (let i = 0; i < TILE; i += 4) px(X + i, fy + 1, theme.accent, 2, PLATFORM_LIFT - 1);
+      px(X, fy, shade(tone, 1.3), TILE, 1);
+    }
+  };
+
+  const wall = (tx: number, ty: number) => {
+    const X = tx * TILE;
+    const Y = ty * TILE;
+    const belowOpen = ty + 1 < map.height && !isWall(map, tx, ty + 1);
+    // Bolted hull plating on the wall top.
+    const top = shade(theme.wallTop, 0.94 + hash2(tx, ty, seed + 90) * 0.12);
+    px(X, Y, top, TILE, TILE);
+    px(X, Y, shade(top, 1.35), TILE, 1);
+    px(X, Y, shade(top, 1.2), 1, TILE);
+    px(X, Y + TILE - 1, shade(top, 0.65), TILE, 1);
+    px(X + TILE - 1, Y, shade(top, 0.72), 1, TILE);
+    px(X + 3, Y + 3, shade(top, 0.8), TILE - 6, TILE - 6);
+    px(X + 3, Y + 3, shade(top, 0.62), TILE - 6, 1);
+    px(X + 3, Y + TILE - 4, shade(top, 1.15), TILE - 6, 1);
+    for (const [dx, dy] of [[1, 1], [TILE - 2, 1], [1, TILE - 2], [TILE - 2, TILE - 2]] as const) px(X + dx, Y + dy, shade(top, 1.9));
+    if (hash2(tx, ty, seed + 91) < 0.18) for (let i = 0; i < 3; i++) px(X + 5, Y + 5 + i * 2, shade(top, 0.55), 6, 1);
+    // Rim where the wall meets open space.
+    if (ty > 0 && !isWall(map, tx, ty - 1)) px(X, Y, shade(theme.wallTop, 2.2), TILE, 1);
+    if (tx > 0 && !isWall(map, tx - 1, ty)) px(X, Y, shade(theme.wallTop, 1.8), 1, TILE);
+    if (tx < map.width - 1 && !isWall(map, tx + 1, ty)) px(X + TILE - 1, Y, shade(theme.wallTop, 1.6), 1, TILE);
+    if (!belowOpen) return;
+    // Front face (3/4 view).
+    const faceY = Y + 5;
+    const face = shade(theme.wallFace, 0.92 + hash2(tx, ty, seed + 5) * 0.16);
+    px(X, Y + 4, shade(theme.wallTop, 2.4), TILE, 1);
+    px(X, faceY, face, TILE, TILE - 5);
+    px(X, faceY, shade(face, 1.45), TILE, 1);
+    px(X, faceY + 1, shade(face, 1.15), TILE, 1);
+    px(X + ((tx * 8) % 16 === 0 ? 0 : 8), faceY + 2, shade(face, 0.7), 1, 8);
+    px(X, Y + TILE - 3, shade(face, 0.6), TILE, 3);
+    px(X, Y + TILE - 3, shade(face, 1.2), TILE, 1);
+    const r = hash2(tx, ty, seed + 7);
+    if (r < 0.22) {
+      // Light strip.
+      px(X + 4, faceY + 4, shade(theme.light, 0.6), 8, 3);
+      px(X + 5, faceY + 5, theme.light, 6, 1);
+      lights.push({ x: X + 8, y: faceY + 6, radius: 26, color: theme.light });
+    } else if (r < 0.38) {
+      // Vent.
+      for (let i = 0; i < 3; i++) px(X + 3, faceY + 3 + i * 2, shade(face, 0.45), 10, 1);
+    } else if (r < 0.5) {
+      // Screen.
+      px(X + 3, faceY + 3, '#0a1018', 7, 5);
+      px(X + 4, faceY + 4, shade(theme.accent, 0.7), 5, 1);
+      px(X + 4, faceY + 6, shade(theme.accent, 0.5), 3, 1);
+      lights.push({ x: X + 6, y: faceY + 5, radius: 14, color: theme.accent });
+    } else if (r < 0.6) {
+      // Pipe.
+      px(X + 11, Y + 4, '#5c6878', 2, TILE - 6);
+      px(X + 11, Y + 4, '#8a96a8', 1, TILE - 6);
+    }
+  };
+
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      const kind = kindAt(map, tx, ty);
+      if (kind === 'floor' || kind === 'cover') floor(tx, ty, theme.floor);
+      else if (kind === 'platform') platform(tx, ty);
+      else if (kind === 'wall') wall(tx, ty);
+    }
+  }
+
+  // Ambient occlusion: walls and platform faces shade the floor just below them.
+  for (let ty = 1; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      const kind = kindAt(map, tx, ty);
+      if (kind !== 'floor' && kind !== 'cover') continue;
+      const above = kindAt(map, tx, ty - 1);
+      if (above === 'wall' || above === 'platform') px(tx * TILE, ty * TILE, 'rgba(0,0,0,0.35)', TILE, above === 'wall' ? 3 : 2);
+      if (kindAt(map, tx - 1, ty) === 'wall') px(tx * TILE, ty * TILE, 'rgba(0,0,0,0.25)', 2, TILE);
+    }
+  }
+
+  // Hull breaches: torn edges over open space.
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      if (kindAt(map, tx, ty) !== 'void') continue;
+      const X = tx * TILE;
+      const Y = ty * TILE;
+      const solid = (dx: number, dy: number) => kindAt(map, tx + dx, ty + dy) !== 'void';
+      if (solid(0, -1)) {
+        // Deck plating seen edge-on, then a jagged tear.
+        px(X, Y, '#3a4352', TILE, 3);
+        px(X, Y, '#6c7a8f', TILE, 1);
+        for (let i = 0; i < TILE; i++) if (hash2(tx * 16 + i, ty, seed + 80) < 0.5) px(X + i, Y + 3, '#2a313d', 1, 1 + Math.floor(hash2(tx * 16 + i, ty, seed + 81) * 3));
+      }
+      if (solid(0, 1)) for (let i = 0; i < TILE; i++) if (hash2(tx * 16 + i, ty, seed + 82) < 0.6) px(X + i, Y + TILE - 1 - Math.floor(hash2(tx * 16 + i, ty, seed + 83) * 2), '#2a313d', 1, 2);
+      if (solid(-1, 0)) for (let i = 0; i < TILE; i++) if (hash2(tx, ty * 16 + i, seed + 84) < 0.6) px(X, Y + i, '#2a313d', 1 + Math.floor(hash2(tx, ty * 16 + i, seed + 85) * 2), 1);
+      if (solid(1, 0)) for (let i = 0; i < TILE; i++) if (hash2(tx, ty * 16 + i, seed + 86) < 0.6) px(X + TILE - 2, Y + i, '#2a313d', 2, 1);
+      // Hazard paint on the floor around the breach.
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+        const nx = tx + dx;
+        const ny = ty + dy;
+        const nk = kindAt(map, nx, ny);
+        if (nk !== 'floor' && nk !== 'platform') continue;
+        const NX = nx * TILE;
+        const NY = ny * TILE;
+        for (let i = 0; i < TILE; i += 4) {
+          if (dy === -1) px(NX + i, NY + TILE - 2, '#e0b030', 2, 1);
+          if (dy === 1) px(NX + i, NY + 1, '#e0b030', 2, 1);
+          if (dx === -1) px(NX + TILE - 2, NY + i, '#e0b030', 1, 2);
+          if (dx === 1) px(NX + 1, NY + i, '#e0b030', 1, 2);
+        }
+      }
+    }
+  }
+  return { background: c, lights };
+}
+
+/** Animated starfield for hull breaches (drawn under the room background). */
+export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: number): void {
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      if (getTile(map, { x: tx, y: ty }) !== 'void') continue;
+      const X = tx * TILE;
+      const Y = ty * TILE;
+      ctx.fillStyle = '#02030a';
+      ctx.fillRect(X, Y, TILE, TILE);
+      for (let i = 0; i < 6; i++) {
+        const drift = (now / (900 + i * 400)) % TILE;
+        const sx = Math.floor(hash2(tx, ty, i) * TILE);
+        const sy = Math.floor((hash2(tx, ty, i + 9) * TILE + drift) % TILE);
+        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now / 500 + i * 1.7 + tx));
+        ctx.fillStyle = i % 3 === 0 ? `rgba(160,200,255,${twinkle})` : `rgba(255,255,255,${twinkle * 0.7})`;
+        ctx.fillRect(X + sx, Y + sy, 1, 1);
+      }
+    }
+  }
+}
+
+export const tileCenter = (p: Vec): { x: number; y: number } => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });

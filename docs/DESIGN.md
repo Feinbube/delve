@@ -68,19 +68,33 @@ the crew Neural Siphon and Stabilise.
 
 ## Skill capture ✅
 
-Capturing works like Guild Wars 1's *Signet of Capture*, but it's universal and in combat:
+Capture is the heart of progression, in the spirit of Guild Wars' *Signet of Capture*, but
+it happens mid-fight and it is a gamble:
 
-1. **Neural Siphon** (universal action, melee reach): execute a hostile at **≤25% HP**. Its
-   HP bar shows a purple tick at the threshold.
-2. After the fight, for each siphoned foe, choose **one** of its skills you don't already know
-   (or discard). It becomes a **pending imprint**.
-3. Pending imprints join the archive **only if the crew extracts**. A wipe loses them all.
+1. **Find the prey.** Every capturable skill is carried by at least one enemy. The deck map
+   lists the deck's **hunting grounds** (uncaptured skills and who carries them). In a fight,
+   hostiles carrying a skill the crew lacks wear a purple **◆ data core**, and a banner
+   names what is up for grabs.
+2. **Wound it.** **Neural Siphon** (universal crew action, range 2) only works on a hostile
+   below **75% HP**. Its HP bar shows a purple tick at that line.
+3. **Siphon.** The engine rolls d100 against the capture chance, shown before you commit:
+   0% at 75% HP rising to 100% at 25% HP; **+25%** if the target is Stunned or Rooted;
+   **−15%** for elites, **−25%** for bosses. The player **chooses which of its skills to rip
+   out** (new ones first).
+   - Success: the target dies, and the caster gains the skill as an **echo**: usable for the
+     rest of the fight (a later capture replaces it). A skill the crew didn't know is
+     **imprinted** to the run.
+   - Failure: 1d6 psionic backlash to the caster, and the action is spent.
+4. **Get out alive.** Imprints join the ship's archive **only if the crew extracts**. A wipe
+   loses them all.
 
-This makes capture a tactical decision (spend an action and get adjacent to a dangerous foe
-instead of just finishing it) and a strategic one (extract now, or push on with the haul at risk).
-Supply caches can also hold a data shard with a random unknown skill from the deck's faction.
+So capture is a tactical decision (soften a dangerous foe instead of finishing it, then get
+within 2 tiles of it; stun or root it first for better odds) and a strategic one (extract
+now, or push on with the haul at risk). Supply caches can also hold a data shard with a random
+unknown skill from the deck's faction. Hostiles never siphon; the crew's AI (auto-battle)
+does when the odds are good.
 
-🔭 Capture conditions per skill (e.g. "must be siphoned while Stunned"), skill mastery from
+🔭 Capture conditions per skill (e.g. "must be siphoned while Chilled"), skill mastery from
 use, recovering lost imprints from a fallen crew's wreck on a later delve.
 
 ---
@@ -115,15 +129,50 @@ automatically fail Body and Reflex saves.
 - kinetic, thermal: normal
 - units may resist (½), be vulnerable (×2) or immune to a type
 
-**Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Overclocked,
-Fortified, Regenerating. Durations count the bearer's own turns.
+**Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Chilled (−2 speed,
+−1 Defense), Shocked (−2 accuracy, Exposed), Overclocked, Fortified, Regenerating.
+Durations count the bearer's own turns.
 
-**Surfaces:** plasma fire (Burning), toxic sludge (Corroded), smoke (attacks into it at
-disadvantage). Skills create them; some rooms have permanent hazards. Pathing avoids
-hazards when it can; forced movement doesn't.
+**Surfaces:** plasma fire (Burning), toxic sludge (Corroded), smoke and steam (attacks into
+them at disadvantage), oil (flammable), coolant (Chilled, conducts) and live current
+(Shocked). Skills create them; some rooms have permanent hazards. Pathing avoids hazards
+when it can; forced movement doesn't.
 
 **Forced movement:** Shove, Kinetic Wave, Mag Tether, Singularity. Pushing a unit into a wall
-or another unit deals 1d6 impact. Pushing into fire is a valid kill plan.
+or another unit deals 1d6 impact. Pushing into fire is a valid kill plan, and pushing a foe
+through a hull breach is an instant one (see below).
+
+### Environment and chain reactions ✅
+
+Rooms are full of things to shoot, spill and shove people into. All of it runs through the
+same skills and the same `applyCommand`, for the crew and for hostiles alike.
+
+- **Props** block movement and give cover. Damaging single-target skills can target them,
+  and area attacks catch them.
+  - Fuel Cell (6 HP, volatile to thermal): bursts for 3d6 thermal in radius 2, sets Burning
+    and leaves fire.
+  - Power Node (10 HP, volatile to energy): 2d8 energy in radius 2 and Shocked.
+  - Coolant Tank: floods radius 1.5 with coolant and Chills.
+  - Toxic Vat: 1d6 toxic in radius 1.5, Corroded, and a sludge pool.
+  - Volatile props detonate **instantly** when hit by their damage type, otherwise at 0 HP.
+    A burst that reaches another prop sets it off too: chains resolve breadth-first in one
+    command.
+- **Interactive props** (Coolant Valve, Fuel Pump) are used once with the universal
+  **Interact** bonus action (melee reach) to flood an area with coolant or oil.
+- **Elements:** thermal and energy damage (and fire) react with the ground they touch.
+  - Thermal on oil ignites the **whole connected slick** (8-connected): fire for 3 rounds,
+    1d6 flash damage to everyone on it, and 1d6 to props next to it (another chain).
+  - Energy on coolant electrifies the whole connected pool: live current for 2 rounds,
+    1d8 energy and Shocked to everyone standing in it. Then it reverts to coolant.
+  - Fire meets coolant, or thermal hits coolant: it boils into **steam** (obscures).
+- **Hull breaches** (void tiles) are open space. Forced movement into one is a fall:
+  crew and bosses catch the ledge (3d6), everything else is lost to the void.
+- New skills lean into it: Flamer (cone), Accelerant Flask (oil), Cryo Canister (coolant).
+- Tooltips preview the consequences before you commit: "Fuel Cell: DETONATES",
+  "Ignites 6 tiles of oil", "→ INTO THE VOID".
+- The AI understands all of it: it values bursts (with chains), ignitions, electrified
+  pools, valves and shoves into the void, and it avoids standing in oil or next to
+  volatile props.
 
 **Reactions:** leaving a foe's melee reach provokes an **opportunity attack** (BG3) if the
 foe has a melee weapon skill and its reaction ready. Teleports and forced movement don't
@@ -133,7 +182,8 @@ provoke. The move preview warns you.
 crew stand back up with 1 HP after a won fight. Hostiles at 0 HP die.
 
 🔭 Line-of-sight fog, stealth/surprise rounds, elevation beyond one level, destructible
-cover, throwables/consumables, dialogue checks that skip or reshape fights, summons/drones.
+cover crates, throwables/consumables, dialogue checks that skip or reshape fights,
+summons/drones, gas that spreads, doors and airlocks.
 
 ---
 
@@ -169,4 +219,21 @@ persistent map of the derelict, story beats per depth, final boss.
 `npm run sim` lets the AI play complete delves for the crew and reports extraction rate,
 fight win rates by faction and room kind, and capture frequency. Use it after every content
 change. Baseline (5-crew starter party): deck 1 is a near-certain extraction; pushing to
-deck 3 survives ~55–60% of the time.
+deck 3 survives about half the time.
+
+---
+
+## Look and feel ✅
+
+Pixel art at 16 px per tile, scaled up by whole numbers so pixels stay crisp.
+
+- Sprites are ASCII templates with palettes: an automatic outline and rim light, one look
+  per discipline and per hostile family.
+- Rooms are themed per faction, with 3/4 walls, lit wall strips and raised platforms.
+  Surfaces are animated (fire, oil sheen, coolant ripples, arcing current, bubbling
+  sludge). Real-time lighting darkens the room around light sources.
+- Every combat event is played back in sequence: lunges, projectiles, beams, explosions
+  that ripple tile by tile, siphon tethers, falls into the void. A chain reaction reads
+  as a chain.
+
+`gallery.html` (dev server only) shows every sprite on one page.
