@@ -145,8 +145,12 @@ so; the prototype does not migrate saves.
 
 ### Combat on the site map
 
-A fight uses the expedition's map as is (up to 64×48). Only the crew and the groups
-involved take part; other groups stay where they are. When the fight is won:
+A fight uses the expedition's map as is (up to about 70×50). Only the crew and the groups
+involved take part; other groups stay where they are. The fight's `CombatState` gets the
+archive (patterns the ship knows, plus this haul) and `hunts`: each open Hunt's named
+carrier in the fight and the pattern it is wanted for. `wantedSkills` (new patterns plus
+the Hunt pattern) is what the AI, held reactions and the HUD treat as worth a siphon.
+When the fight is won:
 - the map comes back with destroyed props gone and temporary surfaces burned out,
 - crew keep their HP; downed crew get up with 1 HP; shields and cooldowns reset,
 - siphoned patterns go into the haul and complete matching Hunt objectives,

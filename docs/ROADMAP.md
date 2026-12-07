@@ -31,8 +31,13 @@ Goal: one complete loop that feels like the target game, even if content is thin
 5. **Content:** 12+ contracts over three tiers, four of them tutorials; trees for all five
    classes; void skills. (CON-9)
 6. **Tuning:** sim plays contracts; fights 4–6 rounds; AI success below 100%. (TEC-6, CMB-10)
+   Done for fight length; AI success is still above the 70–85% target (see DESIGN.md,
+   Balance). Carried into M2.
 
 ## M2: Build depth 🔭
+
+- Difficulty: bring AI-played success down to the targets without making the first
+  contracts harsh (DESIGN.md, Balance).
 
 - Conditional passives and skill keywords so bars have engines (PRG-15).
 - Secondary class (PRG-16), respec (PRG-14).

@@ -91,6 +91,13 @@ export interface CombatState {
   /** Skill patterns the crew already knows (ship + this expedition): decides what counts as new. */
   archive: SkillId[];
   siphoned: SiphonRecord[];
+  /** Open Hunt objectives in this fight: the named carrier and the pattern to take from it. */
+  hunts?: HuntTarget[];
+}
+
+export interface HuntTarget {
+  unitId: UnitId;
+  skillId: SkillId;
 }
 
 export interface UnitSpawn {
@@ -118,6 +125,8 @@ export interface CombatSetup {
   opener?: UnitId;
   /** Ambush: these units start Surprised and lose their first turn. */
   surprised?: UnitId[];
+  /** Open Hunt objectives: carriers whose named pattern is wanted even if already known. */
+  hunts?: HuntTarget[];
 }
 
 // ---------------------------------------------------------------------------

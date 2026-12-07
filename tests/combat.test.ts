@@ -188,6 +188,20 @@ describe('reactions', () => {
     expect(types(events)).not.toContain('reactionAttack');
     expect(getUnit(state, 'a').pos).toEqual({ x: 6, y: 4 });
   });
+
+  it('crew with a siphon hold their reaction against a weakened pattern carrier', () => {
+    const setup = (crewSkills: string[], hp: number) => {
+      const state = arena(OPEN_ROOM, [
+        spawn('a', 'crew', { x: 2, y: 2 }, crewSkills),
+        spawn('b', 'hostile', { x: 3, y: 2 }, ['mag_tether'], { maxHp: 20 }, hp),
+      ]);
+      giveTurn(state, 'b');
+      return types(applyCommand(state, { type: 'move', unitId: 'b', to: { x: 6, y: 4 } }));
+    };
+    expect(setup(['shock_maul', 'siphon'], 8)).not.toContain('reactionAttack');
+    expect(setup(['shock_maul', 'siphon'], 15)).toContain('reactionAttack'); // still healthy
+    expect(setup(['shock_maul'], 8)).toContain('reactionAttack'); // no siphon in the party
+  });
 });
 
 describe('statuses and surfaces', () => {

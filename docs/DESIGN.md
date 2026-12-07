@@ -82,9 +82,9 @@ A contract is authored data, not a random roll:
 - **Reward list:** every collectible and the XP for each objective, shown in full on the
   board.
 - **Threat:** a 1–5 rating, the enemy groups you'll meet and any named elites or bosses.
-  Threat scales the hostiles on site: rank-and-file hostiles get ×(1.3 + 0.1 × threat) HP,
-  elites and bosses ×(1 + 0.07 × threat); every hostile gets +threat−1 power and
-  +⌊threat/2⌋ accuracy.
+  Threat scales the hostiles on site: rank-and-file hostiles get ×(1.2 + 0.15 × threat) HP,
+  elites and bosses ×(1 + 0.1 × threat); every hostile gets +threat−1 power and
+  +threat−1 accuracy.
 - **Requirements:** a power core tier and earlier contracts.
 
 Rules:
@@ -244,7 +244,9 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
    lost.
 4. On success the target dies, the crew member can use the stolen skill for the rest of
    the fight (an **echo**), and the **pattern** goes into the contract's haul. You pick
-   which skill to take.
+   which skill to take; a Hunt's pattern is listed first.
+5. A Hunt completes when its pattern comes home from the named carrier, even if the ship
+   already knows it (say, from a carrier met on an earlier contract, or on a replay).
 
 The fight around a capture becomes the puzzle: weaken but don't kill, stun or root the
 elite, protect the channelling crew member, and keep the target's friends from breaking
@@ -282,12 +284,25 @@ the tether.
 
 ## Balance targets
 
-`npm run sim` plays contracts with the AI controlling the crew. Targets for M1:
+`npm run sim` plays whole campaigns with the AI controlling the crew (`--trace <contract>`
+prints each try of one contract). Targets for M1:
 
 - Normal fights last **4–6 rounds**; elite and boss fights longer.
 - With the AI playing the crew, tier-1 contracts succeed roughly **70–85%** of the time and
   tier-3 contracts well under half. A thinking player should do better than the AI.
 - Captures happen when the player sets them up, not as a side effect of fighting.
+
+Levers: contract threat (hostile HP, power and accuracy, see Contracts), group sizes
+(tier-2 groups have 3–4 members, tier-3 groups 4–5, against parties of 4 and 5), and the
+first four contracts stay small because they teach.
+
+**Where it stands** (6 campaigns, seed 1): every campaign finishes, in about 18
+expeditions, with the crew around level 7–9 at the end. Fights average 3.6–6.9 rounds
+per contract (most 4–5). First-try success with the AI: tier 1 about 94%, tier 2 about
+93%, tier 3 about 79%; wipes happen on Firebug Nest, The Bruiser and the Scrap Baron.
+Fight length is on target; the AI still wins more often than the target, so auto-battle
+remains a strong option. Next levers: fewer hints to the crew AI about captures, harder
+tier-2 content, or a weaker auto-battle.
 
 The old point-crawl baseline (for reference): the AI won 100% of 76 deck-1 fights in 2.5–3
 rounds, which is why the game played like an auto battler.

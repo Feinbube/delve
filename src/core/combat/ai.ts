@@ -30,7 +30,7 @@ import {
   isActive,
   isHarmful,
   movementRange,
-  newSkillsOn,
+  wantedSkills,
   predictForcedMove,
   provokers,
   saveBonus,
@@ -73,9 +73,12 @@ const STATUS_VALUE: Record<string, number> = {
  * A foe worth keeping alive: it carries a pattern the crew lacks and someone on the
  * caster's side has Neural Siphon slotted. Killing it would throw the pattern away.
  */
+/** Cost of risking a capture target's life: more than splash damage on its friends is worth. */
+const SPARE_PENALTY = 60;
+
 function wantsCapture(state: CombatState, caster: CombatUnit, target: CombatUnit): boolean {
   // Past round 12 a capture that has not happened is not worth a stalemate.
-  if (state.round > 12 || !areFoes(caster, target) || newSkillsOn(state, target).length === 0) return false;
+  if (state.round > 12 || !areFoes(caster, target) || wantedSkills(state, target).length === 0) return false;
   const allies = state.units.filter((u) => isActive(u) && !areFoes(u, caster));
   if (!allies.some((u) => u.skills.includes('siphon'))) return false;
   if (target.tier !== 'elite' && target.tier !== 'boss') return true;
@@ -155,7 +158,7 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
           // Wear it down for the siphon: no damage once it is weak enough, and no likely kills.
           const onHit = expectedDamage(caster, target, effect, 0) * hits;
           if (target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD || onHit * 1.5 >= effectiveHp) {
-            value -= 20;
+            value -= SPARE_PENALTY;
             break;
           }
         }
@@ -181,6 +184,11 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         if (hasStatus(target, effect.status)) break;
         const base = STATUS_VALUE[effect.status] ?? 3;
         const good = (def.kind === 'debuff') === foe;
+        // A damage tick can finish off a weakened capture target.
+        if (capture && def.tick && !def.tick.heal && target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD) {
+          value -= SPARE_PENALTY / 2;
+          break;
+        }
         value += (good ? 1 : -1) * base * applyP * threatOf(target);
         // Elites and bosses must be held still before they can be siphoned.
         if (capture && (effect.status === 'stunned' || effect.status === 'rooted') && (target.tier === 'elite' || target.tier === 'boss')) {
@@ -201,7 +209,7 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         }
         const landing = predictForcedMove(state, target, origin, effect.distance, effect.type);
         if (capture && (landing.blocked || landing.falls)) {
-          value -= 20; // a slam into a wall or a drop into space could kill it
+          value -= SPARE_PENALTY; // a slam into a wall or a drop into space could kill it
           break;
         }
         let gain = 0.25;
@@ -217,7 +225,7 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         break;
       case 'siphon': {
         // A capture is a delayed kill plus a pattern; only new patterns make it worth the channel.
-        const fresh = newSkillsOn(state, target).length > 0;
+        const fresh = wantedSkills(state, target).length > 0;
         value += (8 + target.hp * threatOf(target)) * 0.6 + (fresh ? 25 : 0);
         break;
       }
@@ -235,6 +243,8 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
 /** Per-decision memo of environment values (the state does not change while planning). */
 interface EnvContext {
   caster: CombatUnit;
+  /** Foes the caster's side wants alive for a siphon. */
+  spare: Set<string>;
   active: boolean;
   props: Map<string, number>;
   slicks: Map<string, number>;
@@ -249,6 +259,7 @@ function makeEnvContext(state: CombatState, caster: CombatUnit): EnvContext {
   });
   return {
     caster,
+    spare: new Set(foesOf(state, caster).filter((f) => wantsCapture(state, caster, f)).map((f) => f.id)),
     active: reactive || Object.keys(state.map.props).length > 0,
     props: new Map(),
     slicks: new Map(),
@@ -258,6 +269,8 @@ function makeEnvContext(state: CombatState, caster: CombatUnit): EnvContext {
 
 /** Value of `dmg` (+ optional status) landing on a unit, from the caster's side. */
 function hurtValue(ctx: EnvContext, unit: CombatUnit, dmg: number, status: string | null, statusP: number): number {
+  // Blowing up the room around a capture target throws the pattern away.
+  if (ctx.spare.has(unit.id) && dmg > 0 && (unit.hp < unit.stats.maxHp * SIPHON_HP_THRESHOLD || dmg * 1.5 >= unit.hp)) return -SPARE_PENALTY;
   const v = Math.min(dmg, unit.hp + unit.shield) * threatOf(unit) + (dmg >= unit.hp ? 8 : 0) + (status ? (STATUS_VALUE[status] ?? 3) * statusP : 0);
   return areFoes(ctx.caster, unit) ? v : -1.5 * v;
 }

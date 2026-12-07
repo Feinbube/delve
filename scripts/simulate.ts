@@ -3,6 +3,7 @@
  *
  *   npm run sim                         # 8 campaigns
  *   npm run sim -- --runs 20 --seed 7
+ *   npm run sim -- --trace voice_signal   # also print each try of one contract
  *
  * Each campaign starts from a new save and plays like a sensible player: take the next
  * contract on the board, slot Neural Siphon when there is a Hunt, spend skill points,
@@ -42,6 +43,7 @@ function arg(name: string, fallback: string): string {
 const runs = Number(arg('runs', '8'));
 const baseSeed = Number(arg('seed', '1'));
 const maxExpeditions = Number(arg('max', '70'));
+const trace = arg('trace', '');
 
 interface ContractStats {
   attempts: number;
@@ -140,7 +142,31 @@ for (let run = 0; run < runs; run++) {
     const first = (meta.contracts[contract.id]?.attempts ?? 0) === 0;
     const exp = startExpedition(meta, contract.id, party.map((m) => m.id), baseSeed * 1000 + run * 100 + expeditions);
     recordLaunch(meta);
-    autopilot(exp, { onCombatEvents: countEvents });
+    const fates: string[] = [];
+    const carriers = new Set(exp.hostiles.filter((h) => h.key && contract.objectives.some((o) => o.kind === 'hunt' && o.carrier === h.key)).map((h) => h.id));
+    autopilot(exp, {
+      onCombatEvents: (events) => {
+        countEvents(events);
+        if (contract.id !== trace) return;
+        let last = '';
+        let round = 0;
+        for (const e of events) {
+          if (e.type === 'roundStarted') round = e.round;
+          if (e.type === 'skillUsed') last = e.skillId;
+          else if (e.type === 'damaged' && carriers.has(e.unitId)) last = `${last}/${e.hpLost}+${e.shieldLost}`;
+          else if (e.type === 'statusApplied' && carriers.has(e.unitId)) fates.push(`r${round} ${e.status}`);
+          if (e.type === 'killed' && carriers.has(e.unitId)) fates.push(`r${round} ${e.unitId} killed by ${e.byId ?? 'the room'} (${last})`);
+          else if (e.type === 'fell' && carriers.has(e.unitId) && !e.survived) fates.push(`${e.unitId} fell`);
+          else if (e.type === 'windup' && e.skillId === 'siphon') fates.push(`siphon on ${e.targetUnitId}`);
+          else if (e.type === 'interrupted' && e.skillId === 'siphon') fates.push(`siphon interrupted (${e.reason})`);
+          else if (e.type === 'siphoned') fates.push(`siphoned ${e.targetId}`);
+        }
+      },
+    });
+    if (contract.id === trace) {
+      const bars = party.map((m) => `${m.id} L${levelOf(m.xp)}${m.bar.includes('siphon') ? '*' : ''}${canHold(m) ? ' (holds)' : ''}`).join(', ');
+      console.log(`[${contract.id}] run ${run} try ${(meta.contracts[contract.id]?.attempts ?? 0) + 1}: ${exp.phase}; done ${exp.objectives.filter((o) => o.done).map((o) => o.id).join('/') || '-'}; ${bars}; ${fates.join('; ') || 'no carrier events'}`);
+    }
     const result = applyResult(meta, exp);
     stats.attempts++;
     stats.fights += exp.stats.fights;

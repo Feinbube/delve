@@ -3,7 +3,7 @@
  */
 import { expireSurface } from '../combat/environment';
 import { applyCommand, createCombat, validateCommand } from '../combat/engine';
-import type { CombatEvent, CombatState, UnitSpawn } from '../combat/state';
+import type { CombatEvent, CombatState, HuntTarget, UnitSpawn } from '../combat/state';
 import { getContract, getEnemy } from '../content';
 import { octile, type Vec } from '../geometry';
 import { forkSeed } from '../rng';
@@ -72,6 +72,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     units,
     seed,
     archive: [...exp.known, ...exp.haul.patterns],
+    hunts: openHunts(exp, hostiles.map((h) => h.id)),
     ...(ambush ? { opener: ambush.opener, surprised: hostiles.map((h) => h.id) } : {}),
   });
   return combat;
@@ -188,6 +189,19 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   const seen = spotter(exp, exp.crew);
   if (seen) events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
   return events;
+}
+
+/** Open Hunt objectives whose named carrier is among `ids`. */
+function openHunts(exp: ExpeditionState, ids: string[]): HuntTarget[] {
+  const contract = getContract(exp.contractId);
+  const out: HuntTarget[] = [];
+  for (const o of exp.objectives) {
+    const def = contract.objectives.find((d) => d.id === o.id);
+    if (o.done || def?.kind !== 'hunt') continue;
+    const carrier = exp.hostiles.find((h) => h.key === def.carrier && ids.includes(h.id));
+    if (carrier) out.push({ unitId: carrier.id, skillId: def.skill });
+  }
+  return out;
 }
 
 /** Mark Hunt objectives whose pattern is in the haul. */

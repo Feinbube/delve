@@ -95,7 +95,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-7 | A siphon lets the player choose which of the target's capturable skills to take; the caster gains it as an echo for the fight. | Must | ✅ |
 | CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | ✅ |
 | CMB-9 | Combat supports large maps (up to about 70×50) and a subset of the units on the map. | Must | ✅ |
-| CMB-10 | Normal fights last 4–6 rounds on average. | Should | 🛠 |
+| CMB-10 | Normal fights last 4–6 rounds on average (sim: 3.6–6.9 by contract, most 4–5). | Should | ✅ |
 | CMB-11 | Drone summons. | Could | 🔭 |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
 

@@ -20,8 +20,10 @@ import {
   hostileSees,
   isExplored,
   isWalkable,
+  getEnemy,
   moveParty,
   octile,
+  scaleHostile,
   planMove,
   setBarSlot,
   SIGHT_RANGE,
@@ -190,6 +192,27 @@ describe('fights on the site', () => {
     } else {
       expect(exp.phase).toBe('wiped');
     }
+  });
+
+  it('tell the fight which hostiles are Hunt carriers, known pattern or not', () => {
+    const exp = launch('the_bruiser');
+    const knuckles = exp.hostiles.find((h) => h.key === 'knuckles')!;
+    exp.known.push('mag_tether'); // already known: the Hunt still wants it
+    startFight(exp, [knuckles.group]);
+    expect(exp.combat!.hunts).toEqual([{ unitId: knuckles.id, skillId: 'mag_tether' }]);
+  });
+
+  it('scale hostiles by contract threat', () => {
+    const rat = getEnemy('scav_rat').stats;
+    const low = scaleHostile(rat, 1, 'standard');
+    const high = scaleHostile(rat, 5, 'standard');
+    expect(low.maxHp).toBeGreaterThan(rat.maxHp);
+    expect(high.maxHp).toBeGreaterThan(low.maxHp);
+    expect(low.power).toBe(rat.power);
+    expect(high.power).toBe(rat.power + 4);
+    expect(high.accuracy).toBe(rat.accuracy + 4);
+    const boss = getEnemy('scrap_baron').stats;
+    expect(scaleHostile(boss, 5, 'boss').maxHp / boss.maxHp).toBeLessThan(high.maxHp / rat.maxHp);
   });
 
   it('a lost fight wipes the crew', () => {

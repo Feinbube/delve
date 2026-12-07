@@ -19,6 +19,8 @@ import {
   moveDestinations,
   movementRange,
   newSkillsOn,
+  huntSkill,
+  wantedSkills,
   pathCost,
   pathTo,
   predictForcedMove,
@@ -174,7 +176,7 @@ export class CombatHud {
     const cores = new Map<string, 'ready' | 'carrier'>();
     for (const u of this.state.units) {
       if (u.faction !== 'hostile' || u.state !== 'active') continue;
-      if (newSkillsOn(this.state, u).length > 0) cores.set(u.id, siphonBlocker(u) === null ? 'ready' : 'carrier');
+      if (wantedSkills(this.state, u).length > 0) cores.set(u.id, siphonBlocker(u) === null ? 'ready' : 'carrier');
     }
     const hunts = new Set([...this.host.hunted()].filter((id) => this.state.units.some((u) => u.id === id && u.state === 'active')));
     return (this.cache.markers = { cores, hunts });
@@ -496,8 +498,8 @@ export class CombatHud {
       if (target.casting && skill.effects.some((e) => e.type === 'push' || e.type === 'pull' || (e.type === 'applyStatus' && e.status === 'stunned'))) {
         lines.push(['capture', `  → interrupts ${getSkill(target.casting.skillId).name}`]);
       }
-      if (target.faction === 'hostile' && newSkillsOn(state, target).length > 0 && skill.effects.some((e) => e.type === 'damage')) {
-        lines.push(['capture', '  ◆ careful: killing it loses its pattern']);
+      if (target.faction === 'hostile' && wantedSkills(state, target).length > 0 && skill.effects.some((e) => e.type === 'damage')) {
+        lines.push(['capture', huntSkill(state, target) ? '  ◆ careful: killing it fails the Hunt' : '  ◆ careful: killing it loses its pattern']);
       }
       if (forced && (forced.type === 'push' || forced.type === 'pull')) {
         const p = predictForcedMove(state, target, origin, forced.distance, forced.type);
@@ -541,10 +543,11 @@ export class CombatHud {
 
   private openSiphonPicker(caster: CombatUnit, target: CombatUnit): void {
     const fresh = new Set(newSkillsOn(this.state, target));
+    const hunt = huntSkill(this.state, target);
     const pop = this.host.popover;
     clear(pop);
     pop.append(h('div', { class: 'pop-title' }, h('span', null, `Siphon ${target.name}`)), h('div', { class: 'pop-sub' }, 'Choose the pattern to rip out'));
-    const rank = (id: SkillId) => (fresh.has(id) ? 0 : 1);
+    const rank = (id: SkillId) => (id === hunt ? -1 : fresh.has(id) ? 0 : 1);
     for (const id of [...capturableSkills(target)].sort((a, b) => rank(a) - rank(b))) {
       const skill = getSkill(id);
       pop.append(
@@ -556,7 +559,7 @@ export class CombatHud {
           },
           icon(id, 2),
           h('span', { class: 'pick-name' }, skill.name, h('small', null, skillMeta(skill))),
-          fresh.has(id) ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge known' }, 'known'),
+          id === hunt ? h('span', { class: 'badge new' }, 'HUNT') : fresh.has(id) ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge known' }, 'known'),
         ),
       );
     }
@@ -723,10 +726,10 @@ export class CombatHud {
       const reach = validTargets(this.state, player, siphon)
         .map((p) => this.unitOn(p))
         .filter((u): u is CombatUnit => u !== undefined);
-      const anyNew = reach.some((u) => newSkillsOn(this.state, u).length > 0);
+      const anyNew = reach.some((u) => wantedSkills(this.state, u).length > 0);
       const cores = [...this.markers().cores.values()];
       const status =
-        reach.length > 0 ? (anyNew ? 'ready: new pattern in reach' : 'echo only') : cores.length === 0 ? 'nothing new here' : cores.includes('ready') ? 'close in (2 tiles)' : 'wound a ◆ foe below half';
+        reach.length > 0 ? (anyNew ? 'ready: wanted pattern in reach' : 'echo only') : cores.length === 0 ? 'nothing new here' : cores.includes('ready') ? 'close in (2 tiles)' : 'wound a ◆ foe below half';
       const siphonBtn = h(
         'button',
         {

@@ -99,7 +99,7 @@ export function holdsReaction(state: CombatState, attacker: CombatUnit, target: 
   return (
     attacker.faction === 'crew' &&
     target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD &&
-    newSkillsOn(state, target).length > 0 &&
+    wantedSkills(state, target).length > 0 &&
     state.units.some((u) => u.faction === 'crew' && isActive(u) && u.skills.includes('siphon'))
   );
 }
@@ -498,6 +498,24 @@ export function newSkillsOn(state: CombatState, unit: CombatUnit): SkillId[] {
   return capturableSkills(unit).filter((id) => !known.has(id));
 }
 
+/**
+ * Skills on `unit` worth a siphon: new patterns, plus the pattern an open Hunt names it
+ * for (wanted even when the ship knows it: bringing it home completes the Hunt).
+ */
+export function wantedSkills(state: CombatState, unit: CombatUnit): SkillId[] {
+  const out = newSkillsOn(state, unit);
+  const hunt = huntSkill(state, unit);
+  if (hunt && !out.includes(hunt)) out.unshift(hunt);
+  return out;
+}
+
+/** The pattern an open Hunt wants from this unit, if it is a named carrier. */
+export function huntSkill(state: CombatState, unit: CombatUnit): SkillId | null {
+  const hunt = (state.hunts ?? []).find((h) => h.unitId === unit.id);
+  if (!hunt || !capturableSkills(unit).includes(hunt.skillId) || state.siphoned.some((s) => s.skillId === hunt.skillId)) return null;
+  return hunt.skillId;
+}
+
 /** Below this share of max HP a foe can be siphoned. */
 export const SIPHON_HP_THRESHOLD = 0.5;
 
@@ -578,5 +596,5 @@ const CAPTURE_PRIORITY: Record<SkillSlot, number> = { elite: 0, weapon: 1, utili
 /** Default pick when the player does not choose: the rarest new skill, else any capturable one. */
 export function bestCaptureOption(state: CombatState, target: CombatUnit): SkillId | null {
   const order = (ids: SkillId[]) => [...ids].sort((a, b) => CAPTURE_PRIORITY[getSkill(a).slot] - CAPTURE_PRIORITY[getSkill(b).slot]);
-  return order(newSkillsOn(state, target))[0] ?? order(capturableSkills(target))[0] ?? null;
+  return huntSkill(state, target) ?? order(newSkillsOn(state, target))[0] ?? order(capturableSkills(target))[0] ?? null;
 }

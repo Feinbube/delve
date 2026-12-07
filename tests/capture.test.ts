@@ -5,8 +5,10 @@ import {
   bestCaptureOption,
   createCombat,
   getUnit,
+  huntSkill,
   mapFromAscii,
   newSkillsOn,
+  wantedSkills,
   siphonConditions,
   validateCommand,
   type CombatState,
@@ -128,6 +130,26 @@ describe('siphon channel', () => {
     siphonAt(state, 3, 1, 'shock_maul');
     passUntil(state, 'a');
     expect(state.siphoned[0]).toMatchObject({ skillId: 'shock_maul', isNew: false });
+  });
+
+  it('a Hunt carrier is wanted even when its pattern is known, and its pattern comes first', () => {
+    const { state } = createCombat({
+      map: mapFromAscii(OPEN_ROOM),
+      units: [spawn('a', 'crew', { x: 1, y: 1 }, ['rail_rifle', 'siphon']), spawn('b', 'hostile', { x: 3, y: 1 }, ['shock_maul', 'mag_tether'], { maxHp: 20 }, 4)],
+      seed: 1,
+      archive: ['shock_maul', 'mag_tether'],
+      hunts: [{ unitId: 'b', skillId: 'shock_maul' }],
+    });
+    const b = getUnit(state, 'b');
+    expect(newSkillsOn(state, b)).toEqual([]);
+    expect(wantedSkills(state, b)).toEqual(['shock_maul']);
+    expect(huntSkill(state, b)).toBe('shock_maul');
+    expect(bestCaptureOption(state, b)).toBe('shock_maul');
+    giveTurn(state, 'a');
+    siphonAt(state, 3, 1);
+    passUntil(state, 'a');
+    expect(state.siphoned[0]).toMatchObject({ skillId: 'shock_maul', isNew: false });
+    expect(huntSkill(state, b)).toBeNull();
   });
 
   it('a later capture replaces the echo', () => {

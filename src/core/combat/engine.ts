@@ -89,6 +89,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
     rng,
     outcome: 'ongoing',
     archive: [...(setup.archive ?? [])],
+    hunts: [...(setup.hunts ?? [])],
     siphoned: [],
   };
   const events: CombatEvent[] = [
