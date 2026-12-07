@@ -56,6 +56,7 @@ const GLYPHS: Record<string, string[]> = {
   hex: ['....#.....', '...#.#....', '..#...#...', '.#..#..#..', '#..###..#.', '.#..#..#..', '..#...#...', '...#.#....', '....#.....', '..........'],
   wrench: ['.##.......', '#.#.......', '#..#......', '.####.....', '....##....', '.....##...', '......##..', '.......##.', '........##', '..........'],
   leaf: ['.......##.', '.....####.', '...######.', '..#####.#.', '.####.##..', '.###.##...', '.#.##.....', '#.........', '..........', '..........'],
+  turret: ['..........', '....####..', '...#....##', '..######..', '..#.##.#..', '...####...', '....##....', '..######..', '.########.', '..........'],
   rune: ['...###....', '..#...#...', '..#.#.#...', '..#...#...', '...###....', '....#.....', '.#######..', '....#.....', '...#.#....', '..#...#...'],
 };
 
@@ -87,6 +88,8 @@ const SKILL_GLYPH: Record<string, string> = {
   psi_barrier: 'shield', empathic_link: 'heart', signal_hymn: 'horn', mass_hysteria: 'brain', psi_blade: 'blade', venom_sting: 'needle',
   feeding_frenzy: 'jaw', web_spray: 'web', burrow: 'claw', regrowth: 'leaf', spore_burst: 'leaf', tail_sweep: 'wave',
   devour: 'jaw',
+  deploy_turret: 'turret', combat_drone: 'drone', drone_swarm: 'drone', medi_drone: 'cross', spore_pod: 'leaf', unleash_hound: 'jaw',
+  spawn_brood: 'claw', call_the_faithful: 'mask', phantom_double: 'swap',
 };
 
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {

@@ -402,6 +402,43 @@ export class Director {
         });
         this.advance(240);
         return;
+      case 'summoned':
+        this.at(0, () => {
+          const unit = state.units.find((u) => u.id === e.unitId);
+          if (!unit) return;
+          // Start from the summon as it arrived; later events in this batch play on top.
+          const v = vm.addUnit(unit);
+          Object.assign(v, { x: e.pos.x, y: e.pos.y, hp: unit.stats.maxHp, shield: unit.stats.maxShield, state: 'active', gone: false, alpha: 0, flash: 1 });
+          v.flashColor = unit.faction === 'crew' ? '#9df0ff' : '#ff9a8a';
+          const pt = this.unitPt(e.unitId);
+          fx.ring(pt, 2, 14, v.flashColor, 450);
+          fx.burst(pt, [v.flashColor, '#ffffff'], 10, 40, { life: 450, gravity: -20 });
+        });
+        this.tween(0, 320, (p) => {
+          const u = vm.unit(e.unitId);
+          if (u && !u.gone) u.alpha = p;
+        });
+        this.advance(280);
+        return;
+      case 'unsummoned':
+        this.at(0, () => {
+          const u = vm.unit(e.unitId);
+          if (!u || u.gone) return;
+          u.state = 'dead';
+          fx.ring(this.unitPt(e.unitId), 2, 12, '#c9d3e0', 400);
+        });
+        this.tween(0, 360, (p) => {
+          const u = vm.unit(e.unitId);
+          if (!u || u.gone) return;
+          u.alpha = 1 - p;
+          u.scale = 1 - p * 0.35;
+        });
+        this.at(380, () => {
+          const u = vm.unit(e.unitId);
+          if (u) u.gone = true;
+        });
+        this.advance(e.reason === 'expired' ? 200 : 120);
+        return;
       case 'siphoned':
         this.siphon(e);
         return;

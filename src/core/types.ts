@@ -139,7 +139,13 @@ export type EffectDef =
   /** Remove every buff from the target. */
   | { type: 'strip' }
   /** Caster and target trade places. Not movement: no opportunity attacks. */
-  | { type: 'swap' };
+  | { type: 'swap' }
+  /**
+   * Per cast: call `count` (default 1) summoned units onto the target tile and the free
+   * tiles around it. They fight on the caster's side for `duration` of their own turns,
+   * collapse when the caster goes down, and a new cast replaces the last pack.
+   */
+  | { type: 'summon'; summon: SummonId; duration: number; count?: number };
 
 export interface SkillDef {
   id: SkillId;
@@ -267,6 +273,21 @@ export interface PropDef {
 
 export type EnemyTier = 'minion' | 'standard' | 'elite' | 'boss';
 export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult';
+
+export type SummonId = string;
+
+/** A unit that only exists when a skill calls it (drones, turrets, broodlings, thralls). */
+export interface SummonDef {
+  id: SummonId;
+  name: string;
+  glyph: string;
+  description: string;
+  /** How much the AI values having one on the field (1 = a skitterling). */
+  threat: number;
+  stats: UnitStats;
+  /** Its own skills; mobile summons also get Dash. */
+  skills: SkillId[];
+}
 
 export interface EnemyTemplate {
   id: TemplateId;

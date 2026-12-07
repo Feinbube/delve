@@ -97,7 +97,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | ✅ |
 | CMB-9 | Combat supports large maps (up to about 70×50) and a subset of the units on the map. | Must | ✅ |
 | CMB-10 | Normal fights last 4–6 rounds on average (sim: 2.9–6.5 by contract, most 3–5; Distress Beacon about 9). | Should | ✅ |
-| CMB-11 | Drone summons. | Could | 🔭 |
+| CMB-11 | Summons: skills that call units (turrets, drones, brood, thralls, phantoms) onto the field for a few turns, for crew and hostiles alike. They collapse when their caster goes down and never decide a fight. | Could | ✅ |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
 | CMB-13 | Skill mechanics beyond damage and statuses: conditional damage (status, wounded, winding up, shielded), consuming a status, drain, swap, strip, and self-damage costs. Shared by crew and hostiles. | Must | ✅ |
 

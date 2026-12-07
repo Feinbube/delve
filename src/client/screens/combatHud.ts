@@ -207,7 +207,8 @@ export class CombatHud {
 
   private playerControls(): CombatUnit | undefined {
     const unit = this.actor();
-    return unit && unit.faction === 'crew' && !this.auto ? unit : undefined;
+    // Summons run their own protocols: the AI plays them even on the crew's side.
+    return unit && unit.faction === 'crew' && !unit.summon && !this.auto ? unit : undefined;
   }
 
   /** The crew member whose controls are live right now (not while the show plays). */
@@ -671,7 +672,7 @@ export class CombatHud {
           'div',
           { class: `bar-unit ${actor.faction}` },
           portrait(actor, 3),
-          h('div', null, h('div', { class: 'bar-name' }, actor.name), h('div', { class: 'muted' }, this.auto && actor.faction === 'crew' ? 'Auto-battle' : 'Acting…')),
+          h('div', null, h('div', { class: 'bar-name' }, actor.name), h('div', { class: 'muted' }, actor.summon ? 'Summon: acting on its own' : this.auto && actor.faction === 'crew' ? 'Auto-battle' : 'Acting…')),
         ),
         h('div', { class: 'bar-msg muted' }, 'Space skips animations.'),
       );
@@ -785,7 +786,15 @@ export class CombatHud {
     clear(this.inspector);
     if (!id) return;
     const u = getUnit(state, id);
-    const tier = u.tier === 'crew' ? 'Crew' : u.tier === 'standard' || u.tier === 'minion' ? 'Hostile' : u.tier === 'elite' ? 'Elite hostile' : 'Boss';
+    const tier = u.summon
+      ? `Summoned by ${getUnit(state, u.summon.ownerId).name} · ${u.summon.turnsLeft} turn${u.summon.turnsLeft === 1 ? '' : 's'} left`
+      : u.tier === 'crew'
+        ? 'Crew'
+        : u.tier === 'standard' || u.tier === 'minion'
+          ? 'Hostile'
+          : u.tier === 'elite'
+            ? 'Elite hostile'
+            : 'Boss';
     const fresh = new Set(u.faction === 'hostile' ? newSkillsOn(state, u) : []);
     const known = new Set([...state.archive, ...state.siphoned.map((s) => s.skillId)]);
     append(this.inspector, [
@@ -797,7 +806,7 @@ export class CombatHud {
           'div',
           null,
           h('div', { class: 'insp-name' }, u.name, this.host.hunted().has(u.id) ? h('span', { class: 'badge new' }, 'HUNT') : null),
-          h('div', { class: 'muted' }, u.faction === 'hostile' ? `${tier} · ${getEnemy(u.sourceId).name}` : tier),
+          h('div', { class: 'muted' }, u.faction === 'hostile' && !u.summon ? `${tier} · ${getEnemy(u.sourceId).name}` : tier),
           hpBar(u),
         ),
       ),

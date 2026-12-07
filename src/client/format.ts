@@ -107,6 +107,14 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
       return `${name(e.unitId)} is destroyed.`;
     case 'revived':
       return `${name(e.unitId)} is back on their feet (${e.hp} HP).`;
+    case 'summoned':
+      return `  ${name(e.ownerId)} calls a ${name(e.unitId)} (${e.turns} turns).`;
+    case 'unsummoned':
+      return e.reason === 'expired'
+        ? `  ${name(e.unitId)} powers down.`
+        : e.reason === 'ownerDown'
+          ? `  ${name(e.unitId)} collapses with its summoner.`
+          : `  ${name(e.unitId)} is recalled.`;
     case 'siphoned':
       return `${name(e.unitId)} rips ${getSkill(e.skillId).name} out of ${name(e.targetId)}${e.isNew ? ': NEW pattern!' : ' (already known)'}`;
     case 'echoGained':

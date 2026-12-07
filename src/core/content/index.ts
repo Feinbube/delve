@@ -1,4 +1,4 @@
-import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
 import { CONTRACTS, type ContractDef, type ContractId } from './contracts';
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
@@ -6,12 +6,14 @@ import { IMPLANTS, PLANTS, type ImplantDef, type PlantDef } from './items';
 import { PROPS } from './props';
 import { SKILLS } from './skills';
 import { STATUSES, SURFACES } from './statuses';
+import { SUMMONS } from './summons';
 import { TREES, type ClassTree, type TreeNode } from './trees';
 
 export { ENEMIES } from './enemies';
 export { PROPS } from './props';
 export { SKILLS } from './skills';
 export { STATUSES, SURFACES } from './statuses';
+export { SUMMONS } from './summons';
 export { CREW, DISCIPLINE_DEFS, STARTING_ROSTER, type CrewSeed, type DisciplineDef } from './crew';
 export * from './items';
 export * from './trees';
@@ -30,6 +32,7 @@ const skills = indexById(SKILLS, 'skill');
 const statuses = indexById(STATUSES, 'status');
 const surfaces = indexById(SURFACES, 'surface');
 const enemies = indexById(ENEMIES, 'enemy');
+const summons = indexById(SUMMONS, 'summon');
 const props = indexById(PROPS, 'prop');
 const crewSeeds = indexById(CREW, 'crew');
 const implants = indexById(IMPLANTS, 'implant');
@@ -50,6 +53,8 @@ export const getSkill = (id: SkillId): SkillDef => lookup(skills, id, 'skill');
 export const getStatus = (id: StatusId): StatusDef => lookup(statuses, id, 'status');
 export const getSurface = (id: SurfaceId): SurfaceDef => lookup(surfaces, id, 'surface');
 export const getEnemy = (id: TemplateId): EnemyTemplate => lookup(enemies, id, 'enemy');
+export const getSummon = (id: SummonId): SummonDef => lookup(summons, id, 'summon');
+export const isSummonId = (id: string): boolean => summons.has(id);
 export const getProp = (id: PropId): PropDef => lookup(props, id, 'prop');
 export const hasSkill = (id: SkillId): boolean => skills.has(id);
 export const getCrewSeed = (id: CrewId): CrewSeed => lookup(crewSeeds, id, 'crew member');
@@ -106,6 +111,11 @@ export function validateContent(): string[] {
       if (effect.type === 'createSurface' && !surfaces.has(effect.surface)) {
         problems.push(`${skill.id}: unknown surface ${effect.surface}`);
       }
+      if (effect.type === 'summon') {
+        if (!summons.has(effect.summon)) problems.push(`${skill.id}: unknown summon ${effect.summon}`);
+        if (skill.targeting.kind !== 'tile' || !skill.targeting.requireEmpty) problems.push(`${skill.id}: summons need an empty target tile`);
+        if (effect.duration < 1) problems.push(`${skill.id}: summon needs a duration`);
+      }
     }
     if (skill.slot === 'universal' && skill.capturable) problems.push(`${skill.id}: universal skills cannot be capturable`);
     if (skill.targeting.kind !== 'self' && skill.range <= 0) problems.push(`${skill.id}: targeted skill needs range > 0`);
@@ -134,6 +144,14 @@ export function validateContent(): string[] {
       else if (skill.slot === 'elite' && enemy.tier !== 'elite' && enemy.tier !== 'boss') {
         problems.push(`${enemy.id}: elite skill ${id} on a non-elite enemy`);
       }
+    }
+  }
+  for (const summon of SUMMONS) {
+    if (enemies.has(summon.id)) problems.push(`summon ${summon.id}: shares an id with an enemy`);
+    for (const id of summon.skills) {
+      const skill = skills.get(id);
+      if (!skill) problems.push(`summon ${summon.id}: unknown skill ${id}`);
+      else if (skill.effects.some((e) => e.type === 'summon' || e.type === 'siphon')) problems.push(`summon ${summon.id}: summons cannot summon or siphon (${id})`);
     }
   }
   problems.push(...validateProgression());

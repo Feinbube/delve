@@ -516,6 +516,8 @@ export function saveFailChance(caster: CombatUnit, target: CombatUnit, skill: Sk
 
 /** Skills a siphon could rip out of this unit. */
 export function capturableSkills(unit: CombatUnit): SkillId[] {
+  // A summon is a projection of its caster's skill: nothing to rip out of it.
+  if (unit.summon) return [];
   return unit.skills.filter((id) => getSkill(id).capturable);
 }
 

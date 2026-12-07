@@ -27,7 +27,7 @@ import {
   targetBlocker,
   unitAt,
 } from './queries';
-import { applySurfaceAt, dealDamage, executeSkill, heal, resolveAgainst, resolveCast } from './resolve';
+import { applySurfaceAt, dealDamage, executeSkill, heal, resolveAgainst, resolveCast, tickSummon } from './resolve';
 import type { Command, CombatEvent, CombatSetup, CombatState, CombatUnit } from './state';
 
 export function createCombat(setup: CombatSetup): { state: CombatState; events: CombatEvent[] } {
@@ -223,8 +223,9 @@ function provokeOpportunityAttacks(
 
 function checkOutcome(state: CombatState, events: CombatEvent[]): boolean {
   if (state.outcome !== 'ongoing') return true;
-  const crewUp = state.units.some((u) => u.faction === 'crew' && isActive(u));
-  const hostilesUp = state.units.some((u) => u.faction === 'hostile' && isActive(u));
+  // Summons never hold a fight open on their own.
+  const crewUp = state.units.some((u) => u.faction === 'crew' && !u.summon && isActive(u));
+  const hostilesUp = state.units.some((u) => u.faction === 'hostile' && !u.summon && isActive(u));
   if (crewUp && hostilesUp) return false;
   state.outcome = crewUp ? 'victory' : 'defeat';
   events.push({ type: 'combatEnded', outcome: state.outcome });
@@ -244,6 +245,7 @@ function endTurn(state: CombatState, unit: CombatUnit, events: CombatEvent[]): v
   unit.economy.bonus = false;
   unit.economy.movement = 0;
   events.push({ type: 'turnEnded', unitId: unit.id });
+  tickSummon(unit, events);
   if (checkOutcome(state, events)) return;
   advanceTurn(state, events);
 }
@@ -311,6 +313,7 @@ function startTurn(state: CombatState, unit: CombatUnit, events: CombatEvent[]):
     countDownStatuses(unit, events);
     unit.economy = { action: false, bonus: false, reaction: false, movement: 0 };
     events.push({ type: 'turnEnded', unitId: unit.id });
+    tickSummon(unit, events);
     return false;
   }
   return true;

@@ -2,11 +2,11 @@
  * State mutation: applying damage, statuses, forced movement and whole skills.
  * Every change is mirrored by a CombatEvent so clients can animate and log it.
  */
-import { getSkill, getStatus, getSurface } from '../content';
+import { getSkill, getStatus, getSummon, getSurface } from '../content';
 import { rollD20, rollDice } from '../dice';
-import { type Vec } from '../geometry';
+import { chebyshev, DIRS8, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
-import { surfaceAt } from '../grid/map';
+import { isWalkable, surfaceAt } from '../grid/map';
 import type { DamageType, EffectDef, SkillDef, SkillId, StatusId } from '../types';
 import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } from './environment';
 import {
@@ -27,7 +27,7 @@ import {
   stat,
   unitAt,
 } from './queries';
-import type { CombatEvent, CombatState, CombatUnit, InterruptReason } from './state';
+import type { CombatEvent, CombatState, CombatUnit, InterruptReason, UnitId } from './state';
 
 type Events = CombatEvent[];
 
@@ -75,17 +75,103 @@ export function interruptCast(unit: CombatUnit, reason: InterruptReason, events:
   unit.casting = null;
 }
 
-function incapacitate(_state: CombatState, unit: CombatUnit, byId: string | null, events: Events): void {
+function incapacitate(state: CombatState, unit: CombatUnit, byId: string | null, events: Events): void {
   interruptCast(unit, 'downed', events);
   unit.hp = 0;
   unit.statuses = [];
-  if (unit.faction === 'crew') {
+  // Crew go down and can be raised; hostiles and every summon are destroyed.
+  if (unit.faction === 'crew' && !unit.summon) {
     unit.state = 'downed';
     events.push({ type: 'downed', unitId: unit.id });
   } else {
     unit.state = 'dead';
     events.push({ type: 'killed', unitId: unit.id, byId });
   }
+  // Summons collapse with their caster.
+  for (const u of state.units) if (u.summon?.ownerId === unit.id && u.state !== 'dead') dismissSummon(u, 'ownerDown', events);
+}
+
+// ---------------------------------------------------------------------------
+// Summons
+// ---------------------------------------------------------------------------
+
+/** Take a summon off the field (it stays in `units` as dead, so ids never repeat). */
+export function dismissSummon(unit: CombatUnit, reason: 'expired' | 'ownerDown' | 'replaced', events: Events): void {
+  interruptCast(unit, 'downed', events);
+  unit.state = 'dead';
+  unit.statuses = [];
+  events.push({ type: 'unsummoned', unitId: unit.id, reason });
+}
+
+/** Free tiles for a pack: the target first, then outward rings around it (deterministic). */
+function summonTiles(state: CombatState, target: Vec, count: number): Vec[] {
+  const free = (p: Vec) => isWalkable(state.map, p) && !state.units.some((u) => u.state !== 'dead' && u.pos.x === p.x && u.pos.y === p.y);
+  const out: Vec[] = [];
+  const seen = new Set<string>();
+  let frontier: Vec[] = [target];
+  for (let ring = 0; ring <= 2 && out.length < count; ring++) {
+    const next: Vec[] = [];
+    for (const p of frontier) {
+      const key = vecKey(p);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (free(p) && hasLineOfSight(state.map, target, p) && out.length < count) out.push(p);
+      for (const d of DIRS8) next.push({ x: p.x + d.x, y: p.y + d.y });
+    }
+    frontier = next.filter((p) => chebyshev(p, target) === ring + 1);
+  }
+  return out;
+}
+
+/**
+ * Call a skill's summons onto the field. They join the caster's side, take their turns
+ * right after the caster, and replace any pack the caster called with this skill before.
+ */
+export function summonUnits(state: CombatState, caster: CombatUnit, skill: SkillDef, effect: Extract<EffectDef, { type: 'summon' }>, target: Vec, events: Events): UnitId[] {
+  for (const u of state.units) {
+    if (u.summon?.ownerId === caster.id && u.summon.skillId === skill.id && u.state !== 'dead') dismissSummon(u, 'replaced', events);
+  }
+  const def = getSummon(effect.summon);
+  const ids: UnitId[] = [];
+  let at = state.order.indexOf(caster.id) + 1;
+  for (const pos of summonTiles(state, target, effect.count ?? 1)) {
+    const id = `${caster.id}~${def.id}~${state.units.length}`;
+    const unit: CombatUnit = {
+      id,
+      name: def.name,
+      faction: caster.faction,
+      sourceId: def.id,
+      tier: 'minion',
+      glyph: def.glyph,
+      pos: { ...pos },
+      hp: def.stats.maxHp,
+      shield: def.stats.maxShield,
+      stats: structuredClone(def.stats),
+      skills: [...def.skills, ...(def.stats.speed > 0 ? ['dash'] : [])],
+      echo: null,
+      casting: null,
+      cooldowns: {},
+      statuses: [],
+      state: 'active',
+      economy: { action: false, bonus: false, reaction: true, movement: 0 },
+      summon: { ownerId: caster.id, skillId: skill.id, turnsLeft: effect.duration },
+    };
+    state.units.push(unit);
+    state.order.splice(at, 0, id);
+    if (at <= state.turnIndex) state.turnIndex += 1;
+    at += 1;
+    ids.push(id);
+    events.push({ type: 'summoned', unitId: id, ownerId: caster.id, summonId: def.id, pos: { ...pos }, turns: effect.duration });
+    applySurfaceAt(state, unit, events);
+  }
+  return ids;
+}
+
+/** End of a summon's own turn (or a skipped one): count down, and leave when time is up. */
+export function tickSummon(unit: CombatUnit, events: Events): void {
+  if (!unit.summon || unit.state === 'dead') return;
+  unit.summon.turnsLeft -= 1;
+  if (unit.summon.turnsLeft <= 0) dismissSummon(unit, 'expired', events);
 }
 
 export function heal(target: CombatUnit, amount: number, events: Events): void {
@@ -322,6 +408,7 @@ function applyEffectToUnit(
     case 'createSurface':
     case 'dash':
     case 'interact':
+    case 'summon':
       return; // per-cast, handled in executeSkill
   }
 }
@@ -414,6 +501,8 @@ function resolveSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, t
       events.push({ type: 'dashed', unitId: caster.id, movement: extra });
     } else if (effect.type === 'interact') {
       operateProp(state, caster, target, events);
+    } else if (effect.type === 'summon') {
+      summonUnits(state, caster, skill, effect, target, events);
     }
   }
 

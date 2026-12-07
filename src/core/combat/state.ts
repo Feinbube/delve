@@ -1,7 +1,7 @@
 import type { Vec } from '../geometry';
 import type { GridMap } from '../grid/map';
 import type { RngState } from '../rng';
-import type { DamageType, Element, EnemyTier, Faction, PropId, SaveKind, SkillId, StatusId, SurfaceId, UnitStats } from '../types';
+import type { DamageType, Element, EnemyTier, Faction, PropId, SaveKind, SkillId, StatusId, SummonId, SurfaceId, UnitStats } from '../types';
 
 export type UnitId = string;
 export type UnitState = 'active' | 'downed' | 'dead';
@@ -41,11 +41,18 @@ export interface CastState {
 
 export type InterruptReason = 'stunned' | 'downed' | 'moved' | 'targetLost';
 
+/** Marks a summoned unit: who called it, with which skill, and how many of its turns are left. */
+export interface SummonLink {
+  ownerId: UnitId;
+  skillId: SkillId;
+  turnsLeft: number;
+}
+
 export interface CombatUnit {
   id: UnitId;
   name: string;
   faction: Faction;
-  /** Crew id for crew members, enemy template id for hostiles. */
+  /** Crew id for crew members, enemy template id for hostiles, summon id for summons. */
   sourceId: string;
   tier: EnemyTier | 'crew';
   glyph: string;
@@ -63,6 +70,8 @@ export interface CombatUnit {
   statuses: StatusInstance[];
   state: UnitState;
   economy: TurnEconomy;
+  /** Set on summoned units only. */
+  summon?: SummonLink;
 }
 
 /** One successful capture. `isNew` = not in the archive (or captured earlier this fight). */
@@ -178,6 +187,9 @@ export type CombatEvent =
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }
   | { type: 'revived'; unitId: UnitId; hp: number }
+  | { type: 'summoned'; unitId: UnitId; ownerId: UnitId; summonId: SummonId; pos: Vec; turns: number }
+  /** A summon leaves the field: its time ran out, its caster went down, or a new cast replaced it. */
+  | { type: 'unsummoned'; unitId: UnitId; reason: 'expired' | 'ownerDown' | 'replaced' }
   | { type: 'siphoned'; unitId: UnitId; targetId: UnitId; templateId: string; skillId: SkillId; isNew: boolean }
   | { type: 'echoGained'; unitId: UnitId; skillId: SkillId; replaced: SkillId | null }
   // Environment

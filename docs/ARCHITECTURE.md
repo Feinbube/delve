@@ -10,6 +10,7 @@ src/
     content/               ALL game data
       skills.ts            Every skill: class skills, xeno skills, void skills, the siphon
       arsenal.ts           The M2 skill expansion (~85 skills), written with small helpers
+      summons.ts           Summoned units (turrets, drones, brood...) and the skills that call them
       statuses.ts          Statuses and surfaces
       props.ts             Fuel cells, power nodes, valves...
       enemies.ts           Hostile stat blocks and skill bars
@@ -211,6 +212,14 @@ Damage effects take an optional `bonus` (`{ when: status | 'wounded' | 'casting'
 effect types: `consume` (remove a status after a bonus used it), `strip` (remove buffs),
 `swap` (trade places). `queries.ts#bonusApplies` decides bonuses for rules, AI and HUD.
 
+`summon` effects (`{ summon, duration, count? }`) call units from `content/summons.ts`.
+`resolve.ts#summonUnits` adds them to `state.units` (ids `owner~summon~n`, never reused:
+dismissed summons stay as dead units) and to `state.order` right after the caster.
+`CombatUnit.summon` links a summon to its caster; `engine.ts` counts it down at the end
+of its turns and `checkOutcome` ignores summons. The client adds the view mid-show
+(`ViewModel.addUnit` on the `summoned` event) and draws summons by template id; the HUD
+leaves crew summons to the AI. A summon skill needs a `tile` target with `requireEmpty`.
+
 The AI values skills from their effects automatically. A new **effect type** needs a case
 in `resolve.ts#applyEffectToUnit` and in `ai.ts#valueAgainst`.
 
@@ -250,6 +259,8 @@ if it needs one.
 - Enemies: `content/enemies.ts`. Elites and bosses carry at least one elite skill (tested).
   Art: `HOSTILE_ART` in `client/art/sprites.ts`; new skills need a glyph in
   `client/art/icons.ts`.
+- Summons: `content/summons.ts` (`SUMMONS`, plus the skill in `SUMMON_SKILLS`). Art goes in
+  `HOSTILE_ART` under the summon's id (both sides use it); drones go in `HOVERING`.
 
 ## Testing
 

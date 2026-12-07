@@ -44,11 +44,11 @@ nothing alike, and every contract brings home something you want.
 | Type | At M1 | Target | Missing pieces |
 |---|---|---|---|
 | Skills | 49 (7–9 per class, 6 elites) | ~150: 20+ per class, 3+ elites per class, ~25 any-class | Most of the list; skill mechanics below |
-| Skill mechanics | damage, heal, shield, status, cleanse, push/pull, teleport, surface, dash, revive | + summon, conditional damage, consume, drain, swap, strip, self-cost | All of the "+" list |
+| Skill mechanics | damage, heal, shield, status, cleanse, push/pull, teleport, surface, dash, revive | + summon, conditional damage, consume, drain, swap, strip, self-cost | Done (2a, 2b) ✅ |
 | Statuses | 12 | ~25 | Bleeding, poisoned, weakened, blinded, hasted, empowered, focused, slowed, marked, dazed, hexed, irradiated, evasive, barrier, enraged, frozen |
 | Enemies | 22 in 4 factions | ~45 in 5 factions | Carriers for every new pattern; a fifth faction for void skills |
 | Weapons (schematics) | 1 schematic reward | 15+ schematic rewards | Weapon skills per class (rifles, cannons, blades, launchers, injectors) and contracts that pay them out |
-| Summons / drone recipes | 0 | 10 | Summon effect, AI and rendering for summoned units, fabricator station (SHP-6, CMB-11) |
+| Summons | 0 → 8 kinds, 9 skills ✅ | 10 | Fabricator station with drone recipes (SHP-6), moved to 2d |
 | Artifacts | 0 | 20 | New collectible: one artifact socket per crew member, passives with conditions (PRG-15) |
 | Implants | 5 | 20 | Conditional implants, not just flat stats |
 | Plants | 1 | 8 | Effects beyond med-gel: XP, psi, regen, starting buffs |
@@ -65,11 +65,15 @@ nothing alike, and every contract brings home something you want.
    swap, strip, blood costs), 16 new statuses (28 in all), 85 new skills (134 in all,
    18 elites, 8 schematics), 17 new enemies (39), 13 new contracts (28), trees of 28–35
    nodes drawn as real trees, 2 points per level, free respec, slower XP curve.
-2. **2b Summons** 🚧: summoned units (drones, turrets, broodlings, thralls) for crew and
-   hostiles; fabricator station with drone recipes.
+2. **2b Summons** ✅: a `summon` effect; 8 summoned units (auto-turret, combat drone,
+   medi-drone, spore pod, attack hound, skitterling, risen faithful, psi phantom) called
+   by 9 skills (143 skills in all) that crew and hostiles share. Summons act after their
+   caster, run on the AI, last 2–3 turns and collapse when the caster goes down. A new
+   Scav Houndmaster (40 enemies) and a Hunt for Unleash Hound.
 3. **2c Artifacts and conditional passives** (PRG-15): artifact socket, triggers (on kill,
    on crit, turn start, versus a status), 20 artifacts as contract rewards.
-4. **2d Ship and items**: 20 implants, 8 plants, ship modules beyond the core.
+4. **2d Ship and items**: 20 implants, 8 plants, ship modules beyond the core, and the
+   fabricator (SHP-6): drone recipes that upgrade summons.
 5. **2e Crew**: 5 recruits, secondary class (PRG-16).
 6. **2f World**: a fifth faction for void skills, 15 more contracts, tier-4 endgame chain.
 7. **2g Difficulty**: bring AI-played success down to the targets without making the

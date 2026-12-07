@@ -198,7 +198,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 4, reflex: 1, mind: 5 },
       affinities: { toxic: 'immune', psionic: 'resist' },
     }),
-    skills: ['arc_caster', 'shield_projector', 'incendiary_grenade', 'nanite_cloud', 'overload_pulse', 'tesla_storm'],
+    skills: ['arc_caster', 'shield_projector', 'incendiary_grenade', 'nanite_cloud', 'overload_pulse', 'tesla_storm', 'drone_swarm'],
   },
 
   // --- Xenos ------------------------------------------------------------------
@@ -271,7 +271,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 4, reflex: 2, mind: 3 },
       affinities: { toxic: 'immune' },
     }),
-    skills: ['rending_claws', 'acid_spit', 'chitin_harden', 'pounce', 'web_spray', 'brood_shriek', 'plague_bomb'],
+    skills: ['rending_claws', 'acid_spit', 'chitin_harden', 'pounce', 'web_spray', 'spawn_brood', 'brood_shriek', 'plague_bomb'],
   },
 
   // --- Cult of the Deep Signal -------------------------------------------------
@@ -385,7 +385,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'K',
     description: 'Cooks poisons in the back room and tests them on you.',
     stats: stats({ maxHp: 14, defense: 12, accuracy: 3, power: 2, saves: { body: 2, reflex: 0, mind: 1 } }),
-    skills: ['toxin_dart', 'catalyst', 'virulent_cloud', 'adrenaline_shot'],
+    skills: ['toxin_dart', 'catalyst', 'virulent_cloud', 'adrenaline_shot', 'medi_drone'],
   },
   {
     id: 'scav_butcher',
@@ -397,6 +397,17 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'The gang\'s enforcer. Finishes the wounded with a two-handed chainblade.',
     stats: stats({ maxHp: 50, maxShield: 8, defense: 14, speed: 6, accuracy: 5, power: 3, saves: { body: 3, reflex: 2, mind: 0 } }),
     skills: ['chain_blade', 'executioner', 'bone_breaker', 'intimidate', 'rampage'],
+  },
+  {
+    id: 'scav_houndmaster',
+    name: 'Scav Houndmaster',
+    faction: 'scavengers',
+    tier: 'standard',
+    threat: 3,
+    glyph: 'K',
+    description: 'Keeps a cyber-hound on a short chain and a carbine on a long one.',
+    stats: stats({ maxHp: 18, defense: 13, speed: 5, initiative: 2, accuracy: 4, power: 1, saves: { body: 1, reflex: 1, mind: 0 } }),
+    skills: ['burst_carbine', 'hunters_mark', 'unleash_hound'],
   },
   // Synthetics
   {
@@ -441,7 +452,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'T',
     description: 'A slow siege platform. Its napalm strike is telegraphed: get out of the circle.',
     stats: stats({ maxHp: 40, maxShield: 12, defense: 14, speed: 4, accuracy: 5, power: 3, saves: { body: 4, reflex: 0, mind: 4 } }),
-    skills: ['rivet_driver', 'cluster_bomb', 'incendiary_grenade', 'thermite_charge', 'napalm_strike', 'lancer_beam'],
+    skills: ['rivet_driver', 'cluster_bomb', 'thermite_charge', 'combat_drone', 'napalm_strike', 'lancer_beam'],
   },
   {
     id: 'bastion_frame',
@@ -452,7 +463,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'Q',
     description: 'Mobile fortification. Shields every drone near it; break its protocol before it lands.',
     stats: stats({ maxHp: 45, maxShield: 16, defense: 15, speed: 4, accuracy: 4, power: 2, saves: { body: 4, reflex: 0, mind: 4 } }),
-    skills: ['rivet_driver', 'stand_fast', 'deflector_field', 'shield_wall', 'fortress_protocol'],
+    skills: ['rivet_driver', 'stand_fast', 'deflector_field', 'shield_wall', 'deploy_turret', 'fortress_protocol'],
   },
   // Xenos
   {
@@ -475,7 +486,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'o',
     description: 'A bloated fungal thing that blinds and drugs whatever comes near the nest.',
     stats: stats({ maxHp: 16, defense: 11, speed: 4, accuracy: 3, power: 2, saves: { body: 2, reflex: 0, mind: 1 } }),
-    skills: ['acid_spit', 'spore_burst', 'regrowth', 'neurotoxin'],
+    skills: ['acid_spit', 'spore_burst', 'regrowth', 'neurotoxin', 'spore_pod'],
   },
   {
     id: 'xeno_ravager',
@@ -498,7 +509,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'M',
     description: 'Whispers until your hands shake. Its hexes eat at you turn after turn.',
     stats: stats({ maxHp: 14, defense: 12, accuracy: 4, power: 2, saves: { body: 0, reflex: 1, mind: 3 } }),
-    skills: ['psychic_lash', 'dread', 'hex'],
+    skills: ['psychic_lash', 'dread', 'hex', 'phantom_double'],
   },
   {
     id: 'cult_gravitist',
@@ -531,6 +542,6 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'X',
     description: 'A herald of the Signal. Slips between moments and calls down a psychic storm.',
     stats: stats({ maxHp: 42, maxShield: 10, defense: 14, accuracy: 5, power: 3, saves: { body: 1, reflex: 2, mind: 4 } }),
-    skills: ['mind_spike', 'mind_blast', 'time_slip', 'psychic_storm'],
+    skills: ['mind_spike', 'mind_blast', 'time_slip', 'call_the_faithful', 'psychic_storm'],
   },
 ];

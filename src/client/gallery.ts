@@ -1,5 +1,5 @@
 /** Dev-only art gallery (npm run dev, then open /gallery.html). Not part of the build. */
-import { DISCIPLINES, ENEMIES, PROPS } from '../core';
+import { DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
 import { coverSprite, crewSprite, hostileSprite, propSprite } from './art/sprites';
 import { spriteImg } from './art/pixels';
 
@@ -24,6 +24,7 @@ section('Crew', DISCIPLINES.map((d) => [d, crewSprite(d)]));
 for (const faction of ['scavengers', 'synthetics', 'xenos', 'cult'] as const) {
   section(faction, ENEMIES.filter((e) => e.faction === faction).map((e) => [e.id, hostileSprite(e.id)]));
 }
+section('Summons', SUMMONS.map((s) => [s.id, hostileSprite(s.id)]));
 section('Props', PROPS.map((p) => [p.id, propSprite(p.id)]));
 section('Cover', [0, 1, 2].map((i) => [`crate ${i}`, coverSprite(i)]));
 

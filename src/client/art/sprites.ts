@@ -406,6 +406,32 @@ interface HostileArt {
   palette: Palette;
 }
 
+const TURRET = [
+  '............',
+  '....gggg....',
+  '.kkgGGGGgkk.',
+  'kGGgaeeagGGk',
+  '.kkgaEEagkk.',
+  '....gaag....',
+  '...dDDDDd...',
+  '..dDDDDDDd..',
+  '.dDDkddkDDd.',
+  '.kk..kk..kk.',
+];
+
+const POD = [
+  '....DD....',
+  '...DddD...',
+  '..DcbbcD..',
+  '.DcbeebcD.',
+  '.cbbEEbbc.',
+  '.cbbeebbc.',
+  '..cbbbbc..',
+  '.k.cbbc.k.',
+  'k..kkkk..k',
+  '..k....k..',
+];
+
 const SKIN = { s: '#c99a7a', S: '#8f6650' };
 const PALE = { s: '#b8c0b0', S: '#7e8a7c' };
 
@@ -454,6 +480,16 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   cult_gravitist: { rows: ROBED, palette: { ...PALE, a: '#101a2a', b: '#1f3050', c: '#3a5a8a', e: '#6de8ff', g: '#c9d3e0', G: '#6c7a8f' } },
   cult_blood_priest: { rows: ROBED, palette: { ...PALE, a: '#3a0a10', b: '#6e1420', c: '#a82a38', e: '#ff4b4b', g: '#e0d0b0', G: '#8a7a5a' } },
   cult_harbinger: { rows: HIEROPHANT, palette: { ...PALE, a: '#101014', b: '#24242e', c: '#c9a24a', d: '#c9a24a', D: '#7a5a1a', e: '#6de8ff' } },
+  scav_houndmaster: { rows: HUMANOID, palette: { ...SKIN, h: '#5a3a22', v: '#ff9b3d', a: '#3a2e22', b: '#6e5a3e', c: '#9a8058', d: '#2a1e16', k: '#1d1814', g: '#9aa6b8', G: '#5a6576' } },
+  // Summons (either side can call them).
+  autoturret: { rows: TURRET, palette: { a: '#2a2f38', g: '#c9d3e0', G: '#6c7a8f', e: '#ffb347', E: '#fff2c4', d: '#3c4450', D: '#5a6576', k: '#15171c' } },
+  combat_drone: { rows: DRONE, palette: { a: '#3a3f2a', b: '#5c6a3a', e: '#ffb347', E: '#fff2c4', g: '#c9d3e0', G: '#6c7a8f', k: '#2a2f38' } },
+  medi_drone: { rows: DRONE, palette: { a: '#d6dae2', b: '#a8adb8', e: '#ff4b4b', E: '#ffd0d0', g: '#ffffff', G: '#8a96a8', k: '#2a2f38' } },
+  skitterling: { rows: SKITTER, palette: { a: '#3a2a4a', b: '#7a5f95', c: '#b08acb', e: '#e6ff9a', k: '#1c1224' } },
+  faithful: { rows: THRALL, palette: { ...PALE, h: '#1a1a2a', v: '#6de8ff', e: '#6de8ff', V: '#6de8ff', a: '#1f2a3a', b: '#3a4a5e', c: '#6a7a8e', k: '#10141a' } },
+  phantom: { rows: ROBED, palette: { ...PALE, a: '#3a2a6e', b: '#6a5ab8', c: '#a89af0', e: '#ffffff', g: '#c07cff', G: '#6a3a9a' } },
+  war_hound: { rows: STALKER, palette: { a: '#2a2f38', b: '#5a6576', c: '#9aa6b8', e: '#ff4b4b', s: '#e9eef5', k: '#15171c' } },
+  spore_pod: { rows: POD, palette: { b: '#8a6a1a', c: '#d8a83a', d: '#5a3a1a', D: '#a85a2a', e: '#b6ff4a', E: '#f0ffd0', k: '#24140a' } },
 };
 
 /** Fallback for unknown templates (mods, tests). */
@@ -476,23 +512,30 @@ export function hostileSprite(templateId: string): HTMLCanvasElement {
   });
 }
 
+/** Crew members are drawn by class; everyone else (hostiles, either side's summons) by template. */
+function drawnAsCrew(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean {
+  return unit.faction === 'crew' && HOSTILE_ART[unit.sourceId] === undefined;
+}
+
+function spriteKey(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): string {
+  return drawnAsCrew(unit) ? `crew:${crewDiscipline(unit)}` : `hostile:${unit.sourceId}`;
+}
+
 /** Sprite for a combat unit, facing right (or left when `flip`). */
 export function unitSprite(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>, flip = false): HTMLCanvasElement {
-  const key = unit.faction === 'crew' ? `crew:${crewDiscipline(unit)}` : `hostile:${unit.sourceId}`;
-  const base = unit.faction === 'crew' ? crewSprite(crewDiscipline(unit)) : hostileSprite(unit.sourceId);
-  return flip ? cached(`${key}:flip`, () => flipped(base)) : base;
+  const base = drawnAsCrew(unit) ? crewSprite(crewDiscipline(unit)) : hostileSprite(unit.sourceId);
+  return flip ? cached(`${spriteKey(unit)}:flip`, () => flipped(base)) : base;
 }
 
 export function unitFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>, flip: boolean, color = '#ffffff'): HTMLCanvasElement {
-  const key = unit.faction === 'crew' ? `crew:${crewDiscipline(unit)}` : `hostile:${unit.sourceId}`;
-  return cached(`${key}:${flip}:sil:${color}`, () => silhouette(unitSprite(unit, flip), color));
+  return cached(`${spriteKey(unit)}:${flip}:sil:${color}`, () => silhouette(unitSprite(unit, flip), color));
 }
 
-const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal']);
+const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom']);
 
 /** Floating units hover instead of standing (no shadow contact, bob animation). */
 export function hovers(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean {
-  return unit.faction === 'hostile' && HOVERING.has(unit.sourceId);
+  return HOVERING.has(unit.sourceId);
 }
 
 // ---------------------------------------------------------------------------

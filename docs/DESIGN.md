@@ -229,6 +229,18 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   - *Swap*: trade places with any unit; breaks a foe's wind-up (Displacement).
   - *Strip*: remove a foe's buffs (System Shock).
   - *Blood cost*: self-damage for a stronger effect (Transfusion, Empathic Link).
+  - *Summon*: call units onto an empty tile (Deploy Turret, Combat Drone, Drone Swarm,
+    Medi-Drone, Spore Pod, Unleash Hound, Spawn Brood, Call the Faithful, Phantom
+    Double). See Summons below.
+- **Summons** (8 kinds: auto-turret, combat drone, medi-drone, spore pod, attack hound,
+  skitterling, risen faithful, psi phantom). Crew and hostiles call them with the same
+  skills, so capturing the Broodmother's Spawn Brood gives the crew skitterlings.
+  - A summon joins its caster's side, acts right after the caster and is run by the AI
+    (crew summons too: they are drones and beasts, not crew).
+  - It lasts a few of its own turns (2–3). Casting the skill again replaces the pack.
+  - It **collapses when its caster goes down**: killing the summoner is the counterplay.
+  - It never decides a fight (the last real foe falling ends it), carries nothing to
+    siphon and gives no XP. Rooted summons (turret, spore pod) do not move.
 - **Reactions:** leaving a foe's melee reach provokes an opportunity attack. While the
   party has Neural Siphon slotted, crew **hold their reaction** against a foe that is below
   half HP and still carries a pattern you lack, so an automatic hit never kills a capture.

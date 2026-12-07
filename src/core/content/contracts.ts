@@ -554,12 +554,13 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.25, members: ['scav_rat', 'scav_gunslinger', 'scav_rat'] },
       { at: 0.5, members: [named('scav_sniper', 'longshot', 'Longshot'), 'scav_thug', 'scav_rat'] },
-      { at: 0.75, members: ['scav_gunslinger', 'scav_cutter', 'scav_rat'] },
+      { at: 0.75, members: [named('scav_houndmaster', 'kennel', 'Kennelmaster Pell'), 'scav_gunslinger', 'scav_rat'] },
       { at: 1, members: [named('scav_gunslinger', 'jo', 'Silver Jo'), 'scav_sniper', 'scav_thug', 'scav_rat'] },
     ],
     objectives: [
       { id: 'fan', kind: 'hunt', primary: true, label: 'Capture Fan the Hammer from Silver Jo', skill: 'fan_the_hammer', carrier: 'jo', xp: 180, rewards: [{ kind: 'pattern', skill: 'fan_the_hammer' }] },
       { id: 'headshot', kind: 'hunt', label: 'Capture Headshot from Longshot', skill: 'headshot', carrier: 'longshot', xp: 60, rewards: [{ kind: 'pattern', skill: 'headshot' }] },
+      { id: 'hound', kind: 'hunt', label: 'Capture Unleash Hound from Kennelmaster Pell', skill: 'unleash_hound', carrier: 'kennel', xp: 60, rewards: [{ kind: 'pattern', skill: 'unleash_hound' }] },
       { id: 'coilgun', kind: 'retrieve', label: 'Take the coilgun schematic', item: 'Coilgun schematic', at: 0.75, xp: 50, rewards: [{ kind: 'schematic', skill: 'coilgun' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -692,7 +693,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.2, members: ['scav_rat', 'scav_cutter', 'scav_rat', 'scav_gunslinger'] },
       { at: 0.4, members: [named('scav_sniper', 'eye', 'Hawkeye'), 'scav_thug', 'scav_rat', 'scav_cutter'] },
-      { at: 0.6, members: ['scav_chemist', 'scav_cutter', 'scav_gunslinger', 'scav_rat'] },
+      { at: 0.6, members: ['scav_chemist', 'scav_cutter', 'scav_houndmaster', 'scav_rat'] },
       { at: 0.8, members: ['scav_sniper', 'scav_thug', 'scav_patcher', 'scav_rat', 'scav_cutter'] },
       { at: 1, members: [named('scav_butcher', 'butcher', 'The Butcher'), 'scav_cutter', 'scav_chemist', 'scav_rat', 'scav_thug'] },
     ],

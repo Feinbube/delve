@@ -8,7 +8,7 @@
  *   2. If the best plan is worth it, return [move?, useSkill].
  *   3. Otherwise advance towards the nearest foe (dashing if nothing else to do), then end turn.
  */
-import { getProp, getSkill, getStatus, getSurface } from '../content';
+import { getProp, getSkill, getStatus, getSummon, getSurface } from '../content';
 import { averageDice } from '../dice';
 import { chebyshev, DIRS8, MELEE, octile, vecEq, vecKey, type Vec } from '../geometry';
 import { isBehindCover } from '../grid/los';
@@ -25,6 +25,7 @@ import {
   critChance,
   foesOf,
   hasFlag,
+  hazardPenalty,
   hasStatus,
   hitChance,
   bonusApplies,
@@ -188,7 +189,8 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
             break;
           }
         }
-        const killBonus = kills ? 10 + target.hp * 0.5 : 0;
+        // Dropping a summoner also collapses its summons.
+        const killBonus = kills ? 10 + target.hp * 0.5 + packWorth(state, target) : 0;
         value += (foe ? 1 : -1.5) * (Math.min(dmg, effectiveHp) * threatOf(target) + killBonus);
         if (foe && effect.drain) value += Math.min(dmg * effect.drain, caster.stats.maxHp - caster.hp) * 0.8;
         break;
@@ -522,11 +524,50 @@ function candidateTargets(state: CombatState, unit: CombatUnit, skill: SkillDef,
   return out;
 }
 
+/** What a summon on the field is worth: more for tougher summons and more turns left. */
+function summonWorth(threat: number): number {
+  return 4 + threat * 2.5;
+}
+
+/** The live summons `owner` keeps on the field, valued (they collapse if it goes down). */
+function packWorth(state: CombatState, owner: CombatUnit): number {
+  let worth = 0;
+  for (const u of state.units) {
+    if (u.summon?.ownerId !== owner.id || !isActive(u)) continue;
+    worth += summonWorth(getSummon(u.sourceId).threat) * Math.min(u.summon.turnsLeft, 3) / 3;
+  }
+  return worth;
+}
+
+/**
+ * Value of calling a summon onto `target`: its worth over its turns, less a pack it would
+ * replace; melee summons want to land near foes, ranged ones away from them, and rooted
+ * ones need foes in reach.
+ */
+function summonValue(state: CombatState, unit: CombatUnit, skill: SkillDef, effect: Extract<EffectDef, { type: 'summon' }>, target: Vec): number {
+  const foes = foesOf(state, unit).filter(isActive);
+  if (foes.length === 0) return 0;
+  const def = getSummon(effect.summon);
+  let value = summonWorth(def.threat) * (effect.count ?? 1) * Math.min(effect.duration, 3) / 3;
+  for (const u of state.units) {
+    if (u.summon?.ownerId !== unit.id || u.summon.skillId !== skill.id || !isActive(u)) continue;
+    value -= summonWorth(def.threat) * Math.min(u.summon.turnsLeft, 3) / 3 + 1;
+  }
+  const near = Math.min(...foes.map((f) => octile(f.pos, target)));
+  const weapons = def.skills.map(getSkill).filter((s) => isHarmful(s));
+  const reach = Math.max(0, ...weapons.map((s) => s.range));
+  if (def.stats.speed === 0) value *= near <= reach ? 1 : 0.3;
+  else if (weapons.length > 0 && reach <= MELEE) value += Math.max(0, 4 - near) * 0.5;
+  else value -= foes.filter((f) => chebyshev(f.pos, target) <= 1).length * 1.5;
+  return value - hazardPenalty(state, target);
+}
+
 function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, from: Vec, ctx: EnvContext): { target: Vec; value: number } | null {
   let best: { target: Vec; value: number } | null = null;
   const harmful = isHarmful(skill);
   const teleports = skill.effects.some((e) => e.type === 'teleport');
   const surface = skill.effects.find((e) => e.type === 'createSurface');
+  const summon = skill.effects.find((e): e is Extract<EffectDef, { type: 'summon' }> => e.type === 'summon');
   const ranged = isRanged(unit);
   for (const target of candidateTargets(state, unit, skill, from, ctx)) {
     let value = 0;
@@ -538,6 +579,7 @@ function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, f
     const origin = skill.targeting.area?.shape === 'circle' && skill.targeting.kind !== 'self' ? target : from;
     for (const t of affectedUnits(state, unit, skill, target, from)) value += valueAgainst(state, unit, t, skill, from, origin);
     value += environmentValue(state, ctx, unit, skill, target, from);
+    if (summon) value += summonValue(state, unit, skill, summon, target);
     if (surface?.type === 'createSurface' && getSurface(surface.surface).obscures) {
       // Smoke is worth it when it shelters allies.
       value += affectedUnits(state, unit, { ...skill, affects: 'allies' }, target, from).length * 2;

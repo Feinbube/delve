@@ -33,6 +33,32 @@ export interface UnitView {
   gone: boolean;
 }
 
+function unitView(u: CombatUnit, prev: UnitView | undefined): UnitView {
+  return {
+    id: u.id,
+    faction: u.faction,
+    sourceId: u.sourceId,
+    glyph: u.glyph,
+    tier: u.tier,
+    x: u.pos.x,
+    y: u.pos.y,
+    hp: u.hp,
+    shield: u.shield,
+    maxHp: u.stats.maxHp,
+    maxShield: u.stats.maxShield,
+    state: u.state,
+    facing: prev?.facing ?? (u.faction === 'crew' ? 1 : -1),
+    alpha: u.state === 'dead' ? 0 : 1,
+    flash: 0,
+    flashColor: '#ffffff',
+    ox: 0,
+    oy: 0,
+    scale: 1,
+    statuses: u.statuses.map((s) => s.id),
+    gone: u.state === 'dead',
+  };
+}
+
 export interface PropView {
   prop: string;
   hp: number | null;
@@ -51,30 +77,7 @@ export class ViewModel {
     const seen = new Set<string>();
     for (const u of state.units) {
       seen.add(u.id);
-      const prev = this.units.get(u.id);
-      this.units.set(u.id, {
-        id: u.id,
-        faction: u.faction,
-        sourceId: u.sourceId,
-        glyph: u.glyph,
-        tier: u.tier,
-        x: u.pos.x,
-        y: u.pos.y,
-        hp: u.hp,
-        shield: u.shield,
-        maxHp: u.stats.maxHp,
-        maxShield: u.stats.maxShield,
-        state: u.state,
-        facing: prev?.facing ?? (u.faction === 'crew' ? 1 : -1),
-        alpha: u.state === 'dead' ? 0 : 1,
-        flash: 0,
-        flashColor: '#ffffff',
-        ox: 0,
-        oy: 0,
-        scale: 1,
-        statuses: u.statuses.map((s) => s.id),
-        gone: u.state === 'dead',
-      });
+      this.units.set(u.id, unitView(u, this.units.get(u.id)));
     }
     for (const id of [...this.units.keys()]) if (!seen.has(id)) this.units.delete(id);
 
@@ -156,6 +159,13 @@ export class ViewModel {
     }
     this.surfaces = surfaces;
     this.props = new Map(Object.entries(map.props).map(([key, p]) => [key, { prop: p.prop, hp: p.hp, used: p.used ?? false, shake: 0 }]));
+  }
+
+  /** Show a unit that joined mid-show (a summon), before the next sync. */
+  addUnit(u: CombatUnit): UnitView {
+    const view = unitView(u, undefined);
+    this.units.set(u.id, view);
+    return view;
   }
 
   unit(id: string): UnitView | undefined {
