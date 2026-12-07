@@ -7,7 +7,7 @@ import type { SkillId, StatBonus, UnitStats } from '../types';
 import type { CrewMember } from './meta';
 
 /** XP needed to reach each level (index 0 = level 1). */
-export const XP_THRESHOLDS = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];
+export const XP_THRESHOLDS = [0, 150, 375, 675, 1050, 1500, 2025, 2625, 3300, 4050];
 export const MAX_LEVEL = XP_THRESHOLDS.length;
 export const BAR_SIZE = 8;
 /** Levels that open an implant socket. */
@@ -34,9 +34,12 @@ export function spentPoints(member: Pick<CrewMember, 'nodes'>): number {
   return member.nodes.reduce((sum, id) => sum + getNode(id).cost, 0);
 }
 
-/** Unspent skill points: one per level after the first. */
+/** Skill points per level after the first: skills cost 1 (elites 2), passives 2. */
+export const POINTS_PER_LEVEL = 2;
+
+/** Unspent skill points: two per level after the first. */
 export function skillPoints(member: Pick<CrewMember, 'xp' | 'nodes'>): number {
-  return levelOf(member.xp) - 1 - spentPoints(member);
+  return (levelOf(member.xp) - 1) * POINTS_PER_LEVEL - spentPoints(member);
 }
 
 export function implantSockets(member: Pick<CrewMember, 'xp'>): number {

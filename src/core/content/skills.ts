@@ -1,5 +1,6 @@
 import { MELEE } from '../geometry';
 import type { SkillDef } from '../types';
+import { ARSENAL } from './arsenal';
 
 /**
  * Every skill in the game. Crew and hostiles draw from this one list: whatever an
@@ -11,7 +12,7 @@ import type { SkillDef } from '../types';
  *   telegraphed (windup): they fire at the start of the caster's next turn.
  * - Single-target attacks scale with power; area damage generally does not.
  */
-export const SKILLS: SkillDef[] = [
+const CORE_SKILLS: SkillDef[] = [
   // -------------------------------------------------------------------------
   // Universal: innate to every unit (stabilise: crew only). Never slotted.
   // Neural Siphon is not universal: crew slot it like any other skill.
@@ -859,3 +860,6 @@ export const SKILLS: SkillDef[] = [
     tags: ['void'],
   },
 ];
+
+/** Every skill: the M1 set plus the Arsenal expansion. */
+export const SKILLS: SkillDef[] = [...CORE_SKILLS, ...ARSENAL];

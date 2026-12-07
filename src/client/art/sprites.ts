@@ -436,6 +436,24 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   cult_zealot: { rows: ROBED, palette: { ...PALE, a: '#1f1f2a', b: '#3a3a4f', c: '#5a5a78', e: '#ff5a5a', g: '#c9d3e0', G: '#6c7a8f' } },
   cult_hierophant: { rows: HIEROPHANT, palette: { ...PALE, a: '#3a1420', b: '#6e2234', c: '#c9a24a', d: '#c9a24a', D: '#7a5a1a', e: '#ff8ae0' } },
   voice_of_the_signal: { rows: VOICE, palette: { ...PALE, a: '#20102a', b: '#3e1f52', c: '#c9a24a', d: '#c9a24a', D: '#7a5a1a', e: '#ff8ae0', E: '#ffd6f5' } },
+  // Arsenal hostiles (M2).
+  scav_cutter: { rows: HUMANOID, palette: { ...SKIN, h: '#3a2a22', v: '#ff3c3c', a: '#5a1e1a', b: '#8a2e26', c: '#b8503a', d: '#3a2e22', k: '#1d1814', g: '#c9c2b8', G: '#ff7a2f' } },
+  scav_sniper: { rows: HUMANOID, palette: { ...SKIN, h: '#3f4a2a', v: '#9df0ff', a: '#2f3a24', b: '#4a5a34', c: '#6e7f4a', d: '#2a2a22', k: '#1d1814', g: '#5d6676', G: '#2a2f38' } },
+  scav_gunslinger: { rows: HUMANOID, palette: { ...SKIN, h: '#c23b2b', v: '#ffd24a', a: '#4a2e1c', b: '#7a4b2a', c: '#a8703e', d: '#2a1e16', k: '#1d1814', g: '#d9d9d9', G: '#8a8478' } },
+  scav_chemist: { rows: HUMANOID, palette: { ...SKIN, h: '#5f9a3a', v: '#b6ff4a', a: '#3f5a2a', b: '#6a8a3a', c: '#9ab85a', d: '#2a3a1e', k: '#141a10', g: '#b6ff4a', G: '#3f6e2a' } },
+  scav_butcher: { rows: HUMANOID_BIG, palette: { ...SKIN, h: '#1a1a1a', v: '#ff3c3c', a: '#3a2a2a', b: '#d6d0c4', c: '#a82a2a', d: '#5a1e1a', D: '#8a2e26', k: '#141210' } },
+  repair_drone: { rows: DRONE, palette: { a: '#2f5a3a', b: '#4f8a5a', e: '#ffd24a', E: '#fff2c4', g: '#e6ecf2', G: '#8a96a8', k: '#2a2f38' } },
+  riot_android: { rows: HUMANOID_BIG, palette: { s: '#c9d3e0', S: '#7f8b9b', h: '#2a2f38', v: '#4fd8ff', a: '#1f2a3a', b: '#2f4a6e', c: '#e9eef5', d: '#3a4250', D: '#5a6576', k: '#15171c' } },
+  tesla_drone: { rows: DRONE, palette: { a: '#3a2a5a', b: '#5a3f8a', e: '#9df0ff', E: '#ffffff', g: '#c9b8ff', G: '#6a5a9a', k: '#2a2f38' } },
+  artillery_walker: { rows: MECH, palette: { a: '#2a2f38', e: '#ffb347', E: '#fff2c4', g: '#dfe6ef', G: '#7f8b9b', b: '#c8702a', c: '#f09a4a', d: '#5a4030', D: '#3a2a20', k: '#15171c' } },
+  bastion_frame: { rows: MECH, palette: { a: '#2a2f38', e: '#4fd8ff', E: '#e6fbff', g: '#e9eef5', G: '#8a96a8', b: '#3f6e95', c: '#7fb0d8', d: '#2a3a50', D: '#1f2a3a', k: '#15171c' } },
+  xeno_stinger: { rows: STALKER, palette: { a: '#2a3a10', b: '#4a6a1a', c: '#8ab83a', e: '#ffd24a', s: '#e0e8c0', k: '#141a08' } },
+  xeno_sporecaster: { rows: SPITTER, palette: { b: '#6a3a1a', c: '#a85a2a', d: '#8a6a1a', D: '#d8a83a', e: '#ffd24a', E: '#fff2c4', k: '#24140a' } },
+  xeno_ravager: { rows: BRUTE, palette: { a: '#0f2a2a', b: '#1f4a4a', c: '#3a7a7a', d: '#1a3a5a', D: '#2a5a8a', e: '#6dffe0', s: '#d0e8e8', k: '#081414' } },
+  cult_mindbreaker: { rows: ROBED, palette: { ...PALE, a: '#2a1a3a', b: '#4a2a6e', c: '#7a4aa8', e: '#c07cff', g: '#c9a24a', G: '#7a5a1a' } },
+  cult_gravitist: { rows: ROBED, palette: { ...PALE, a: '#101a2a', b: '#1f3050', c: '#3a5a8a', e: '#6de8ff', g: '#c9d3e0', G: '#6c7a8f' } },
+  cult_blood_priest: { rows: ROBED, palette: { ...PALE, a: '#3a0a10', b: '#6e1420', c: '#a82a38', e: '#ff4b4b', g: '#e0d0b0', G: '#8a7a5a' } },
+  cult_harbinger: { rows: HIEROPHANT, palette: { ...PALE, a: '#101014', b: '#24242e', c: '#c9a24a', d: '#c9a24a', D: '#7a5a1a', e: '#6de8ff' } },
 };
 
 /** Fallback for unknown templates (mods, tests). */
@@ -470,9 +488,11 @@ export function unitFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph
   return cached(`${key}:${flip}:sil:${color}`, () => silhouette(unitSprite(unit, flip), color));
 }
 
+const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal']);
+
 /** Floating units hover instead of standing (no shadow contact, bob animation). */
 export function hovers(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean {
-  return unit.faction === 'hostile' && (unit.sourceId === 'rivet_drone' || unit.sourceId === 'sentry_drone' || unit.sourceId === 'voice_of_the_signal');
+  return unit.faction === 'hostile' && HOVERING.has(unit.sourceId);
 }
 
 // ---------------------------------------------------------------------------

@@ -173,7 +173,7 @@ export type CombatEvent =
   | { type: 'healed'; unitId: UnitId; amount: number }
   | { type: 'shielded'; unitId: UnitId; amount: number }
   | { type: 'statusApplied'; unitId: UnitId; status: StatusId; turns: number }
-  | { type: 'statusRemoved'; unitId: UnitId; status: StatusId; reason: 'expired' | 'cleansed' }
+  | { type: 'statusRemoved'; unitId: UnitId; status: StatusId; reason: 'expired' | 'cleansed' | 'stripped' | 'consumed' }
   | { type: 'surfaceCreated'; surface: SurfaceId; tiles: Vec[] }
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }

@@ -107,25 +107,31 @@ Rules:
 | Level | XP | Gains |
 |---|---|---|
 | 1 | 0 | 4 starting skills |
-| 2–10 | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 | +1 skill point and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
+| 2–10 | 150, 375, 675, 1050, 1500, 2025, 2625, 3300, 4050 | +2 skill points and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
 
 ### Skill trees
-Each class has a tree of about 14 nodes in three branches (e.g. Marksman: *Rifles*,
-*Tactics*, *Field*). A node can grant a skill or a passive bonus (stats now; conditional
-bonuses 🔭). To unlock a node you need:
+Each class has a tree of 28–35 nodes in three branches (e.g. Marksman: *Rifles*,
+*Tactics*, *Field*): about 20 skills (three or four elites), a void skill and six to
+eight passives. A node can grant a skill or a passive bonus (stats now; conditional
+bonuses 🔭). The crew screen draws each branch as a tree, children under their parent.
+To unlock a node you need:
 
 1. its parent node,
-2. skill points (1, or 2 for elite skills), and
+2. skill points (skills 1, elite skills 2, passives 2), and
 3. for many nodes, a **key** brought back from a contract:
    - **Skill patterns** (captured from foes) unlock that skill's node. Shared knowledge:
      any crew member of the right class can then unlock it.
-   - **Schematics** unlock weapon nodes. Shared knowledge.
+   - **Schematics** unlock weapon and kit nodes (Power Fist, Coilgun, Trauma Kit, Plasma
+     Torch, Gauss Driver, Defibrillator, Sedative Rifle, Psi Blade). No enemy carries
+     these: they only come from Retrieve objectives. Shared knowledge.
    - **Void runes** unlock each class's void skill. Consumed by the crew member who uses it.
    - **Psi points** unlock psionic nodes. Consumed.
    - **Drone recipes** unlock drone skills. 🔭
 
 Locked nodes say exactly which contract provides their key. Skill points are limited
-(9 by level 10), so two crew of the same class can end up with very different builds.
+(18 by level 10, against 40+ points of nodes), so two crew of the same class end up with
+very different builds. **Respec** at the crew quarters is free and refunds every point;
+runes and psi points that nodes used up are not refunded.
 
 ### Implants
 Implants (Reflex Booster, Subdermal Plating, Targeting Eye, Neural Lace) go into implant
@@ -200,14 +206,29 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   split around actions. Dash (action) doubles movement.
 - **Attacks:** d20 + accuracy vs Defense. Natural 20 = critical (damage dice doubled),
   natural 1 = miss. Advantage when the target is Exposed or Stunned; disadvantage when
-  the attacker is Suppressed, the target is in smoke or steam, or a ranged attacker has a
-  foe adjacent. High ground +2 / −2. Half cover +2 Defense.
+  the attacker is Suppressed or Dazed, the target is Evasive or in smoke or steam, or a
+  ranged attacker has a foe adjacent. High ground +2 / −2. Half cover +2 Defense.
 - **Saving throws:** Body, Reflex or Mind against DC 10 + power. Success halves damage and
   negates riders.
 - **Damage types and shields:** shields absorb damage first and recharge after fights.
   Energy does double damage to shields; toxic and psionic bypass them.
-- **Statuses:** Burning, Corroded, Stunned, Rooted, Exposed, Suppressed, Chilled, Shocked,
-  Overclocked, Fortified, Regenerating.
+- **Statuses (28):**
+  - Damage over time: Burning (thermal), Corroded (toxic, −2 Defense), Bleeding
+    (kinetic), Poisoned (toxic, −1 accuracy), Hexed (psionic, −1 power), Irradiated
+    (energy, −1 Defense).
+  - Control: Stunned, Rooted, Frozen (rooted, −2 Defense), Exposed, Suppressed, Dazed
+    (suppressed, −1 speed), Chilled, Shocked, Slowed, Blinded, Weakened, Marked.
+  - Buffs: Overclocked, Fortified, Regenerating, Hasted, Empowered, Focused, Barrier,
+    Evasive, Enraged (+2 power, +1 accuracy, −2 Defense).
+- **Skill mechanics** (all of them data on `SkillDef`, usable by crew and hostiles alike):
+  - *Conditional damage*: extra dice against a target that is Burning, Poisoned, Bleeding,
+    Exposed (any status), below half HP, winding up, or shielded.
+  - *Consume*: spend a status for the bonus (Detonator spends Burning, Catalyst spends
+    Poisoned): combos across crew members.
+  - *Drain*: heal for part of the HP damage dealt (Vital Scalpel, Psychic Leech, Devour).
+  - *Swap*: trade places with any unit; breaks a foe's wind-up (Displacement).
+  - *Strip*: remove a foe's buffs (System Shock).
+  - *Blood cost*: self-damage for a stronger effect (Transfusion, Empathic Link).
 - **Reactions:** leaving a foe's melee reach provokes an opportunity attack. While the
   party has Neural Siphon slotted, crew **hold their reaction** against a foe that is below
   half HP and still carries a pattern you lack, so an automatic hit never kills a capture.
@@ -296,13 +317,18 @@ Levers: contract threat (hostile HP, power and accuracy, see Contracts), group s
 (tier-2 groups have 3–4 members, tier-3 groups 4–5, against parties of 4 and 5), and the
 first four contracts stay small because they teach.
 
-**Where it stands** (6 campaigns, seed 1): every campaign finishes, in about 18
-expeditions, with the crew around level 7–9 at the end. Fights average 3.6–6.9 rounds
-per contract (most 4–5). First-try success with the AI: tier 1 about 94%, tier 2 about
-93%, tier 3 about 79%; wipes happen on Firebug Nest, The Bruiser and the Scrap Baron.
-Fight length is on target; the AI still wins more often than the target, so auto-battle
-remains a strong option. Next levers: fewer hints to the crew AI about captures, harder
-tier-2 content, or a weaker auto-battle.
+**Where it stands** (after the Arsenal expansion, 4 campaigns, seed 1): every campaign
+finishes, in about 30 expeditions for 28 contracts, with the crew around level 7–10 at the
+end. Fights average 2.9–6.5 rounds per contract (most 3–5); Distress Beacon runs about 9
+because the crew now often has a way to hold the Warden and spends rounds setting up its
+capture. First-try success with the AI: tier 1 about 94% (wipes on Shakedown Run and The
+Bruiser), tier 2 about 95%, tier 3 100%. Two skill points per level and the bigger trees
+made crews stronger; the slower XP curve brings the early game back to where it was, but
+tier 3 is now too easy. Next levers (M2, phase 2g): threat scaling for tier 3, harder
+elites, fewer hints to the crew AI about captures, or a weaker auto-battle.
+
+Before the expansion (6 campaigns): about 18 expeditions, fights 3.6–6.9 rounds, first-try
+success 94% / 93% / 79% by tier.
 
 The old point-crawl baseline (for reference): the AI won 100% of 76 deck-1 fights in 2.5–3
 rounds, which is why the game played like an auto battler.

@@ -96,8 +96,25 @@ export type ResolutionDef =
   /** Always applies. */
   | { kind: 'auto' };
 
+/**
+ * Extra damage when the target is in a given state: a status (Burning, Poisoned...),
+ * 'wounded' (below half HP), 'casting' (winding up or channelling) or 'shielded'.
+ */
+export interface DamageBonus {
+  when: StatusId | 'wounded' | 'casting' | 'shielded';
+  dice: string;
+}
+
 export type EffectDef =
-  | { type: 'damage'; dice: string; damageType: DamageType; scaling?: boolean }
+  | {
+      type: 'damage';
+      dice: string;
+      damageType: DamageType;
+      scaling?: boolean;
+      bonus?: DamageBonus;
+      /** The caster heals this fraction of the HP damage dealt. */
+      drain?: number;
+    }
   | { type: 'heal'; dice: string; scaling?: boolean }
   | { type: 'shield'; dice: string; scaling?: boolean }
   | { type: 'applyStatus'; status: StatusId; duration: number }
@@ -116,7 +133,13 @@ export type EffectDef =
   /** Neural Siphon: channel on a weakened foe; see combat/queries.ts#siphonBlocker. */
   | { type: 'siphon' }
   /** Operate an interactive prop (valve, pump) on the target tile. */
-  | { type: 'interact' };
+  | { type: 'interact' }
+  /** Remove a status from the target (after earlier effects used it for a bonus). */
+  | { type: 'consume'; status: StatusId }
+  /** Remove every buff from the target. */
+  | { type: 'strip' }
+  /** Caster and target trade places. Not movement: no opportunity attacks. */
+  | { type: 'swap' };
 
 export interface SkillDef {
   id: SkillId;
@@ -167,7 +190,9 @@ export type StatusFlag =
   /** Own attacks have disadvantage; cannot take reactions. */
   | 'suppressed'
   /** Loses its next turn (ambushed). Unlike stunned, grants no advantage. */
-  | 'surprised';
+  | 'surprised'
+  /** Attacks against it have disadvantage. */
+  | 'evasive';
 
 export interface StatusDef {
   id: StatusId;

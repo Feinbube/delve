@@ -39,6 +39,24 @@ const GLYPHS: Record<string, string[]> = {
   arrow: ['......###.', '.......##.', '......#.#.', '.....#....', '....#.....', '...#......', '..#.......', '.#........', '..........', '..........'],
   needle: ['.........#', '........#.', '.......#..', '......#...', '.....#....', '....#.....', '...##.....', '..###.....', '..##......', '..........'],
   pill: ['..........', '....###...', '...#####..', '..###.###.', '.###.###..', '.#####....', '..###.....', '..........', '..........', '..........'],
+  blade: ['.........#', '........##', '.......##.', '......##..', '.....##...', '.#..##....', '..###.....', '..##......', '.#..#.....', '#.........'],
+  axe: ['.....####.', '....######', '.....#####', '....#.###.', '...#......', '..#.......', '.#........', '#.........', '..........', '..........'],
+  bullets: ['..#....#..', '.###..###.', '.###..###.', '.###..###.', '.###..###.', '.###..###.', '#####.####', '..........', '..........', '..........'],
+  drone: ['#..####..#', '.########.', '#..#..#..#', '...####...', '..##..##..', '..#....#..', '..........', '..........', '..........', '..........'],
+  chain: ['.##.......', '#..#......', '#..##.....', '.##..#....', '....#.##..', '.....#..#.', '......#..#', '.......##.', '..........', '..........'],
+  star: ['....#.....', '....#.....', '.#..#..#..', '..#.#.#...', '####.####.', '..#.#.#...', '.#..#..#..', '....#.....', '....#.....', '..........'],
+  mask: ['..........', '.########.', '#.##..##.#', '#.#....#.#', '#.##..##.#', '.########.', '..##..##..', '..........', '..........', '..........'],
+  web: ['#...#...#.', '.#..#..#..', '..#####...', '..#.#.#...', '#########.', '..#.#.#...', '..#####...', '.#..#..#..', '#...#...#.', '..........'],
+  hourglass: ['..######..', '..#....#..', '...#..#...', '....##....', '....##....', '...#..#...', '..#.##.#..', '..######..', '..........', '..........'],
+  swap: ['...#......', '..##......', '.########.', '..##......', '...#..#...', '......##..', '.########.', '......##..', '......#...', '..........'],
+  horn: ['.......#..', '.....###..', '..######..', '#########.', '#########.', '..######..', '.....###..', '.......#..', '..........', '..........'],
+  jaw: ['#.#.#.#.#.', '##########', '#........#', '#........#', '##########', '#.#.#.#.#.', '..........', '..........', '..........', '..........'],
+  bomb: ['......#...', '.....#....', '..####....', '.######...', '.######...', '..####.##.', '......####', '......####', '.......##.', '..........'],
+  beam: ['#.........', '##........', '.##.......', '..########', '..########', '.##.......', '##........', '#.........', '..........', '..........'],
+  hex: ['....#.....', '...#.#....', '..#...#...', '.#..#..#..', '#..###..#.', '.#..#..#..', '..#...#...', '...#.#....', '....#.....', '..........'],
+  wrench: ['.##.......', '#.#.......', '#..#......', '.####.....', '....##....', '.....##...', '......##..', '.......##.', '........##', '..........'],
+  leaf: ['.......##.', '.....####.', '...######.', '..#####.#.', '.####.##..', '.###.##...', '.#.##.....', '#.........', '..........', '..........'],
+  rune: ['...###....', '..#...#...', '..#.#.#...', '..#...#...', '...###....', '....#.....', '.#######..', '....#.....', '...#.#....', '..#...#...'],
 };
 
 const SKILL_GLYPH: Record<string, string> = {
@@ -52,6 +70,23 @@ const SKILL_GLYPH: Record<string, string> = {
   purge_protocol: 'droplet', nanite_cloud: 'cloud',
   mind_spike: 'brain', kinetic_wave: 'wave', psychic_mending: 'heart', phase_step: 'portal', stasis_lock: 'lock', singularity: 'vortex',
   rending_claws: 'claw', acid_spit: 'droplet', chitin_harden: 'shell', pounce: 'arrow', brood_shriek: 'wave',
+  event_horizon: 'rune', null_round: 'rune', vacuum_charge: 'rune', hollow_ward: 'rune', unmaking: 'rune',
+  // Arsenal
+  chain_blade: 'blade', cleave: 'axe', gut_punch: 'fist', executioner: 'axe', bone_breaker: 'hammer', rampage: 'burst',
+  stand_fast: 'shield', shield_wall: 'shield', guardian_leap: 'boot', fortress_protocol: 'lock', war_cry: 'horn', ground_pound: 'fist',
+  intimidate: 'skull', battering_ram: 'wave', power_fist: 'fist', burst_carbine: 'bullets', ap_round: 'crosshair', headshot: 'skull',
+  ricochet: 'chain', incendiary_rounds: 'flame', fan_the_hammer: 'bullets', concussive_shot: 'burst', flashbang: 'star', hunters_mark: 'eye',
+  camo_cloak: 'mask', tactical_retreat: 'boot', rally: 'horn', survival_instinct: 'heart', lancer_beam: 'beam', bullet_storm: 'bullets',
+  coilgun: 'beam', trauma_kit: 'cross', chain_lightning: 'chain', emp_burst: 'bolt', system_shock: 'bolt', tesla_storm: 'bolt',
+  cluster_bomb: 'bomb', thermite_charge: 'grenade', detonator: 'bomb', napalm_strike: 'flame', repair_swarm: 'wrench', targeting_uplink: 'crosshair',
+  deflector_field: 'shield', plasma_torch: 'flame', gauss_driver: 'magnet', toxin_dart: 'needle', vital_scalpel: 'blade', neurotoxin: 'flask',
+  virulent_cloud: 'cloud', catalyst: 'flask', quarantine: 'snow', plague_bomb: 'cloud', mending_field: 'heart', transfusion: 'droplet',
+  adrenaline_shot: 'syringe', nerve_booster: 'pill', pain_editor: 'syringe', berserker_serum: 'pill', lazarus_protocol: 'heart', defibrillator: 'bolt',
+  sedative_rifle: 'syringe', psychic_lash: 'brain', psychic_leech: 'droplet', dread: 'hex', mind_blast: 'wave', hex: 'hex',
+  psychic_storm: 'vortex', gravity_well: 'vortex', crushing_gravity: 'fist', repulsor_field: 'wave', displacement: 'swap', time_slip: 'hourglass',
+  psi_barrier: 'shield', empathic_link: 'heart', signal_hymn: 'horn', mass_hysteria: 'brain', psi_blade: 'blade', venom_sting: 'needle',
+  feeding_frenzy: 'jaw', web_spray: 'web', burrow: 'claw', regrowth: 'leaf', spore_burst: 'leaf', tail_sweep: 'wave',
+  devour: 'jaw',
 };
 
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {

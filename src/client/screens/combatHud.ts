@@ -4,6 +4,9 @@ import {
   applyCommand,
   areaTiles,
   attackContext,
+  bonusApplies,
+  bonusLabel,
+  interruptsCast,
   capturableSkills,
   castTiles,
   connectedSurface,
@@ -495,7 +498,10 @@ export class CombatHud {
       } else if (skill.resolution.kind === 'save') {
         lines.push(['', `${target.name}: ${Math.round(saveFailChance(unit, target, skill) * 100)}% fails ${skill.resolution.save} (DC ${saveDC(unit, skill)})`]);
       } else lines.push(['', `${target.name}: affected`]);
-      if (target.casting && skill.effects.some((e) => e.type === 'push' || e.type === 'pull' || (e.type === 'applyStatus' && e.status === 'stunned'))) {
+      for (const e of skill.effects) {
+        if (e.type === 'damage' && e.bonus && bonusApplies(target, e.bonus)) lines.push(['capture', `  +${e.bonus.dice} damage: ${bonusLabel(e.bonus)}`]);
+      }
+      if (target.casting && skill.effects.some(interruptsCast)) {
         lines.push(['capture', `  → interrupts ${getSkill(target.casting.skillId).name}`]);
       }
       if (target.faction === 'hostile' && wantedSkills(state, target).length > 0 && skill.effects.some((e) => e.type === 'damage')) {

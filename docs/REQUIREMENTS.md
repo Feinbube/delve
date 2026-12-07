@@ -11,10 +11,10 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
 | PRG-1 | Each crew member has a level (1–10) and XP. Level thresholds: 0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700. | Must | ✅ |
-| PRG-2 | Each level above 1 grants +1 skill point and +2 max HP; levels 4 and 8 grant +1 power; levels 3 and 6 open an implant socket. | Must | ✅ |
+| PRG-2 | Each level above 1 grants +2 skill points and +2 max HP; levels 4 and 8 grant +1 power; levels 3 and 6 open an implant socket. | Must | ✅ |
 | PRG-3 | XP is awarded on extraction to every crew member on the contract: the XP of each objective brought home, plus 5 XP per threat point of hostiles defeated. No XP on a wipe. | Must | ✅ |
-| PRG-4 | Each class has a skill tree of about 14 nodes in 3 branches. Nodes grant a skill or a passive stat bonus. | Must | ✅ |
-| PRG-5 | Unlocking a node needs its parent node, skill points (1; 2 for elites) and, for many nodes, a key collectible. | Must | ✅ |
+| PRG-4 | Each class has a skill tree of 28–35 nodes in 3 branches (about 20 skills, 3–4 of them elite). Nodes grant a skill or a passive stat bonus. | Must | ✅ |
+| PRG-5 | Unlocking a node needs its parent node, skill points (skills 1, elites 2, passives 2) and, for many nodes, a key collectible. | Must | ✅ |
 | PRG-6 | Patterns and schematics are shared knowledge: once owned they unlock the node for every crew member of that class. Void runes and psi points are consumed by the crew member who unlocks with them. | Must | ✅ |
 | PRG-7 | Every locked node names the key it needs and the contract that provides it. | Must | ✅ |
 | PRG-8 | Each class starts with 4 skills unlocked at level 1. | Must | ✅ |
@@ -23,7 +23,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | PRG-11 | Neural Siphon is a skill every crew member can slot; it is not innate. | Must | ✅ |
 | PRG-12 | Universal skills (Dash, Shove, Interact, Stabilise) are innate and take no slot. | Must | ✅ |
 | PRG-13 | Skill bars can only be changed on the ship and are locked for a contract. | Must | ✅ |
-| PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). | Could | 🔭 |
+| PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). Free, at the crew quarters. | Could | ✅ |
 | PRG-15 | Conditional passives (e.g. "+2 damage against Burning targets") so bars have combos. | Should | 🔭 |
 | PRG-16 | A secondary class per crew member (Guild Wars dual profession). | Could | 🔭 |
 
@@ -50,7 +50,8 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CON-6 | Completed contracts can be replayed for XP; rewards already owned are marked and not given again. | Should | ✅ |
 | CON-7 | Requirements gate contracts by power core tier and earlier contracts. | Must | ✅ |
 | CON-8 | The same contract always generates the same map. | Must | ✅ |
-| CON-9 | At least 12 contracts across three tiers, including 4 tutorial contracts in tier 1. | Must | ✅ |
+| CON-9 | At least 12 contracts across three tiers, including 4 tutorial contracts in tier 1. (Now 28: 9/11/8 by tier.) | Must | ✅ |
+| CON-10 | Schematic skills (weapons and kits no enemy carries) come only from Retrieve objectives; every schematic has a contract. | Must | ✅ |
 
 ## EXP: Expeditions
 
@@ -95,9 +96,10 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-7 | A siphon lets the player choose which of the target's capturable skills to take; the caster gains it as an echo for the fight. | Must | ✅ |
 | CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | ✅ |
 | CMB-9 | Combat supports large maps (up to about 70×50) and a subset of the units on the map. | Must | ✅ |
-| CMB-10 | Normal fights last 4–6 rounds on average (sim: 3.6–6.9 by contract, most 4–5). | Should | ✅ |
+| CMB-10 | Normal fights last 4–6 rounds on average (sim: 2.9–6.5 by contract, most 3–5; Distress Beacon about 9). | Should | ✅ |
 | CMB-11 | Drone summons. | Could | 🔭 |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
+| CMB-13 | Skill mechanics beyond damage and statuses: conditional damage (status, wounded, winding up, shielded), consuming a status, drain, swap, strip, and self-damage costs. Shared by crew and hostiles. | Must | ✅ |
 
 ## AI
 

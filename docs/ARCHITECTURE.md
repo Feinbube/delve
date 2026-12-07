@@ -9,6 +9,7 @@ src/
     grid/                  Tile map, line of sight + cover, Dijkstra pathing (binary heap)
     content/               ALL game data
       skills.ts            Every skill: class skills, xeno skills, void skills, the siphon
+      arsenal.ts           The M2 skill expansion (~85 skills), written with small helpers
       statuses.ts          Statuses and surfaces
       props.ts             Fuel cells, power nodes, valves...
       enemies.ts           Hostile stat blocks and skill bars
@@ -198,6 +199,17 @@ Then:
    some contract fields that enemy, so the pattern can be obtained. `validateContent()`
    fails otherwise.
 3. Elite skills get `windup: true` (tested).
+
+New skills can also go in `content/arsenal.ts`, which has helpers (`skill`, `attack`,
+`save`, `dmg`, `scaled`, `status`) that fill in defaults. A skill nobody should be able
+to siphon (a schematic weapon or kit) has `capturable: false` and needs a `schematic`
+reward on some contract instead of an enemy carrier. Every skill also needs an icon
+glyph in `client/art/icons.ts#SKILL_GLYPH`.
+
+Damage effects take an optional `bonus` (`{ when: status | 'wounded' | 'casting' |
+'shielded', dice }`) and `drain` (fraction of HP damage healed by the caster). Other
+effect types: `consume` (remove a status after a bonus used it), `strip` (remove buffs),
+`swap` (trade places). `queries.ts#bonusApplies` decides bonuses for rules, AI and HUD.
 
 The AI values skills from their effects automatically. A new **effect type** needs a case
 in `resolve.ts#applyEffectToUnit` and in `ai.ts#valueAgainst`.

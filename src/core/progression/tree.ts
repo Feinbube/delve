@@ -3,7 +3,7 @@
  */
 import { getNode, getTree, keySources, patternSources, type ContractDef, type TreeNode } from '../content';
 import { getMember, type CrewMember, type MetaState } from './meta';
-import { autoFillBar, skillPoints } from './crew';
+import { autoFillBar, skillPoints, unlockedSkills } from './crew';
 
 export type NodeState = 'unlocked' | 'available' | 'locked';
 
@@ -65,6 +65,19 @@ export function unlockNode(meta: MetaState, crewId: string, nodeId: string): voi
   if (node.key?.kind === 'rune') meta.inventory.runes -= 1;
   if (node.key?.kind === 'psi') meta.inventory.psi -= node.key.count;
   member.nodes.push(node.id);
+}
+
+/**
+ * Respec: refund every skill point a crew member spent. Only the starting nodes stay;
+ * the bar keeps the skills still unlocked and fills the gaps. Runes and psi points that
+ * nodes used up are not refunded (PRG-14).
+ */
+export function respec(meta: MetaState, crewId: string): void {
+  const member = getMember(meta, crewId);
+  member.nodes = member.nodes.filter((id) => getNode(id).start);
+  const unlocked = new Set(unlockedSkills(member));
+  member.bar = member.bar.map((id) => (id && unlocked.has(id) ? id : null));
+  member.bar = autoFillBar(member);
 }
 
 /** Nodes of a crew member's class tree with their status (for the crew screen). */

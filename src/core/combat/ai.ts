@@ -24,8 +24,10 @@ import {
   circleArea,
   critChance,
   foesOf,
+  hasFlag,
   hasStatus,
   hitChance,
+  bonusApplies,
   interruptsCast,
   isActive,
   isHarmful,
@@ -66,6 +68,22 @@ const STATUS_VALUE: Record<string, number> = {
   overclocked: 5,
   fortified: 4,
   regenerating: 5,
+  bleeding: 4,
+  poisoned: 5,
+  hexed: 5,
+  irradiated: 5,
+  weakened: 5,
+  blinded: 6,
+  slowed: 3,
+  marked: 4,
+  dazed: 6,
+  frozen: 6,
+  hasted: 4,
+  empowered: 6,
+  focused: 5,
+  barrier: 5,
+  evasive: 6,
+  enraged: 5,
 };
 
 /** Rough threat of a unit — prioritise healers, elites and damage dealers. */
@@ -83,11 +101,18 @@ function wantsCapture(state: CombatState, caster: CombatUnit, target: CombatUnit
   if (!allies.some((u) => u.skills.includes('siphon'))) return false;
   if (target.tier !== 'elite' && target.tier !== 'boss') return true;
   // Elites and bosses must be held: only spare one if somebody can stun or root it.
-  return hasStatus(target, 'stunned') || hasStatus(target, 'rooted') || allies.some((u) => u.skills.some((id) => getSkill(id).effects.some(holds)));
+  return isHeld(target) || allies.some((u) => u.skills.some((id) => getSkill(id).effects.some(holds)));
+}
+
+/** Stunned or rooted (by any status with those flags): an elite can be siphoned. */
+function isHeld(unit: CombatUnit): boolean {
+  return hasFlag(unit, 'stunned') || hasFlag(unit, 'rooted');
 }
 
 function holds(e: SkillDef['effects'][number]): boolean {
-  return e.type === 'applyStatus' && (e.status === 'stunned' || e.status === 'rooted');
+  if (e.type !== 'applyStatus') return false;
+  const flags = getStatus(e.status).flags ?? [];
+  return flags.includes('stunned') || flags.includes('rooted');
 }
 
 /**
@@ -99,7 +124,7 @@ function captureWindow(state: CombatState, unit: CombatUnit): boolean {
   return foesOf(state, unit).some(
     (f) =>
       wantsCapture(state, unit, f) &&
-      ((f.tier !== 'elite' && f.tier !== 'boss') || hasStatus(f, 'stunned') || hasStatus(f, 'rooted')) &&
+      ((f.tier !== 'elite' && f.tier !== 'boss') || isHeld(f)) &&
       octile(f.pos, unit.pos) <= unit.economy.movement + 2,
   );
 }
@@ -116,7 +141,8 @@ function expectedDamage(
   effect: Extract<EffectDef, { type: 'damage' }>,
   critP: number,
 ): number {
-  let dmg = averageDice(effect.dice) * (1 + critP * 0.5) + (effect.scaling ? stat(caster, 'power') : 0);
+  const dice = averageDice(effect.dice) + (effect.bonus && bonusApplies(target, effect.bonus) ? averageDice(effect.bonus.dice) : 0);
+  let dmg = dice * (1 + critP * 0.5) + (effect.scaling ? stat(caster, 'power') : 0);
   const affinity = target.stats.affinities?.[effect.damageType];
   if (affinity === 'immune') return 0;
   if (affinity === 'resist') dmg /= 2;
@@ -164,8 +190,20 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         }
         const killBonus = kills ? 10 + target.hp * 0.5 : 0;
         value += (foe ? 1 : -1.5) * (Math.min(dmg, effectiveHp) * threatOf(target) + killBonus);
+        if (foe && effect.drain) value += Math.min(dmg * effect.drain, caster.stats.maxHp - caster.hp) * 0.8;
         break;
       }
+      case 'consume':
+        if (foe && hasStatus(target, effect.status)) value -= (STATUS_VALUE[effect.status] ?? 3) * 0.5;
+        break;
+      case 'strip': {
+        const buffs = target.statuses.filter((s) => getStatus(s.id).kind === 'buff').length;
+        value += (foe ? 4 : -4) * buffs * applyP;
+        break;
+      }
+      case 'swap':
+        value += foe ? 0.5 : -1;
+        break;
       case 'heal': {
         if (foe || target.state !== 'active') break;
         const missing = target.stats.maxHp - target.hp;
@@ -191,7 +229,7 @@ function valueAgainst(state: CombatState, caster: CombatUnit, target: CombatUnit
         }
         value += (good ? 1 : -1) * base * applyP * threatOf(target);
         // Elites and bosses must be held still before they can be siphoned.
-        if (capture && (effect.status === 'stunned' || effect.status === 'rooted') && (target.tier === 'elite' || target.tier === 'boss')) {
+        if (capture && holds(effect) && (target.tier === 'elite' || target.tier === 'boss')) {
           value += (target.hp < target.stats.maxHp * SIPHON_HP_THRESHOLD ? 30 : 6) * applyP;
         }
         break;

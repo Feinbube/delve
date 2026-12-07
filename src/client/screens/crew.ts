@@ -12,6 +12,7 @@ import {
   levelOf,
   levelProgress,
   nodeStatus,
+  respec,
   setBarSlot,
   skillPoints,
   SOCKET_LEVELS,
@@ -166,20 +167,44 @@ function tree(app: App, m: CrewMember): HTMLElement {
   const t = getTree(m.discipline);
   const points = skillPoints(m);
   const columns = t.branches.map((branch, b) => {
-    const nodes = t.nodes.filter((n) => n.branch === b).sort((x, y) => x.row - y.row);
-    const rows = Math.max(...t.nodes.map((n) => n.row)) + 1;
+    const nodes = t.nodes.filter((n) => n.branch === b);
     const col = h('div', { class: 'branch' }, h('h4', null, branch));
-    for (let r = 0; r < rows; r++) {
-      const here = nodes.filter((n) => n.row === r);
-      col.append(h('div', { class: 'tree-row' }, ...here.map((n) => nodeButton(app, m, n))));
-    }
+    // Depth-first: every node sits under its parent, indented one step per level.
+    const visit = (parent: string | null, depth: number) => {
+      for (const n of nodes.filter((x) => x.parent === parent).sort((x, y) => x.row - y.row)) {
+        const row = h('div', { class: `tree-node depth-${Math.min(depth, 5)}` }, nodeButton(app, m, n));
+        row.style.setProperty('--depth', String(depth));
+        col.append(row);
+        visit(n.id, depth + 1);
+      }
+    };
+    visit(null, 0);
     return col;
   });
   return h(
     'div',
     { class: 'tree' },
-    h('h3', null, `${DISCIPLINE_DEFS[m.discipline].name} tree · ${points} skill point${points === 1 ? '' : 's'} free`),
-    h('p', { class: 'muted' }, 'One point per level. Nodes with a key also need the pattern, rune or psi points from a contract: the board shows where.'),
+    h(
+      'div',
+      { class: 'tree-head' },
+      h('h3', null, `${DISCIPLINE_DEFS[m.discipline].name} tree · ${points} skill point${points === 1 ? '' : 's'} free`),
+      m.nodes.some((id) => !t.nodes.find((n) => n.id === id)?.start)
+        ? h(
+            'button',
+            {
+              class: 'small',
+              title: 'Refund every skill point. Runes and psi points used by nodes are not refunded.',
+              onclick: () => {
+                if (!confirm(`Respec ${m.name}? Every skill point comes back; runes and psi points used by nodes are lost.`)) return;
+                respec(app.meta, m.id);
+                app.refresh();
+              },
+            },
+            'Respec',
+          )
+        : null,
+    ),
+    h('p', { class: 'muted' }, 'Two points per level: skills cost 1 (elites 2), passives 2. Nodes with a key also need the pattern, schematic, rune or psi points from a contract: the board shows where.'),
     h('div', { class: 'branches' }, ...columns),
   );
 }

@@ -7,7 +7,7 @@ import { angleBetween, chebyshev, line, MELEE, octile, stepToward, vecEq, vecKey
 import { hasLineOfSight, isBehindCover } from '../grid/los';
 import { elevationAt, inBounds, isWalkable, propAt, surfaceAt, tileInfo, type GridMap } from '../grid/map';
 import { floodFill, type PathNode } from '../grid/path';
-import type { SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
+import type { DamageBonus, SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
 import type { CombatState, CombatUnit, UnitId } from './state';
 
 // ---------------------------------------------------------------------------
@@ -206,8 +206,31 @@ export function isHarmful(skill: SkillDef): boolean {
       e.type === 'damage' ||
       e.type === 'push' ||
       e.type === 'pull' ||
+      e.type === 'strip' ||
       (e.type === 'applyStatus' && getStatus(e.status).kind === 'debuff'),
   );
+}
+
+/** Does a conditional damage bonus apply to this target right now? */
+export function bonusApplies(target: CombatUnit, bonus: DamageBonus): boolean {
+  switch (bonus.when) {
+    case 'wounded':
+      return target.hp < target.stats.maxHp * 0.5;
+    case 'casting':
+      return target.casting !== null;
+    case 'shielded':
+      return target.shield > 0;
+    default:
+      return hasStatus(target, bonus.when);
+  }
+}
+
+/** Player-facing label for a damage bonus condition. */
+export function bonusLabel(bonus: DamageBonus): string {
+  if (bonus.when === 'wounded') return 'below half HP';
+  if (bonus.when === 'casting') return 'winding up';
+  if (bonus.when === 'shielded') return 'shielded';
+  return getStatus(bonus.when).name;
 }
 
 /** Why the unit cannot use this skill right now (ignoring targets), or null if it can. */
@@ -429,6 +452,10 @@ export function attackContext(
     adv = true;
     notes.push('target exposed');
   }
+  if (hasFlag(target, 'evasive')) {
+    dis = true;
+    notes.push('target evasive');
+  }
   const surface = surfaceAt(state.map, target.pos);
   if (surface && getSurface(surface.surface).obscures) {
     dis = true;
@@ -583,7 +610,7 @@ export function telegraphedTiles(state: CombatState, unit: CombatUnit): Set<stri
 
 /** Would this effect on a casting unit break its cast? */
 export function interruptsCast(effect: SkillDef['effects'][number]): boolean {
-  if (effect.type === 'push' || effect.type === 'pull') return true;
+  if (effect.type === 'push' || effect.type === 'pull' || effect.type === 'swap') return true;
   if (effect.type === 'applyStatus') {
     const flags = getStatus(effect.status).flags ?? [];
     return flags.includes('stunned') || flags.includes('surprised');

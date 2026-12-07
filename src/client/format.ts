@@ -93,7 +93,10 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
     case 'statusApplied':
       return `  ${name(e.unitId)} is ${getStatus(e.status).name} (${e.turns}).`;
     case 'statusRemoved':
-      return e.reason === 'cleansed' ? `  ${name(e.unitId)} is cleansed of ${getStatus(e.status).name}.` : null;
+      if (e.reason === 'cleansed') return `  ${name(e.unitId)} is cleansed of ${getStatus(e.status).name}.`;
+      if (e.reason === 'stripped') return `  ${name(e.unitId)} loses ${getStatus(e.status).name}.`;
+      if (e.reason === 'consumed') return `  ${getStatus(e.status).name} on ${name(e.unitId)} is spent.`;
+      return null;
     case 'forcedMove':
       return `  ${name(e.unitId)} is thrown back.`;
     case 'surfaceCreated':

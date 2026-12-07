@@ -12,9 +12,11 @@ import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } 
 import {
   affectedUnits,
   areaTiles,
+  areFoes,
   attackContext,
   autoFailsSave,
   bestCaptureOption,
+  bonusApplies,
   damageablePropAt,
   getUnit,
   isActive,
@@ -40,8 +42,8 @@ export function dealDamage(
   damageType: DamageType,
   sourceId: string | null,
   events: Events,
-): void {
-  if (!isActive(target)) return;
+): number {
+  if (!isActive(target)) return 0;
   let amount = rawAmount;
   const affinity = target.stats.affinities?.[damageType];
   if (affinity === 'immune') amount = 0;
@@ -63,6 +65,7 @@ export function dealDamage(
   // Fire and current spread through what the target is standing in.
   const element = elementOf(damageType);
   if (element && rawAmount > 0) applyElement(state, [target.pos], element, sourceId, events);
+  return hpLost;
 }
 
 /** Break a wind-up or siphon channel in progress. */
@@ -110,9 +113,32 @@ export function applyStatus(target: CombatUnit, status: StatusId, turns: number,
 }
 
 export function cleanse(target: CombatUnit, events: Events): void {
-  const removed = target.statuses.filter((s) => getStatus(s.id).kind === 'debuff');
-  target.statuses = target.statuses.filter((s) => getStatus(s.id).kind !== 'debuff');
-  for (const s of removed) events.push({ type: 'statusRemoved', unitId: target.id, status: s.id, reason: 'cleansed' });
+  removeStatuses(target, (id) => getStatus(id).kind === 'debuff', 'cleansed', events);
+}
+
+/** Strip every buff (enemy-side dispel). */
+export function strip(target: CombatUnit, events: Events): void {
+  removeStatuses(target, (id) => getStatus(id).kind === 'buff', 'stripped', events);
+}
+
+function removeStatuses(target: CombatUnit, match: (id: StatusId) => boolean, reason: 'cleansed' | 'stripped' | 'consumed', events: Events): void {
+  const removed = target.statuses.filter((s) => match(s.id));
+  target.statuses = target.statuses.filter((s) => !match(s.id));
+  for (const s of removed) events.push({ type: 'statusRemoved', unitId: target.id, status: s.id, reason });
+}
+
+/** Caster and target trade places (no opportunity attacks; breaks the target's wind-up). */
+function swapPlaces(state: CombatState, caster: CombatUnit, target: CombatUnit, events: Events): void {
+  if (target.id === caster.id || !isActive(target)) return;
+  if (areFoes(caster, target)) interruptCast(target, 'moved', events);
+  const a = { ...caster.pos };
+  const b = { ...target.pos };
+  caster.pos = { ...b };
+  target.pos = { ...a };
+  events.push({ type: 'teleported', unitId: caster.id, from: a, to: { ...b } });
+  events.push({ type: 'teleported', unitId: target.id, from: b, to: { ...a } });
+  applySurfaceAt(state, caster, events);
+  applySurfaceAt(state, target, events);
 }
 
 /** Apply the surface under `unit` (on entering a tile or starting a turn there). */
@@ -251,10 +277,21 @@ function applyEffectToUnit(
   switch (effect.type) {
     case 'damage': {
       let amount = scale(effect.dice, effect.scaling);
+      if (effect.bonus && bonusApplies(target, effect.bonus)) amount += rollDice(state.rng, effect.bonus.dice, opts.crit ? 2 : 1);
       if (opts.halved) amount = Math.floor(amount / 2);
-      dealDamage(state, target, amount, effect.damageType, caster.id, events);
+      const lost = dealDamage(state, target, amount, effect.damageType, caster.id, events);
+      if (effect.drain && lost > 0 && isActive(caster)) heal(caster, Math.max(1, Math.floor(lost * effect.drain)), events);
       return;
     }
+    case 'consume':
+      removeStatuses(target, (id) => id === effect.status, 'consumed', events);
+      return;
+    case 'strip':
+      if (!opts.negateRiders) strip(target, events);
+      return;
+    case 'swap':
+      if (!opts.negateRiders) swapPlaces(state, caster, target, events);
+      return;
     case 'heal':
       heal(target, scale(effect.dice, effect.scaling), events);
       return;

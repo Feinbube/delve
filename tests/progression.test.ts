@@ -19,7 +19,9 @@ import {
   nodeStatus,
   partySize,
   previewResult,
+  respec,
   setBarSlot,
+  treeView,
   skillPoints,
   startExpedition,
   STARTER_SKILLS,
@@ -74,7 +76,7 @@ describe('levels', () => {
     expect(implantSockets(rook)).toBe(0);
     rook.xp = XP_THRESHOLDS[3]!; // level 4
     expect(levelOf(rook.xp)).toBe(4);
-    expect(skillPoints(rook)).toBe(3);
+    expect(skillPoints(rook)).toBe(6);
     expect(implantSockets(rook)).toBe(1);
     const stats = crewStats(rook);
     expect(stats.maxHp).toBe(base.maxHp + 6);
@@ -93,11 +95,11 @@ describe('skill trees', () => {
     const heavy = getNode('van.heavy');
     expect(nodeStatus(meta, rook, heavy).state).toBe('locked');
     expect(nodeStatus(meta, rook, heavy).missing.join()).toMatch(/skill point/);
-    rook.xp = XP_THRESHOLDS[2]!; // 2 points
+    rook.xp = XP_THRESHOLDS[2]!; // level 3: 4 points
     expect(nodeStatus(meta, rook, heavy).state).toBe('available');
-    unlockNode(meta, 'rook', 'van.heavy');
+    unlockNode(meta, 'rook', 'van.heavy'); // passives cost 2
     expect(crewStats(rook).accuracy).toBe(crewStats({ ...rook, nodes: rook.nodes.filter((n) => n !== 'van.heavy') }).accuracy + 1);
-    expect(skillPoints(rook)).toBe(1);
+    expect(skillPoints(rook)).toBe(2);
 
     // Mag Tether needs its pattern, which only comes from The Bruiser.
     const tether = nodeStatus(meta, rook, getNode('van.tether'));
@@ -128,6 +130,26 @@ describe('skill trees', () => {
     expect(nodeStatus(meta, rook, getNode('van.horizon')).state).toBe('unlocked');
   });
 
+  it('respec refunds the points but not the keys', () => {
+    const meta = createNewMeta();
+    const rook = getMember(meta, 'rook');
+    rook.xp = XP_THRESHOLDS[9]!;
+    meta.known.push('mag_tether', 'flamer');
+    meta.inventory.runes = 1;
+    unlockNode(meta, 'rook', 'van.tether');
+    unlockNode(meta, 'rook', 'van.horizon');
+    unlockNode(meta, 'rook', 'van.flamer');
+    setBarSlot(rook, 7, 'event_horizon');
+    const before = skillPoints(rook);
+    respec(meta, 'rook');
+    expect(skillPoints(rook)).toBe(before + 3);
+    expect(rook.nodes.every((id) => getNode(id).start)).toBe(true);
+    expect(rook.bar).not.toContain('event_horizon');
+    expect(validateBar(rook)).toEqual([]);
+    expect(meta.inventory.runes).toBe(0);
+    expect(nodeStatus(meta, rook, getNode('van.flamer')).state).toBe('available');
+  });
+
   it('refuses nodes from another class tree', () => {
     const meta = createNewMeta();
     getMember(meta, 'sabine').xp = XP_THRESHOLDS[5]!;
@@ -141,7 +163,7 @@ describe('skill trees', () => {
     meta.known.push('flamer');
     const got = autoSpend(meta, 'rook');
     expect(got[0]).toBe('van.flamer');
-    expect(skillPoints(rook)).toBe(0);
+    expect(treeView(meta, rook).filter((e) => e.status.state === 'available')).toEqual([]);
     expect(rook.bar).toContain('flamer');
     expect(validateBar(rook)).toEqual([]);
   });
@@ -263,7 +285,7 @@ describe('results', () => {
     const meta = createNewMeta();
     const exp = finished(meta, 'the_bruiser', ['tether']);
     exp.haul.patterns = ['mag_tether'];
-    exp.killXp = 30;
+    exp.killXp = 80;
     const result = applyResult(meta, exp);
     expect(result.patterns).toEqual([{ skill: 'mag_tether', isNew: true }]);
     expect(meta.known).toContain('mag_tether');

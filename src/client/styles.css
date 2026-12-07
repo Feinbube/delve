@@ -203,12 +203,13 @@ input.seed { width: 7rem; }
 .pool-skill.siphon { border-color: var(--capture); color: var(--capture-hi); }
 .pool-skill.slot-elite { border-color: #8a7020; }
 .tree { margin-top: 0.4rem; }
+.tree-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
 .branch { padding: 0.5rem; border: 1px solid var(--line); background: rgba(4, 7, 13, 0.6); }
 .branch h4 { margin-top: 0; color: #c8d4e4; text-align: center; }
-.tree-row { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; position: relative; }
-.tree-row + .tree-row { border-top: 1px dashed #1a2538; }
-.tree-row:empty { display: none; }
+.tree-node { position: relative; padding: 2px 0 2px calc(var(--depth, 0) * 14px); }
+.tree-node.depth-0 + .tree-node.depth-0 { margin-top: 6px; }
+.tree-node:not(.depth-0)::before { content: ''; position: absolute; left: calc(var(--depth, 0) * 14px - 8px); top: -2px; bottom: 50%; width: 7px; border-left: 1px solid #2a3a55; border-bottom: 1px solid #2a3a55; }
 .node { display: flex; align-items: center; gap: 0.45rem; width: 100%; text-align: left; padding: 0.25rem 0.45rem 0.25rem 0.25rem; border-radius: 0; background: #070b13; font-size: 0.78rem; }
 .node img { display: block; flex: none; }
 .node-name { flex: 1; min-width: 0; }
