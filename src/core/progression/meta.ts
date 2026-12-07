@@ -35,8 +35,12 @@ export interface ContractRecord {
   attempts: number;
 }
 
+/** Story: every contract one threat lower; Veteran: one higher (never below 1). */
+export type Difficulty = 'story' | 'standard' | 'veteran';
+
 export interface MetaState {
   version: typeof META_VERSION;
+  difficulty: Difficulty;
   roster: CrewMember[];
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
@@ -70,7 +74,8 @@ export function newCrewMember(id: CrewId, xp = 0): CrewMember {
 export function createNewMeta(): MetaState {
   return {
     version: META_VERSION,
-    roster: STARTING_ROSTER.map(newCrewMember),
+    difficulty: 'standard',
+    roster: STARTING_ROSTER.map((id) => newCrewMember(id)),
     known: [...STARTER_SKILLS],
     inventory: { psi: 0, runes: 0, implants: [], artifacts: [] },
     ship: { core: 1, plants: [], modules: [] },
@@ -103,6 +108,7 @@ export function isCurrentSave(data: unknown): data is MetaState {
 export function normalizeMeta(meta: MetaState): MetaState {
   meta.inventory.artifacts ??= [];
   meta.ship.modules ??= [];
+  meta.difficulty ??= 'standard';
   for (const m of meta.roster) {
     m.artifact ??= null;
     m.secondary ??= null;

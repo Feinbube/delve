@@ -9,6 +9,7 @@ import { floodFill, pathTo } from '../grid/path';
 import { createRng } from '../rng';
 import { addBonus, barSkills, crewStats } from '../progression/crew';
 import { contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
+import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, UnitStats } from '../types';
 import { finishFight, startFight } from './fight';
@@ -64,7 +65,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
       const t = getEnemy(m.template);
       const k = (seen.get(t.id) ?? 0) + 1;
       seen.set(t.id, k);
-      const stats = scaleHostile(t.stats, contract.threat, t.tier);
+      const stats = scaleHostile(t.stats, effectiveThreat(meta, contract), t.tier);
       n += 1;
       return {
         id: `h${n}`,

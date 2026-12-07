@@ -15,6 +15,9 @@ import {
   unlockNode,
   getMember,
   XP_THRESHOLDS,
+  effectiveThreat,
+  normalizeMeta,
+  type MetaState,
 } from '../src/core';
 
 const voidSkills = SKILLS.filter((s) => s.tags.includes('void'));
@@ -112,5 +115,36 @@ describe('tier 4 (2f)', () => {
     unlockNode(meta, 'sabine', 'mar.rift');
     expect(meta.inventory.runes).toBe(1);
     expect(sabine.nodes).toEqual(expect.arrayContaining(['mar.null', 'mar.rift']));
+  });
+});
+
+describe('difficulty (2g)', () => {
+  it('shifts every contract one threat down (story) or up (veteran), never below 1', () => {
+    const meta = createNewMeta();
+    expect(meta.difficulty).toBe('standard');
+    const den = getContract('warlords_den');
+    const shakedown = getContract('shakedown');
+    expect(effectiveThreat(meta, den)).toBe(den.threat);
+    meta.difficulty = 'veteran';
+    expect(effectiveThreat(meta, den)).toBe(den.threat + 1);
+    meta.difficulty = 'story';
+    expect(effectiveThreat(meta, den)).toBe(den.threat - 1);
+    expect(effectiveThreat(meta, shakedown)).toBe(Math.max(1, shakedown.threat - 1));
+  });
+
+  it('veteran hostiles are tougher on site', () => {
+    const standard = createNewMeta();
+    const veteran = createNewMeta();
+    veteran.difficulty = 'veteran';
+    const a = startExpedition(standard, 'warlords_den', ['rook', 'sabine'], 0);
+    const b = startExpedition(veteran, 'warlords_den', ['rook', 'sabine'], 0);
+    expect(b.hostiles.reduce((n, h) => n + h.stats.maxHp, 0)).toBeGreaterThan(a.hostiles.reduce((n, h) => n + h.stats.maxHp, 0));
+    expect(b.hostiles[0]!.stats.power).toBe(a.hostiles[0]!.stats.power + 1);
+  });
+
+  it('old saves get the standard difficulty', () => {
+    const meta = createNewMeta() as Partial<MetaState>;
+    delete meta.difficulty;
+    expect(normalizeMeta(meta as MetaState).difficulty).toBe('standard');
   });
 });

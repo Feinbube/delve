@@ -19,7 +19,7 @@ import {
 } from '../content';
 import type { SkillId, TemplateId } from '../types';
 import { implantSockets } from './crew';
-import { contractRecord, getMember, type MetaState } from './meta';
+import { contractRecord, getMember, type Difficulty, type MetaState } from './meta';
 
 export function partySize(meta: MetaState): number {
   return CORE_TIERS.find((c) => c.tier === meta.ship.core)!.party;
@@ -39,6 +39,13 @@ export function contractStatus(meta: MetaState, contract: ContractDef): Contract
     if (!contractRecord(meta, id).completed) missing.push(`Complete ${getContract(id).name} first`);
   }
   return { available: missing.length === 0, completed: contractRecord(meta, contract.id).completed, missing };
+}
+
+export const DIFFICULTY_OFFSET: Record<Difficulty, number> = { story: -1, standard: 0, veteran: 1 };
+
+/** The threat a contract is played at: its rating shifted by the difficulty (at least 1). */
+export function effectiveThreat(meta: Pick<MetaState, 'difficulty'>, contract: ContractDef): number {
+  return Math.max(1, contract.threat + DIFFICULTY_OFFSET[meta.difficulty ?? 'standard']);
 }
 
 /** The board: offered contracts first (new before completed), then locked ones of the next tier. */

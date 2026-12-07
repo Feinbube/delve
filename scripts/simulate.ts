@@ -3,6 +3,7 @@
  *
  *   npm run sim                         # 8 campaigns
  *   npm run sim -- --runs 20 --seed 7
+ *   npm run sim -- --difficulty veteran   # or story
  *   npm run sim -- --trace voice_signal   # also print each try of one contract
  *
  * Each campaign starts from a new save and plays like a sensible player: take the next
@@ -35,6 +36,7 @@ import {
   type CombatEvent,
   type ContractDef,
   type CrewMember,
+  type Difficulty,
   type Discipline,
   type MetaState,
 } from '../src/core';
@@ -48,6 +50,7 @@ const runs = Number(arg('runs', '8'));
 const baseSeed = Number(arg('seed', '1'));
 const maxExpeditions = Number(arg('max', '70'));
 const trace = arg('trace', '');
+const difficulty = arg('difficulty', 'standard') as Difficulty;
 
 interface ContractStats {
   attempts: number;
@@ -145,6 +148,7 @@ function nextContract(meta: MetaState, lastFailed: string | null): ContractDef |
 const started = performance.now();
 for (let run = 0; run < runs; run++) {
   const meta = createNewMeta();
+  meta.difficulty = difficulty;
   let lastFailed: string | null = null;
   let expeditions = 0;
   for (; expeditions < maxExpeditions; expeditions++) {
@@ -208,7 +212,7 @@ const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
 const pct = (a: number, b: number) => (b === 0 ? '   -' : `${((100 * a) / b).toFixed(0)}%`.padStart(4));
 const avg = (a: number, b: number) => (b === 0 ? '  -' : (a / b).toFixed(1).padStart(4));
-console.log(`\n${runs} campaigns | ${elapsed}s`);
+console.log(`\n${runs} campaigns | ${difficulty} | ${elapsed}s`);
 console.log(
   `finished ${pct(finished, runs)} | expeditions to finish ${avg(expeditionsToFinish, finished)} | final crew level ${avg(finalLevels.reduce((a, b) => a + b, 0), finalLevels.length)}`,
 );

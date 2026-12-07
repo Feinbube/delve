@@ -7,6 +7,7 @@ import {
   getMember,
   levelOf,
   namedTargets,
+  effectiveThreat,
   partySize,
   patternsOnSite,
   rewardLabel,
@@ -91,7 +92,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
         },
       },
       spriteImg(crewSprite(m.discipline), 2, 'px portrait'),
-      h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${m.discipline}${m.bar.includes('siphon') ? ' · siphon' : ''}`)),
+      h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${m.discipline}${m.secondary ? `/${m.secondary}` : ''}${m.bar.includes('siphon') ? ' · siphon' : ''}`)),
     );
   };
 
@@ -100,7 +101,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
     'div',
     { class: 'brief' },
     h('div', { class: 'brief-head' }, h('h2', null, contract.name), h('span', { class: `tier t${contract.tier}` }, `Tier ${contract.tier}`)),
-    h('p', { class: 'muted' }, `${contract.client} · ${FACTION_NAME[contract.faction]}${contract.mixed ? ` and ${FACTION_NAME[contract.mixed]}` : ''} · ${enemyCount(contract)} hostiles · ${contract.site.rooms} rooms`),
+    h('p', { class: 'muted' }, `${contract.client} · ${FACTION_NAME[contract.faction]}${contract.mixed ? ` and ${FACTION_NAME[contract.mixed]}` : ''} · threat ${effectiveThreat(app.meta, contract)}${app.meta.difficulty !== 'standard' ? ` (${app.meta.difficulty})` : ''} · ${enemyCount(contract)} hostiles · ${contract.site.rooms} rooms`),
     h('p', { class: 'briefing' }, contract.briefing),
     contract.tutorial ? h('p', { class: 'lesson' }, h('b', null, 'Lesson: '), contract.tutorial.lesson) : null,
     h('h3', null, 'Objectives'),

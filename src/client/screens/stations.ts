@@ -118,6 +118,23 @@ export function renderShipStatus(app: App): HTMLElement {
         'div',
         { class: 'ship-card' },
         h('h3', null, 'Log'),
+        h(
+          'div',
+          { class: 'secondary-pick', title: 'Story: every contract one threat lower. Veteran: one higher. Change it any time on the ship.' },
+          ...(['story', 'standard', 'veteran'] as const).map((d) =>
+            h(
+              'button',
+              {
+                class: `small${meta.difficulty === d ? ' on' : ''}`,
+                onclick: () => {
+                  meta.difficulty = d;
+                  app.refresh();
+                },
+              },
+              d[0]!.toUpperCase() + d.slice(1),
+            ),
+          ),
+        ),
         h('p', { class: 'muted' }, `Contracts launched: ${meta.stats.launched}`),
         h('p', { class: 'muted' }, `Extractions: ${meta.stats.extractions}`),
         h('p', { class: 'muted' }, `Crews lost: ${meta.stats.wipes}`),
