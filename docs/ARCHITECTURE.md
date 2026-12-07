@@ -11,6 +11,7 @@ src/
       skills.ts            Every skill: class skills, xeno skills, void skills, the siphon
       arsenal.ts           The M2 skill expansion (~85 skills), written with small helpers
       summons.ts           Summoned units (turrets, drones, brood...) and the skills that call them
+      artifacts.ts         Artifacts: conditional triggers for the one artifact socket
       statuses.ts          Statuses and surfaces
       props.ts             Fuel cells, power nodes, valves...
       enemies.ts           Hostile stat blocks and skill bars
@@ -249,6 +250,18 @@ room count, themes), enemy groups (templates, which room, optional name), object
 `expedition/mapgen.ts` (`THEMES`): a function that dresses a room's tiles with props,
 cover, platforms, pillars and surfaces. Give it a floor style in `client/art/terrain.ts`
 if it needs one.
+
+### Add an artifact
+
+`content/artifacts.ts`: an `ArtifactDef` is a list of triggers. The rules read them from
+`CombatUnit.artifact` (copied from the crew member through the expedition and fight):
+- `damage` bonuses: `queries.ts#damageBonuses` (rules, AI and HUD preview share it).
+- `while` stat bonuses: `queries.ts#stat`.
+- `fightStart`, `turnStart`, `kill`, `crit`: `resolve.ts#fireArtifact`, called from
+  `createCombat`, `startTurn`, `incapacitate` and `resolveAgainst`.
+- `lastStand`: `resolve.ts#dealDamage` (spent once per fight, `lastStandUsed`).
+Give the artifact a contract reward (`{ kind: 'artifact' }`); a test checks every
+artifact is paid somewhere. A new trigger kind needs a hook in the rules and a line here.
 
 ### Add a status, surface, prop or enemy
 

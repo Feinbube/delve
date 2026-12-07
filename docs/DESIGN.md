@@ -137,6 +137,25 @@ runes and psi points that nodes used up are not refunded.
 Implants (Reflex Booster, Subdermal Plating, Targeting Eye, Neural Lace) go into implant
 sockets. Installing one consumes it, so you choose who gets it.
 
+### Artifacts ✅
+Every crew member has **one artifact socket**. Artifacts are never used up: swap them on
+the ship whenever you like. Where implants add flat stats, artifacts are **conditional**,
+so they reward building around them. 21 artifacts, each paid by a contract's primary
+objective:
+- **Against a condition:** extra damage dice against Burning (Ember Charm), Poisoned,
+  Bleeding, Marked, Chilled, below-half-HP, shielded or winding-up targets (Breaker Spike).
+  These stack with a skill's own bonus, so a Burning-focused Engineer with an Ember Charm
+  and Detonator hits very hard.
+- **While you...:** +2 Defense or +2 power while below half HP (Grit Totem, Berserker
+  Tooth), +2 accuracy while unhurt, +1 power and speed while your shield holds.
+- **When something happens:** fight start (Focused, Hasted or Barrier), turn start while
+  wounded (Regen Moss heals 1d4), on a kill (heal 1d8; Empowered; War Drum focuses nearby
+  allies), on a critical hit (Hasted).
+- **Last stand:** once per fight, a blow that would down you leaves you at 1 HP (Phoenix
+  Cell).
+Summons are not trophies: on-kill artifacts ignore them. Combat shows a gold flash and
+the artifact's name when one fires, and the inspector lists every unit's artifact.
+
 ### Skill bar (Guild Wars style)
 - **8 slots**, any unlocked skills, **at most one elite**.
 - Universal skills (Dash, Shove, Interact, Stabilise) are always available and take no slot.
@@ -151,12 +170,13 @@ sockets. Installing one consumes it, so you choose who gets it.
 | Skill pattern | Mag Tether, Deadeye | Siphoned from a carrier | Tree node of that skill |
 | Schematic | Flamer | Retrieved | Weapon node |
 | Implant | Targeting Eye | Retrieved | Implant socket |
+| Artifact | Ember Charm | Primary objectives | Artifact socket (swap freely) |
 | Psi point | — (stackable) | Retrieved | Psion nodes |
 | Void rune | Rune of Hollowing | Retrieved | Void skill node of any class |
 | Recruit | Taro (Engineer) | Rescued | Joins the roster |
 | Plant | Lumen Vine | Retrieved | Hydroponics: +1 med-gel per contract |
 | Power core | Core Mk II | Retrieved | Reactor tier: party size, contract tier |
-| Drone recipe 🔭 | Sentry turret | Retrieved | Fabricator / Engineer drones |
+| Drone recipe 🔭 | Sentry turret | Retrieved | Fabricator: upgrades summons |
 
 ## Expeditions (exploring a site) ✅
 

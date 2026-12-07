@@ -72,6 +72,10 @@ export interface CombatUnit {
   economy: TurnEconomy;
   /** Set on summoned units only. */
   summon?: SummonLink;
+  /** The bearer's artifact (content/artifacts.ts), if any. */
+  artifact?: string;
+  /** Phoenix-style last stands are spent once per fight. */
+  lastStandUsed?: boolean;
 }
 
 /** One successful capture. `isNew` = not in the archive (or captured earlier this fight). */
@@ -122,6 +126,8 @@ export interface UnitSpawn {
   skills: SkillId[];
   /** Carry-over HP from earlier fights. Defaults to max. */
   hp?: number;
+  /** Socketed artifact. */
+  artifact?: string;
 }
 
 export interface CombatSetup {
@@ -187,6 +193,8 @@ export type CombatEvent =
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }
   | { type: 'revived'; unitId: UnitId; hp: number }
+  /** An artifact's trigger fired (its effects follow as their own events). */
+  | { type: 'artifactTriggered'; unitId: UnitId; artifactId: string }
   | { type: 'summoned'; unitId: UnitId; ownerId: UnitId; summonId: SummonId; pos: Vec; turns: number }
   /** A summon leaves the field: its time ran out, its caster went down, or a new cast replaced it. */
   | { type: 'unsummoned'; unitId: UnitId; reason: 'expired' | 'ownerDown' | 'replaced' }

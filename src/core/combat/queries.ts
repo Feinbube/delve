@@ -2,7 +2,7 @@
  * Read-only rules queries shared by the engine, the AI and the UI. If the UI shows a
  * hit chance, it comes from here — the same numbers the resolution code uses.
  */
-import { getProp, getSkill, getStatus, getSurface } from '../content';
+import { getArtifact, getProp, getSkill, getStatus, getSurface, type ArtifactDef, type BearerCondition } from '../content';
 import { angleBetween, chebyshev, line, MELEE, octile, stepToward, vecEq, vecKey, vecSub, type Vec } from '../geometry';
 import { hasLineOfSight, isBehindCover } from '../grid/los';
 import { elevationAt, inBounds, isWalkable, propAt, surfaceAt, tileInfo, type GridMap } from '../grid/map';
@@ -55,6 +55,9 @@ type ModStat = 'defense' | 'accuracy' | 'speed' | 'power';
 export function stat(unit: CombatUnit, key: ModStat): number {
   let value = unit.stats[key];
   for (const s of unit.statuses) value += getStatus(s.id).modifiers?.[key] ?? 0;
+  for (const t of artifactOf(unit)?.triggers ?? []) {
+    if (t.on === 'while' && t.stat === key && bearerMeets(unit, t.when)) value += t.amount;
+  }
   if (key === 'speed') {
     if (hasFlag(unit, 'rooted')) return 0;
     return Math.max(0, value);
@@ -226,6 +229,38 @@ export function bonusApplies(target: CombatUnit, bonus: DamageBonus): boolean {
 }
 
 /** Player-facing label for a damage bonus condition. */
+/** Damage bonuses that apply to one damage effect: the skill's own, then the caster's artifact. */
+export function damageBonuses(caster: CombatUnit, target: CombatUnit, effect: { bonus?: DamageBonus }): DamageBonus[] {
+  const out: DamageBonus[] = [];
+  if (effect.bonus && bonusApplies(target, effect.bonus)) out.push(effect.bonus);
+  for (const t of artifactOf(caster)?.triggers ?? []) if (t.on === 'damage' && bonusApplies(target, t.bonus)) out.push(t.bonus);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Artifacts
+// ---------------------------------------------------------------------------
+
+export function artifactOf(unit: CombatUnit): ArtifactDef | null {
+  return unit.artifact ? getArtifact(unit.artifact) : null;
+}
+
+export function bearerMeets(unit: CombatUnit, when: BearerCondition): boolean {
+  switch (when) {
+    case 'wounded':
+      return unit.hp < unit.stats.maxHp * 0.5;
+    case 'unhurt':
+      return unit.hp >= unit.stats.maxHp;
+    case 'shielded':
+      return unit.shield > 0;
+  }
+}
+
+/** Has an unspent once-per-fight last stand. */
+export function hasLastStand(unit: CombatUnit): boolean {
+  return !unit.lastStandUsed && (artifactOf(unit)?.triggers.some((t) => t.on === 'lastStand') ?? false);
+}
+
 export function bonusLabel(bonus: DamageBonus): string {
   if (bonus.when === 'wounded') return 'below half HP';
   if (bonus.when === 'casting') return 'winding up';

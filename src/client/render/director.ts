@@ -7,6 +7,7 @@
  * final when play() is called; the view snaps to it when the queue drains.
  */
 import {
+  getArtifact,
   getProp,
   getSkill,
   getStatus,
@@ -401,6 +402,18 @@ export class Director {
           fx.ring(this.unitPt(e.unitId), 2, 10, '#7dff9a', 400);
         });
         this.advance(240);
+        return;
+      case 'artifactTriggered':
+        this.at(0, () => {
+          const u = vm.unit(e.unitId);
+          if (u) {
+            u.flash = 1;
+            u.flashColor = '#ffd98a';
+          }
+          fx.float(getArtifact(e.artifactId).name.toUpperCase(), '#ffd98a', this.unitPt(e.unitId), 1000);
+          fx.ring(this.unitPt(e.unitId), 2, 12, '#ffd98a', 400);
+        });
+        this.advance(180);
         return;
       case 'summoned':
         this.at(0, () => {

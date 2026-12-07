@@ -46,6 +46,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
       hp: stats.maxHp,
       stats,
       skills: barSkills(m.bar),
+      ...(m.artifact ? { artifact: m.artifact } : {}),
     };
   });
   const counts = new Map<string, number>();

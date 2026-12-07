@@ -1,4 +1,5 @@
 import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import { ARTIFACTS, type ArtifactDef } from './artifacts';
 import { CONTRACTS, type ContractDef, type ContractId } from './contracts';
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
@@ -18,6 +19,7 @@ export { CREW, DISCIPLINE_DEFS, STARTING_ROSTER, type CrewSeed, type DisciplineD
 export * from './items';
 export * from './trees';
 export * from './contracts';
+export * from './artifacts';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -38,6 +40,7 @@ const crewSeeds = indexById(CREW, 'crew');
 const implants = indexById(IMPLANTS, 'implant');
 const plants = indexById(PLANTS, 'plant');
 const contracts = indexById(CONTRACTS, 'contract');
+const artifacts = indexById(ARTIFACTS, 'artifact');
 const nodes = indexById(
   TREES.flatMap((t) => t.nodes),
   'tree node',
@@ -61,6 +64,7 @@ export const getCrewSeed = (id: CrewId): CrewSeed => lookup(crewSeeds, id, 'crew
 export const getImplant = (id: string): ImplantDef => lookup(implants, id, 'implant');
 export const getPlant = (id: string): PlantDef => lookup(plants, id, 'plant');
 export const getContract = (id: ContractId): ContractDef => lookup(contracts, id, 'contract');
+export const getArtifact = (id: string): ArtifactDef => lookup(artifacts, id, 'artifact');
 export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
 export const getTree = (discipline: Discipline): ClassTree => TREES.find((t) => t.discipline === discipline)!;
 
@@ -144,6 +148,12 @@ export function validateContent(): string[] {
       else if (skill.slot === 'elite' && enemy.tier !== 'elite' && enemy.tier !== 'boss') {
         problems.push(`${enemy.id}: elite skill ${id} on a non-elite enemy`);
       }
+    }
+  }
+  for (const artifact of ARTIFACTS) {
+    for (const t of artifact.triggers) {
+      const status = t.on === 'damage' ? (['wounded', 'casting', 'shielded'].includes(t.bonus.when) ? null : t.bonus.when) : 'effect' in t && t.effect.type === 'status' ? t.effect.status : null;
+      if (status && !statuses.has(status)) problems.push(`artifact ${artifact.id}: unknown status ${status}`);
     }
   }
   for (const summon of SUMMONS) {

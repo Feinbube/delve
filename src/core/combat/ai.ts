@@ -28,7 +28,7 @@ import {
   hazardPenalty,
   hasStatus,
   hitChance,
-  bonusApplies,
+  damageBonuses,
   interruptsCast,
   isActive,
   isHarmful,
@@ -142,7 +142,7 @@ function expectedDamage(
   effect: Extract<EffectDef, { type: 'damage' }>,
   critP: number,
 ): number {
-  const dice = averageDice(effect.dice) + (effect.bonus && bonusApplies(target, effect.bonus) ? averageDice(effect.bonus.dice) : 0);
+  const dice = averageDice(effect.dice) + damageBonuses(caster, target, effect).reduce((sum, b) => sum + averageDice(b.dice), 0);
   let dmg = dice * (1 + critP * 0.5) + (effect.scaling ? stat(caster, 'power') : 0);
   const affinity = target.stats.affinities?.[effect.damageType];
   if (affinity === 'immune') return 0;

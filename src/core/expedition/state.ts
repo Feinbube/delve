@@ -16,6 +16,8 @@ export interface ExpeditionCrew {
   stats: UnitStats;
   /** The locked 8-slot bar (filled slots only). */
   skills: SkillId[];
+  /** Socketed artifact, if any. */
+  artifact?: string;
 }
 
 export interface ExpeditionHostile {

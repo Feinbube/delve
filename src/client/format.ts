@@ -1,5 +1,6 @@
 import {
   ENEMIES,
+  getArtifact,
   getProp,
   getSkill,
   getStatus,
@@ -107,6 +108,8 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
       return `${name(e.unitId)} is destroyed.`;
     case 'revived':
       return `${name(e.unitId)} is back on their feet (${e.hp} HP).`;
+    case 'artifactTriggered':
+      return `  ${name(e.unitId)}'s ${getArtifact(e.artifactId).name} answers.`;
     case 'summoned':
       return `  ${name(e.ownerId)} calls ${/^[AEIOU]/i.test(name(e.unitId)) ? 'an' : 'a'} ${name(e.unitId)} (${e.turns} turns).`;
     case 'unsummoned':

@@ -3,6 +3,7 @@ import {
   CORE_TIERS,
   DISCIPLINES,
   DISCIPLINE_DEFS,
+  getArtifact,
   getImplant,
   getPlant,
   keySources,
@@ -97,6 +98,12 @@ export function renderShipStatus(app: App): HTMLElement {
           null,
           `Implants: ${meta.inventory.implants.length}`,
           h('small', null, meta.inventory.implants.length ? meta.inventory.implants.map((id) => getImplant(id).name).join(', ') + '. Fit them in the crew screen.' : 'Fit implants at levels 3 and 6.'),
+        ),
+        h(
+          'p',
+          null,
+          `Spare artifacts: ${meta.inventory.artifacts.length}`,
+          h('small', null, meta.inventory.artifacts.length ? meta.inventory.artifacts.map((id) => getArtifact(id).name).join(', ') + '. Socket them in the crew screen.' : 'Every crew member has one artifact socket; contracts pay artifacts.'),
         ),
       ),
       h(

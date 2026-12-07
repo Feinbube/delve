@@ -24,7 +24,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | PRG-12 | Universal skills (Dash, Shove, Interact, Stabilise) are innate and take no slot. | Must | ✅ |
 | PRG-13 | Skill bars can only be changed on the ship and are locked for a contract. | Must | ✅ |
 | PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). Free, at the crew quarters. | Could | ✅ |
-| PRG-15 | Conditional passives (e.g. "+2 damage against Burning targets") so bars have combos. | Should | 🔭 |
+| PRG-15 | Conditional passives (e.g. "+1d4 damage against Burning targets") so bars have combos: artifacts, one socket per crew member, 21 of them, each paid by a contract. | Should | ✅ |
 | PRG-16 | A secondary class per crew member (Guild Wars dual profession). | Could | 🔭 |
 
 ## SHP: The ship (hub)

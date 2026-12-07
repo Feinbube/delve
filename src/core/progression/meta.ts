@@ -4,7 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
-import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ContractId, type ImplantId, type NodeId, type PlantId } from '../content';
+import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type ImplantId, type NodeId, type PlantId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar } from './crew';
 
@@ -20,6 +20,8 @@ export interface CrewMember {
   nodes: NodeId[];
   /** Installed implants, one per socket. */
   implants: ImplantId[];
+  /** The artifact socket (one per crew member; swap freely on the ship). */
+  artifact: ArtifactId | null;
   /** The 8-slot skill bar. */
   bar: (SkillId | null)[];
 }
@@ -36,7 +38,7 @@ export interface MetaState {
   roster: CrewMember[];
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
-  inventory: { psi: number; runes: number; implants: ImplantId[] };
+  inventory: { psi: number; runes: number; implants: ImplantId[]; artifacts: ArtifactId[] };
   ship: { core: 1 | 2 | 3; plants: PlantId[] };
   contracts: Record<ContractId, ContractRecord>;
   stats: { launched: number; extractions: number; wipes: number };
@@ -50,6 +52,7 @@ export function newCrewMember(id: CrewId): CrewMember {
     xp: 0,
     nodes: tree.nodes.filter((n) => n.start).map((n) => n.id),
     implants: [],
+    artifact: null,
     bar: new Array<SkillId | null>(8).fill(null),
   };
   member.bar = autoFillBar(member);
@@ -61,7 +64,7 @@ export function createNewMeta(): MetaState {
     version: META_VERSION,
     roster: STARTING_ROSTER.map(newCrewMember),
     known: [...STARTER_SKILLS],
-    inventory: { psi: 0, runes: 0, implants: [] },
+    inventory: { psi: 0, runes: 0, implants: [], artifacts: [] },
     ship: { core: 1, plants: [] },
     contracts: {},
     stats: { launched: 0, extractions: 0, wipes: 0 },
@@ -86,4 +89,11 @@ export function unrecruited(meta: MetaState): CrewId[] {
 /** Is this a save this build can load? */
 export function isCurrentSave(data: unknown): data is MetaState {
   return typeof data === 'object' && data !== null && (data as { version?: unknown }).version === META_VERSION;
+}
+
+/** Fill in fields newer than the save (artifacts came after META_VERSION 2 saves existed). */
+export function normalizeMeta(meta: MetaState): MetaState {
+  meta.inventory.artifacts ??= [];
+  for (const m of meta.roster) m.artifact ??= null;
+  return meta;
 }

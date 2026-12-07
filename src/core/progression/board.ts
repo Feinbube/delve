@@ -7,6 +7,7 @@ import {
   getContract,
   getCrewSeed,
   getEnemy,
+  getArtifact,
   getImplant,
   getPlant,
   getSkill,
@@ -55,6 +56,8 @@ export function rewardLabel(reward: Reward): string {
       return `Schematic: ${getSkill(reward.skill).name}`;
     case 'implant':
       return `Implant: ${getImplant(reward.implant).name}`;
+    case 'artifact':
+      return `Artifact: ${getArtifact(reward.artifact).name}`;
     case 'psi':
       return `${reward.count} psi point${reward.count > 1 ? 's' : ''}`;
     case 'rune':
@@ -108,6 +111,21 @@ export function patternsOnSite(contract: ContractDef): { skill: SkillId; carrier
 
 export function enemyCount(contract: ContractDef): number {
   return contract.groups.reduce((n, g) => n + g.members.length, 0);
+}
+
+/**
+ * Socket an artifact from the inventory (or `null` to take it out). Whatever was in the
+ * socket goes back to the inventory: artifacts are never used up.
+ */
+export function equipArtifact(meta: MetaState, crewId: string, artifactId: string | null): void {
+  const member = getMember(meta, crewId);
+  if (artifactId !== null) {
+    const index = meta.inventory.artifacts.indexOf(artifactId);
+    if (index < 0) throw new Error(`No ${artifactId} in the inventory`);
+    meta.inventory.artifacts.splice(index, 1);
+  }
+  if (member.artifact) meta.inventory.artifacts.push(member.artifact);
+  member.artifact = artifactId;
 }
 
 /** Install an implant from the inventory into a crew member's free socket. */

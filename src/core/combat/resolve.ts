@@ -2,7 +2,7 @@
  * State mutation: applying damage, statuses, forced movement and whole skills.
  * Every change is mirrored by a CombatEvent so clients can animate and log it.
  */
-import { getSkill, getStatus, getSummon, getSurface } from '../content';
+import { getSkill, getStatus, getSummon, getSurface, type ArtifactEffect } from '../content';
 import { rollD20, rollDice } from '../dice';
 import { chebyshev, DIRS8, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
@@ -11,13 +11,17 @@ import type { DamageType, EffectDef, SkillDef, SkillId, StatusId } from '../type
 import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } from './environment';
 import {
   affectedUnits,
+  alliesOf,
   areaTiles,
   areFoes,
+  artifactOf,
+  bearerMeets,
   attackContext,
   autoFailsSave,
   bestCaptureOption,
-  bonusApplies,
   damageablePropAt,
+  damageBonuses,
+  hasLastStand,
   getUnit,
   isActive,
   newSkillsOn,
@@ -58,9 +62,15 @@ export function dealDamage(
     target.shield -= shieldLost;
     amount -= Math.ceil(shieldLost / mult);
   }
-  const hpLost = Math.min(target.hp, Math.max(0, amount));
+  let hpLost = Math.min(target.hp, Math.max(0, amount));
+  const lastStand = hpLost > 0 && hpLost >= target.hp && hasLastStand(target);
+  if (lastStand) hpLost = target.hp - 1;
   target.hp -= hpLost;
   events.push({ type: 'damaged', unitId: target.id, hpLost, shieldLost, damageType, sourceId });
+  if (lastStand) {
+    target.lastStandUsed = true;
+    events.push({ type: 'artifactTriggered', unitId: target.id, artifactId: target.artifact! });
+  }
   if (target.hp <= 0) incapacitate(state, target, sourceId, events);
   // Fire and current spread through what the target is standing in.
   const element = elementOf(damageType);
@@ -89,6 +99,36 @@ function incapacitate(state: CombatState, unit: CombatUnit, byId: string | null,
   }
   // Summons collapse with their caster.
   for (const u of state.units) if (u.summon?.ownerId === unit.id && u.state !== 'dead') dismissSummon(u, 'ownerDown', events);
+  // On-kill artifacts (summons are not trophies).
+  const killer = byId ? state.units.find((u) => u.id === byId) : undefined;
+  if (killer && !unit.summon && areFoes(killer, unit) && isActive(killer)) fireArtifact(state, killer, 'kill', events);
+}
+
+// ---------------------------------------------------------------------------
+// Artifacts
+// ---------------------------------------------------------------------------
+
+/** Fire the bearer's artifact triggers of this kind (fight start, turn start, kill, crit). */
+export function fireArtifact(state: CombatState, unit: CombatUnit, on: 'fightStart' | 'turnStart' | 'kill' | 'crit', events: Events): void {
+  const artifact = artifactOf(unit);
+  if (!artifact || !isActive(unit)) return;
+  for (const t of artifact.triggers) {
+    if (t.on !== on) continue;
+    if (t.on === 'turnStart' && t.when && !bearerMeets(unit, t.when)) continue;
+    if (!('effect' in t)) continue;
+    events.push({ type: 'artifactTriggered', unitId: unit.id, artifactId: artifact.id });
+    applyArtifactEffect(state, unit, t.effect, events);
+  }
+}
+
+function applyArtifactEffect(state: CombatState, unit: CombatUnit, effect: ArtifactEffect, events: Events): void {
+  if (effect.type === 'heal') {
+    heal(unit, rollDice(state.rng, effect.dice), events);
+    return;
+  }
+  const radius = effect.allies;
+  const targets = radius === undefined ? [unit] : [unit, ...alliesOf(state, unit).filter((a) => a.id !== unit.id && isActive(a) && chebyshev(a.pos, unit.pos) <= radius)];
+  for (const t of targets) applyStatus(t, effect.status, effect.duration, unit.id, events);
 }
 
 // ---------------------------------------------------------------------------
@@ -363,7 +403,7 @@ function applyEffectToUnit(
   switch (effect.type) {
     case 'damage': {
       let amount = scale(effect.dice, effect.scaling);
-      if (effect.bonus && bonusApplies(target, effect.bonus)) amount += rollDice(state.rng, effect.bonus.dice, opts.crit ? 2 : 1);
+      for (const bonus of damageBonuses(caster, target, effect)) amount += rollDice(state.rng, bonus.dice, opts.crit ? 2 : 1);
       if (opts.halved) amount = Math.floor(amount / 2);
       const lost = dealDamage(state, target, amount, effect.damageType, caster.id, events);
       if (effect.drain && lost > 0 && isActive(caster)) heal(caster, Math.max(1, Math.floor(lost * effect.drain)), events);
@@ -468,6 +508,7 @@ export function resolveAgainst(
     if (!isActive(target) && effect.type !== 'revive') break;
     applyEffectToUnit(state, caster, target, effect, origin, { crit, halved, negateRiders, option }, events);
   }
+  if (crit) fireArtifact(state, caster, 'crit', events);
 }
 
 /**

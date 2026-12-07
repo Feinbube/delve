@@ -2,6 +2,8 @@ import {
   BAR_SIZE,
   crewStats,
   DISCIPLINE_DEFS,
+  equipArtifact,
+  getArtifact,
   getImplant,
   getSkill,
   getTree,
@@ -96,7 +98,7 @@ function detail(app: App, m: CrewMember): HTMLElement {
       ),
     ),
   );
-  return h('div', { class: 'crew-detail' }, head, barEditor(app, m), tree(app, m), implants(app, m));
+  return h('div', { class: 'crew-detail' }, head, barEditor(app, m), tree(app, m), implants(app, m), artifactSocket(app, m));
 }
 
 function barEditor(app: App, m: CrewMember): HTMLElement {
@@ -276,6 +278,60 @@ function implants(app: App, m: CrewMember): HTMLElement {
                 },
               },
               `Fit ${getImplant(id).name}`,
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
+function artifactSocket(app: App, m: CrewMember): HTMLElement {
+  const meta = app.meta;
+  const current = m.artifact ? getArtifact(m.artifact) : null;
+  const stock = [...new Set(meta.inventory.artifacts)];
+  return h(
+    'div',
+    { class: 'implants artifacts' },
+    h('h3', null, 'Artifact'),
+    h(
+      'div',
+      { class: 'sockets' },
+      current
+        ? h(
+            'div',
+            { class: 'socket filled artifact' },
+            h('b', null, current.name),
+            h('small', null, current.description),
+            h(
+              'button',
+              {
+                class: 'small',
+                onclick: () => {
+                  equipArtifact(meta, m.id, null);
+                  app.refresh();
+                },
+              },
+              'Take out',
+            ),
+          )
+        : h('div', { class: 'socket open' }, h('b', null, 'Empty socket'), h('small', null, stock.length ? 'Socket one below. Swap any time on the ship.' : 'Artifacts come from contracts')),
+    ),
+    stock.length
+      ? h(
+          'div',
+          { class: 'implant-stock' },
+          ...stock.map((id) =>
+            h(
+              'button',
+              {
+                class: 'small',
+                title: getArtifact(id).description,
+                onclick: () => {
+                  equipArtifact(meta, m.id, id);
+                  app.refresh();
+                },
+              },
+              `${current ? 'Swap to' : 'Socket'} ${getArtifact(id).name}`,
             ),
           ),
         )

@@ -1,4 +1,4 @@
-import { createNewMeta, isCurrentSave, META_VERSION, type ExpeditionState, type MetaState } from '../core';
+import { createNewMeta, isCurrentSave, META_VERSION, normalizeMeta, type ExpeditionState, type MetaState } from '../core';
 
 const META_KEY = `delve.meta.v${META_VERSION}`;
 const EXP_KEY = `delve.expedition.v${META_VERSION}`;
@@ -32,7 +32,7 @@ export interface Loaded {
 
 export function loadMeta(): Loaded {
   const meta = read<unknown>(META_KEY);
-  if (isCurrentSave(meta)) return { meta, notice: null };
+  if (isCurrentSave(meta)) return { meta: normalizeMeta(meta), notice: null };
   const old = OLD_KEYS.some((k) => read(k) !== null);
   for (const k of OLD_KEYS) write(k, null);
   return {

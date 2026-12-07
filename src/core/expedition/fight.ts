@@ -48,6 +48,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     stats: structuredClone(c.stats),
     skills: [...c.skills],
     hp: c.hp,
+    ...(c.artifact ? { artifact: c.artifact } : {}),
   }));
   const hostiles = exp.hostiles.filter((h) => h.alive && groups.includes(h.group));
   for (const h of hostiles) {

@@ -4,13 +4,14 @@ import {
   applyCommand,
   areaTiles,
   attackContext,
-  bonusApplies,
+  damageBonuses,
   bonusLabel,
   interruptsCast,
   capturableSkills,
   castTiles,
   connectedSurface,
   decide,
+  getArtifact,
   getEnemy,
   getProp,
   getSkill,
@@ -500,7 +501,7 @@ export class CombatHud {
         lines.push(['', `${target.name}: ${Math.round(saveFailChance(unit, target, skill) * 100)}% fails ${skill.resolution.save} (DC ${saveDC(unit, skill)})`]);
       } else lines.push(['', `${target.name}: affected`]);
       for (const e of skill.effects) {
-        if (e.type === 'damage' && e.bonus && bonusApplies(target, e.bonus)) lines.push(['capture', `  +${e.bonus.dice} damage: ${bonusLabel(e.bonus)}`]);
+        if (e.type === 'damage') for (const b of damageBonuses(unit, target, e)) lines.push(['capture', `  +${b.dice} damage: ${bonusLabel(b)}`]);
       }
       if (target.casting && skill.effects.some(interruptsCast)) {
         lines.push(['capture', `  → interrupts ${getSkill(target.casting.skillId).name}`]);
@@ -811,6 +812,7 @@ export class CombatHud {
         ),
       ),
       h('div', { class: 'insp-stats' }, stat('DEF', u.stats.defense), stat('SPD', u.stats.speed), stat('ACC', `+${u.stats.accuracy}`), stat('PWR', `+${u.stats.power}`)),
+      u.artifact ? h('div', { class: 'insp-artifact', title: getArtifact(u.artifact).description }, `◈ ${getArtifact(u.artifact).name}: ${getArtifact(u.artifact).description}`) : null,
       u.casting
         ? h('div', { class: `insp-casting${u.casting.skillId === SIPHON ? ' siphon' : ''}` }, `${u.casting.skillId === SIPHON ? 'Channelling' : 'Winding up'} ${getSkill(u.casting.skillId).name}`)
         : null,

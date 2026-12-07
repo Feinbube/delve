@@ -65,6 +65,9 @@ export function grantReward(meta: MetaState, reward: Reward): void {
     case 'implant':
       meta.inventory.implants.push(reward.implant);
       return;
+    case 'artifact':
+      meta.inventory.artifacts.push(reward.artifact);
+      return;
     case 'psi':
       meta.inventory.psi += reward.count;
       return;

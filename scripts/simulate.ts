@@ -7,7 +7,7 @@
  *
  * Each campaign starts from a new save and plays like a sensible player: take the next
  * contract on the board, slot Neural Siphon when there is a Hunt, spend skill points,
- * install implants, and replay a finished contract for XP after a wipe. The combat AI
+ * install implants, socket artifacts, and replay a finished contract for XP after a wipe. The combat AI
  * plays both sides. Prints, per contract, how often the crew pulls it off and how long
  * fights take: the numbers to watch when tuning content.
  */
@@ -15,6 +15,7 @@ import {
   applyResult,
   autopilot,
   autoSpend,
+  equipArtifact,
   BAR_SIZE,
   boardContracts,
   CONTRACTS,
@@ -108,6 +109,10 @@ function slotSiphon(party: CrewMember[], contract: ContractDef): void {
 
 function levelUp(meta: MetaState): void {
   for (const m of meta.roster) autoSpend(meta, m.id);
+  for (const artifact of [...meta.inventory.artifacts]) {
+    const m = meta.roster.find((x) => x.artifact === null);
+    if (m) equipArtifact(meta, m.id, artifact);
+  }
   for (const implant of [...meta.inventory.implants]) {
     const m = meta.roster.find((x) => x.implants.length < implantSockets(x));
     if (m) installImplant(meta, m.id, implant);

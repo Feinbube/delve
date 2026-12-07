@@ -49,7 +49,7 @@ nothing alike, and every contract brings home something you want.
 | Enemies | 22 in 4 factions | ~45 in 5 factions | Carriers for every new pattern; a fifth faction for void skills |
 | Weapons (schematics) | 1 schematic reward | 15+ schematic rewards | Weapon skills per class (rifles, cannons, blades, launchers, injectors) and contracts that pay them out |
 | Summons | 0 → 8 kinds, 9 skills ✅ | 10 | Fabricator station with drone recipes (SHP-6), moved to 2d |
-| Artifacts | 0 | 20 | New collectible: one artifact socket per crew member, passives with conditions (PRG-15) |
+| Artifacts | 0 → 21 ✅ | 20 | Done: one socket per crew member, conditional triggers (PRG-15) |
 | Implants | 5 | 20 | Conditional implants, not just flat stats |
 | Plants | 1 | 8 | Effects beyond med-gel: XP, psi, regen, starting buffs |
 | Ship | 3 core tiers | cores + 6 modules | Armory, fabricator, med bay, sensor suite, psi lab, rune forge |
@@ -70,8 +70,10 @@ nothing alike, and every contract brings home something you want.
    by 9 skills (143 skills in all) that crew and hostiles share. Summons act after their
    caster, run on the AI, last 2–3 turns and collapse when the caster goes down. A new
    Scav Houndmaster (40 enemies) and a Hunt for Unleash Hound.
-3. **2c Artifacts and conditional passives** (PRG-15): artifact socket, triggers (on kill,
-   on crit, turn start, versus a status), 20 artifacts as contract rewards.
+3. **2c Artifacts and conditional passives** ✅ (PRG-15): one artifact socket per crew
+   member, swapped freely; 21 artifacts with triggers (damage against a condition, stats
+   while wounded/unhurt/shielded, fight start, turn start, on kill, on crit, last stand),
+   each paid by a contract's primary objective.
 4. **2d Ship and items**: 20 implants, 8 plants, ship modules beyond the core, and the
    fabricator (SHP-6): drone recipes that upgrade summons.
 5. **2e Crew**: 5 recruits, secondary class (PRG-16).

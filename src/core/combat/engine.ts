@@ -27,7 +27,7 @@ import {
   targetBlocker,
   unitAt,
 } from './queries';
-import { applySurfaceAt, dealDamage, executeSkill, heal, resolveAgainst, resolveCast, tickSummon } from './resolve';
+import { applySurfaceAt, dealDamage, executeSkill, fireArtifact, heal, resolveAgainst, resolveCast, tickSummon } from './resolve';
 import type { Command, CombatEvent, CombatSetup, CombatState, CombatUnit } from './state';
 
 export function createCombat(setup: CombatSetup): { state: CombatState; events: CombatEvent[] } {
@@ -52,6 +52,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
       statuses: [],
       state: (s.hp ?? s.stats.maxHp) > 0 ? 'active' : 'downed',
       economy: { action: false, bonus: false, reaction: true, movement: 0 },
+      ...(s.artifact ? { artifact: s.artifact } : {}),
     };
   });
 
@@ -96,6 +97,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
     { type: 'combatStarted', order: [...order], initiative },
     { type: 'roundStarted', round: 1 },
   ];
+  for (const u of units) fireArtifact(state, u, 'fightStart', events);
   if (!checkOutcome(state, events)) advanceTurn(state, events);
   return { state, events };
 }
@@ -292,6 +294,7 @@ function startTurn(state: CombatState, unit: CombatUnit, events: CombatEvent[]):
     else dealDamage(state, unit, amount, tick.damageType ?? 'kinetic', s.sourceId, events);
   }
   if (isActive(unit)) applySurfaceAt(state, unit, events);
+  if (isActive(unit)) fireArtifact(state, unit, 'turnStart', events);
 
   if (!isActive(unit)) {
     events.push({ type: 'turnEnded', unitId: unit.id });

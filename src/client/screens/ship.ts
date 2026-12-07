@@ -71,6 +71,7 @@ export class ShipScreen implements Screen {
           res('Psi', String(meta.inventory.psi), 'points'),
           res('Runes', String(meta.inventory.runes), 'void'),
           res('Implants', String(meta.inventory.implants.length), 'unfitted'),
+          res('Artifacts', String(meta.inventory.artifacts.length), 'spare'),
           res('Patterns', String(meta.known.length), 'known'),
         ),
         h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),

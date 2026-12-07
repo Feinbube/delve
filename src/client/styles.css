@@ -228,6 +228,9 @@ input.seed { width: 7rem; }
 .socket.filled b { color: #b8d4ff; }
 .socket.open { border-style: dashed; border-color: var(--line-2); }
 .socket.locked { opacity: 0.45; }
+.insp-artifact { color: #ffd98a; font-size: 0.78rem; margin: 0.25rem 0; }
+.socket.artifact { border-color: #8a6a2a; }
+.socket.artifact button { margin-top: 0.35rem; align-self: flex-start; }
 .implant-stock { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 0.5rem; }
 
 /* ---------------------------------------------------------------- Stations */
