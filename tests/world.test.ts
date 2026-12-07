@@ -17,6 +17,7 @@ import {
   XP_THRESHOLDS,
   effectiveThreat,
   normalizeMeta,
+  levelOf,
   type MetaState,
 } from '../src/core';
 
@@ -146,5 +147,25 @@ describe('difficulty (2g)', () => {
     const meta = createNewMeta() as Partial<MetaState>;
     delete meta.difficulty;
     expect(normalizeMeta(meta as MetaState).difficulty).toBe('standard');
+  });
+
+  it('old saves keep every crew level on the steeper XP curve', () => {
+    const old = [0, 100, 1500, 2325, 4050, 5000]; // levels 1, 1, 6, 7 (half way), 10, 10
+    const meta = createNewMeta() as Partial<MetaState>;
+    delete meta.difficulty;
+    const crew = meta.roster!.slice(0, 2);
+    const levels = old.map((xp) => {
+      crew[0]!.xp = xp;
+      crew[1]!.xp = xp;
+      const copy = normalizeMeta(structuredClone(meta) as MetaState);
+      return [levelOf(copy.roster[0]!.xp), copy.roster[0]!.xp];
+    });
+    expect(levels.map((l) => l[0])).toEqual([1, 1, 6, 7, 10, 10]);
+    expect(levels[3]![1]).toBe((XP_THRESHOLDS[6]! + XP_THRESHOLDS[7]!) / 2);
+    expect(levels[5]![1]).toBe(XP_THRESHOLDS[9]! + 950);
+    // A save that already has a difficulty is on the current curve: its XP stays.
+    const current = createNewMeta();
+    current.roster[0]!.xp = 2325;
+    expect(normalizeMeta(current).roster[0]!.xp).toBe(2325);
   });
 });

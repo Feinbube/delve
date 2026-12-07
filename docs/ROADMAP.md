@@ -34,7 +34,7 @@ Goal: one complete loop that feels like the target game, even if content is thin
    Done for fight length; AI success is still above the 70–85% target (see DESIGN.md,
    Balance). Carried into M2.
 
-## M2: Arsenal (content expansion) 🚧
+## M2: Arsenal (content expansion) ✅
 
 Goal: Guild Wars breadth. Enough skills, gear and crew that two players' bars look
 nothing alike, and every contract brings home something you want.
@@ -83,11 +83,17 @@ nothing alike, and every contract brings home something you want.
    with 10 new void skills (15 in all, 3 per class); 6 void relics (27 artifacts); 11 new
    contracts (39): the Hollow chain from tier 2 to Gate Station Kestrel, which pays a Core
    Mk IV (party of six), then a tier-4 endgame of seven contracts.
-7. **2g Difficulty**: bring AI-played success down to the targets without making the
-   first contracts harsh (DESIGN.md, Balance).
+7. **2g Difficulty** ✅ (partly): a Story / Standard / Veteran setting (±1 threat on every
+   contract); a steeper XP curve (level 10 at 12 000 XP, so tiers 3–4 are no longer played
+   at the cap); hostiles gain more HP with threat, and defense and saves from threat 3;
+   the sim's autopilot no longer gives up on guarded objectives. AI first-try success is
+   now 97% / 92% / 73% / 82% by tier, with the Hollow King at 25%. Tiers 1–3 are still
+   above the targets: carried into M3 (DESIGN.md, Balance).
 
 ## M3: World depth 🔭
 
+- Balance (carried from M2): AI success on tiers 1–3 down to the targets, e.g. bigger
+  tier-2 groups, fewer capture hints to the crew AI, a weaker auto-battle.
 - Hand-made set pieces inside generated sites (MAP-7).
 - Doors that block sight, patrols, sneaking and noise (EXP-13).
 - Throwables and consumables; dialogue or choices that skip or reshape fights.
@@ -101,5 +107,5 @@ nothing alike, and every contract brings home something you want.
 
 ## M5: Campaign 🔭
 
-- More factions, sites and bosses; an endgame contract chain.
-- Ship upgrades beyond the power core.
+- More factions, sites and bosses; contracts past tier 4.
+- Ship upgrades beyond the power core and the six modules.

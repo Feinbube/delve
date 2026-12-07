@@ -119,7 +119,7 @@ A contract is authored data, not a random roll:
 - **Reward list:** every collectible and the XP for each objective, shown in full on the
   board.
 - **Threat:** a 1–7 rating, the enemy groups you'll meet and any named elites or bosses.
-  Threat scales the hostiles on site: rank-and-file hostiles get ×(1.2 + 0.15 × threat) HP,
+  Threat scales the hostiles on site: rank-and-file hostiles get ×(1 + 0.25 × threat) HP,
   elites and bosses ×(1 + 0.1 × threat); every hostile gets +threat−1 power and
   +threat−1 accuracy, and from threat 3 up +1 defense and +1 to every save per two threat
   (⌊(threat−1)/2⌋).
@@ -155,7 +155,11 @@ Rules:
 | Level | XP | Gains |
 |---|---|---|
 | 1 | 0 | 4 starting skills |
-| 2–10 | 150, 375, 675, 1050, 1500, 2025, 2625, 3300, 4050 | +2 skill points and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
+| 2–10 | 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000 | +2 skill points and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
+
+The curve is steep at the top on purpose: crews reach level 6 around the start of tier 2,
+level 9 around tier 3 and level 10 by tier 4, so the last two tiers are not played at
+the cap.
 
 ### Skill trees
 Each class has a tree of 28–35 nodes in three branches (e.g. Marksman: *Rifles*,
@@ -407,19 +411,33 @@ prints each try of one contract). Targets for M1:
   tier-3 contracts well under half. A thinking player should do better than the AI.
 - Captures happen when the player sets them up, not as a side effect of fighting.
 
-Levers: contract threat (hostile HP, power and accuracy, see Contracts), group sizes
-(tier-2 groups have 3–4 members, tier-3 groups 4–5, against parties of 4 and 5), and the
-first four contracts stay small because they teach.
+Levers: contract threat (hostile HP, power, accuracy, defense and saves, see Contracts),
+the XP curve (see Crew), group sizes (tier-2 groups have 3–4 members, tier-3 groups 4–5,
+against parties of 4 and 5), the difficulty setting, and the first four contracts stay
+small because they teach. `npm run sim -- --difficulty veteran` plays at another setting.
 
-**Where it stands** (after the Arsenal expansion, 4 campaigns, seed 1): every campaign
-finishes, in about 30 expeditions for 28 contracts, with the crew around level 7–10 at the
-end. Fights average 2.9–6.5 rounds per contract (most 3–5); Distress Beacon runs about 9
-because the crew now often has a way to hold the Warden and spends rounds setting up its
-capture. First-try success with the AI: tier 1 about 94% (wipes on Shakedown Run and The
-Bruiser), tier 2 about 95%, tier 3 100%. Two skill points per level and the bigger trees
-made crews stronger; the slower XP curve brings the early game back to where it was, but
-tier 3 is now too easy. Next levers (M2, phase 2g): threat scaling for tier 3, harder
-elites, fewer hints to the crew AI about captures, or a weaker auto-battle.
+**Where it stands** (after M2 phase 2g, 4 campaigns, seed 1, standard difficulty): every
+campaign finishes all 39 contracts, in about 47 expeditions. Fights average 2.9–8.7 rounds
+per contract (most 4–6; tier-4 fights 5–9). Crews are about level 6 at the start of tier 2,
+9 in tier 3 and 9.5–10 in tier 4. First-try success with the AI by tier: **97% / 92% / 73% /
+82%**. The Hollow King (threat 7) is the hardest fight in the game: 25% first try, 43% of
+tries wipe. Tier 3 fails on Hunts more than on wipes (Apex, The Foundry Mind and The Voice
+of the Signal lose their carrier); tier 4 fails on wipes.
+
+What 2g changed: a crew used to reach level 10 halfway through tier 2 and played everything
+after it at the cap; the curve now tops out at 12 000 XP instead of 4 050. Rank-and-file
+hostiles gain more HP with threat (×(1 + 0.25 × threat) instead of ×(1.2 + 0.15 × threat))
+and from threat 3 up also defense and saves. The sim's autopilot no longer gives up on an
+objective that its guards wall in (it used to extract from Lacuna Drift Station every time).
+
+Still above target: tiers 1 and 2 (the AI wins almost everything there) and tier 3 (about
+three in four, not under half). Next levers: bigger tier-2 groups, fewer hints to the crew
+AI about captures, or a weaker auto-battle; Veteran is the setting for players who want the
+early game harder now.
+
+Before 2g (4 campaigns): about 46 expeditions, first-try success 97% / 87% / 80% / 93%, the
+crew at level 10 from mid tier 2 on. After the Arsenal expansion (2a, 28 contracts): about
+30 expeditions, 94% / 95% / 100% by tier.
 
 Before the expansion (6 campaigns): about 18 expeditions, fights 3.6–6.9 rounds, first-try
 success 94% / 93% / 79% by tier.

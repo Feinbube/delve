@@ -53,6 +53,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CON-9 | At least 12 contracts across the tiers, including 4 tutorial contracts in tier 1. (Now 39: 9/13/10/7 by tier.) | Must | ✅ |
 | CON-11 | A fifth faction, the Hollow, fights with void skills; Gate Station Kestrel pays a Core Mk IV (party of six) that opens a tier-4 endgame ending at the Hollow King. | Should | ✅ |
 | CON-10 | Schematic skills (weapons and kits no enemy carries) come only from Retrieve objectives; every schematic has a contract. | Must | ✅ |
+| CON-12 | A difficulty setting on the ship (Story / Standard / Veteran) shifts every contract's threat by −1 / 0 / +1 (never below 1); the brief shows the threat played. Old saves keep their crew levels when the XP curve changes. | Should | ✅ |
 
 ## EXP: Expeditions
 
@@ -97,7 +98,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-7 | A siphon lets the player choose which of the target's capturable skills to take; the caster gains it as an echo for the fight. | Must | ✅ |
 | CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | ✅ |
 | CMB-9 | Combat supports large maps (up to about 70×50) and a subset of the units on the map. | Must | ✅ |
-| CMB-10 | Normal fights last 4–6 rounds on average (sim: 2.9–6.5 by contract, most 3–5; Distress Beacon about 9). | Should | ✅ |
+| CMB-10 | Normal fights last 4–6 rounds on average (sim: 2.9–8.7 by contract, most 4–6; tier-4 fights 5–9, Distress Beacon about 10). | Should | ✅ |
 | CMB-11 | Summons: skills that call units (turrets, drones, brood, thralls, phantoms) onto the field for a few turns, for crew and hostiles alike. They collapse when their caster goes down and never decide a fight. | Could | ✅ |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
 | CMB-13 | Skill mechanics beyond damage and statuses: conditional damage (status, wounded, winding up, shielded), consuming a status, drain, swap, strip, and self-damage costs. Shared by crew and hostiles. | Must | ✅ |

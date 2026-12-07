@@ -61,9 +61,11 @@ interface ContractStats {
   fights: number;
   rounds: number;
   level: number;
+  /** Party XP before the try (summed; uncapped, unlike the level). */
+  xp: number;
   captures: number;
 }
-const perContract = new Map<string, ContractStats>(CONTRACTS.map((c) => [c.id, { attempts: 0, successes: 0, wipes: 0, firstTry: 0, firstTotal: 0, fights: 0, rounds: 0, level: 0, captures: 0 }]));
+const perContract = new Map<string, ContractStats>(CONTRACTS.map((c) => [c.id, { attempts: 0, successes: 0, wipes: 0, firstTry: 0, firstTotal: 0, fights: 0, rounds: 0, level: 0, xp: 0, captures: 0 }]));
 const counters = { siphons: 0, interrupts: 0, windups: 0, reactions: 0, props: 0, falls: 0, ambushes: 0 };
 let finished = 0;
 let expeditionsToFinish = 0;
@@ -190,6 +192,7 @@ for (let run = 0; run < runs; run++) {
     stats.fights += exp.stats.fights;
     stats.rounds += exp.stats.rounds;
     stats.level += party.reduce((sum, m) => sum + levelOf(m.xp - result.xp), 0) / party.length;
+    stats.xp += party.reduce((sum, m) => sum + m.xp - result.xp, 0) / party.length;
     stats.captures += exp.haul.patterns.length;
     counters.ambushes += exp.stats.ambushes;
     if (result.outcome === 'wiped') stats.wipes++;
@@ -219,10 +222,10 @@ console.log(
 console.log(
   `siphons ${counters.siphons} | interrupts ${counters.interrupts} of ${counters.windups} wind-ups | reactions ${counters.reactions} | props destroyed ${counters.props} | foes lost to the void ${counters.falls}\n`,
 );
-console.log('contract              tier  tries  success  first-try  wipes  fights  rounds/fight  party lvl  patterns');
+console.log('contract              tier  tries  success  first-try  wipes  fights  rounds/fight  party lvl  party xp  patterns');
 for (const c of CONTRACTS) {
   const s = perContract.get(c.id)!;
   console.log(
-    `${getContract(c.id).name.padEnd(22)} ${String(c.tier).padStart(3)} ${String(s.attempts).padStart(6)}  ${pct(s.successes, s.attempts)}     ${pct(s.firstTry, s.firstTotal)}    ${pct(s.wipes, s.attempts)}   ${avg(s.fights, s.attempts)}     ${avg(s.rounds, s.fights)}         ${avg(s.level, s.attempts)}     ${avg(s.captures, s.attempts)}`,
+    `${getContract(c.id).name.padEnd(22)} ${String(c.tier).padStart(3)} ${String(s.attempts).padStart(6)}  ${pct(s.successes, s.attempts)}     ${pct(s.firstTry, s.firstTotal)}    ${pct(s.wipes, s.attempts)}   ${avg(s.fights, s.attempts)}     ${avg(s.rounds, s.fights)}         ${avg(s.level, s.attempts)}   ${String(Math.round(s.xp / Math.max(1, s.attempts))).padStart(7)}     ${avg(s.captures, s.attempts)}`,
   );
 }

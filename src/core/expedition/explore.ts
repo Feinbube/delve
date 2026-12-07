@@ -25,7 +25,7 @@ import { reveal, spotter } from './vision';
 export function scaleHostile(stats: UnitStats, threat: number, rank: EnemyTier = 'standard'): UnitStats {
   const s = structuredClone(stats);
   const set = rank === 'elite' || rank === 'boss';
-  s.maxHp = Math.round(stats.maxHp * (set ? 1 + 0.1 * threat : 1.2 + 0.15 * threat));
+  s.maxHp = Math.round(stats.maxHp * (set ? 1 + 0.1 * threat : 1 + 0.25 * threat));
   s.maxShield = Math.round(stats.maxShield * (1 + 0.05 * (threat - 1)));
   s.power += threat - 1;
   s.accuracy += threat - 1;

@@ -6,7 +6,7 @@
  */
 import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type CoreTier, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
-import { autoFillBar } from './crew';
+import { autoFillBar, XP_THRESHOLDS } from './crew';
 
 export const META_VERSION = 2;
 
@@ -104,11 +104,28 @@ export function isCurrentSave(data: unknown): data is MetaState {
   return typeof data === 'object' && data !== null && (data as { version?: unknown }).version === META_VERSION;
 }
 
+/** The XP curve before M2 phase 2g, when a crew reached level 10 at 4050 XP. */
+const OLD_XP_THRESHOLDS = [0, 150, 375, 675, 1050, 1500, 2025, 2625, 3300, 4050];
+
+/** The same level, and the same share of the way to the next, on the current curve. */
+export function xpOnCurrentCurve(xp: number): number {
+  const top = OLD_XP_THRESHOLDS.length - 1;
+  if (xp >= OLD_XP_THRESHOLDS[top]!) return XP_THRESHOLDS[top]! + (xp - OLD_XP_THRESHOLDS[top]!);
+  let i = 0;
+  while (xp >= OLD_XP_THRESHOLDS[i + 1]!) i++;
+  const share = (xp - OLD_XP_THRESHOLDS[i]!) / (OLD_XP_THRESHOLDS[i + 1]! - OLD_XP_THRESHOLDS[i]!);
+  return Math.round(XP_THRESHOLDS[i]! + share * (XP_THRESHOLDS[i + 1]! - XP_THRESHOLDS[i]!));
+}
+
 /** Fill in fields newer than the save (artifacts came after META_VERSION 2 saves existed). */
 export function normalizeMeta(meta: MetaState): MetaState {
   meta.inventory.artifacts ??= [];
   meta.ship.modules ??= [];
-  meta.difficulty ??= 'standard';
+  if (meta.difficulty === undefined) {
+    // Saved before difficulty and the steeper XP curve came in: keep every crew level.
+    meta.difficulty = 'standard';
+    for (const m of meta.roster) m.xp = xpOnCurrentCurve(m.xp);
+  }
   for (const m of meta.roster) {
     m.artifact ??= null;
     m.secondary ??= null;
