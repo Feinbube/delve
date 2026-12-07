@@ -118,6 +118,7 @@ export function renderShipStatus(app: App): HTMLElement {
         'div',
         { class: 'ship-card' },
         h('h3', null, 'Log'),
+        h('p', { class: 'muted' }, 'Difficulty'),
         h(
           'div',
           { class: 'secondary-pick', title: 'Story: every contract one threat lower. Veteran: one higher. Change it any time on the ship.' },

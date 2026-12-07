@@ -69,6 +69,23 @@ function patchUp(exp: ExpeditionState): void {
   }
 }
 
+/** The tile the leader can walk to (past no hostile) that is closest to `goal`, if it gets closer. */
+function approach(exp: ExpeditionState, goal: Vec): Vec | null {
+  const leader = exp.crew[0]!;
+  const free = (p: Vec) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && h.pos.x === p.x && h.pos.y === p.y);
+  const field = floodFill(exp.map, leader.pos, { budget: Infinity, canPass: free });
+  let best: Vec | null = null;
+  let bestDist = octile(leader.pos, goal);
+  for (const node of field.values()) {
+    const d = octile(node.pos, goal);
+    if (d < bestDist) {
+      best = node.pos;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 /** Play the contract to the end. Returns the final phase. */
 export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): ExpeditionState['phase'] {
   const maxMoves = opts.maxMoves ?? 60;
@@ -85,6 +102,11 @@ export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): Ex
     }
     const before = vecKey(leader.pos);
     moveParty(exp, leader.id, goal);
+    if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
+      // Hostiles wall the goal in (a guard on the vault): walk as close as we can get.
+      const near = approach(exp, goal);
+      if (near) moveParty(exp, leader.id, near);
+    }
     if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
       // Stuck: give up on this goal by heading home.
       moveParty(exp, leader.id, exp.airlock);

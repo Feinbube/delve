@@ -118,10 +118,14 @@ A contract is authored data, not a random roll:
   - *Rescue:* reach a stranded crew member, who joins the roster.
 - **Reward list:** every collectible and the XP for each objective, shown in full on the
   board.
-- **Threat:** a 1–5 rating, the enemy groups you'll meet and any named elites or bosses.
+- **Threat:** a 1–7 rating, the enemy groups you'll meet and any named elites or bosses.
   Threat scales the hostiles on site: rank-and-file hostiles get ×(1.2 + 0.15 × threat) HP,
   elites and bosses ×(1 + 0.1 × threat); every hostile gets +threat−1 power and
-  +threat−1 accuracy.
+  +threat−1 accuracy, and from threat 3 up +1 defense and +1 to every save per two threat
+  (⌊(threat−1)/2⌋).
+- **Difficulty** (set on the ship's Log card, changeable any time): *Story* plays every
+  contract one threat lower (never below 1), *Veteran* one higher. The brief shows the
+  threat a contract will be played at.
 - **Requirements:** a power core tier and earlier contracts.
 
 Rules:

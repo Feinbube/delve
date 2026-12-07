@@ -294,6 +294,18 @@ describe('the autopilot', () => {
     expect(captured).toBeGreaterThan(0);
   });
 
+  it('walks up to an objective that hostiles wall in instead of giving up on it', () => {
+    // Lacuna's rune vault sits in a corner behind two of its guards and a crate.
+    const meta = createNewMeta();
+    const exp = startExpedition(meta, 'lacuna', ['rook', 'sabine'], 0);
+    const vault = exp.objectives.find((o) => o.id === 'vault')!.pos!;
+    for (const h of exp.hostiles) if (chebyshev(h.pos, vault) > 5) h.alive = false;
+    for (const o of exp.objectives) if (o.id !== 'vault') o.done = true;
+    expect(planMove(exp, 'rook', vault).reachable).toBe(false);
+    autopilot(exp);
+    expect(exp.stats.fights).toBeGreaterThan(0);
+  });
+
   it('expedition state survives a JSON round-trip mid-fight', () => {
     const exp = launch('firebug_nest');
     startFight(exp, [0]);
