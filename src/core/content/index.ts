@@ -215,7 +215,7 @@ function validateProgression(): string[] {
       for (const m of g.members) {
         const template = typeof m === 'string' ? m : m.template;
         if (!enemies.has(template)) problems.push(`${c.id}: unknown enemy ${template}`);
-        else if (getEnemy(template).faction !== c.faction) problems.push(`${c.id}: ${template} is not ${c.faction}`);
+        else if (getEnemy(template).faction !== c.faction && getEnemy(template).faction !== c.mixed) problems.push(`${c.id}: ${template} is not ${c.faction}`);
         if (typeof m !== 'string' && m.key) keys.add(m.key);
       }
     }

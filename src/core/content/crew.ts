@@ -110,7 +110,7 @@ export const CREW: CrewSeed[] = [
   { id: 'wren', name: 'Wren Achterberg', discipline: 'marksman', bio: 'Prison-ship sharpshooter. Never says what she was in for.' },
   { id: 'juno', name: 'Juno Strand', discipline: 'engineer', bio: 'Demolitions tech who sealed herself in a fuse vault when the walkers woke.' },
   { id: 'oren', name: 'Oren Haskell', discipline: 'medic', bio: 'Field medic, struck off for treating the wrong side. Still treats everyone.' },
-  { id: 'ilse', name: 'Ilse Varga', discipline: 'vanguard', bio: 'Breach-team sergeant, the last of her squad. Hits doors and foes the same way.' },
+  { id: 'brann', name: 'Brann Okafor', discipline: 'vanguard', bio: 'Breach-team sergeant, the last of his squad. Hits doors and foes the same way.' },
   { id: 'sable', name: 'Sable', discipline: 'psion', bio: 'Choir defector who still hears the hymn at night, and answers it with violence.' },
 ];
 

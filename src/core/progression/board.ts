@@ -72,7 +72,7 @@ export function rewardLabel(reward: Reward): string {
     case 'module':
       return `Ship module: ${getModule(reward.module).name}`;
     case 'core':
-      return `Power core Mk ${reward.tier === 2 ? 'II' : 'III'}`;
+      return `Power core: ${CORE_TIERS.find((c) => c.tier === reward.tier)!.name}`;
   }
 }
 

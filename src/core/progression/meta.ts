@@ -4,7 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
-import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
+import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type CoreTier, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar } from './crew';
 
@@ -41,7 +41,7 @@ export interface MetaState {
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
   inventory: { psi: number; runes: number; implants: ImplantId[]; artifacts: ArtifactId[] };
-  ship: { core: 1 | 2 | 3; plants: PlantId[]; modules: ModuleId[] };
+  ship: { core: CoreTier; plants: PlantId[]; modules: ModuleId[] };
   contracts: Record<ContractId, ContractRecord>;
   stats: { launched: number; extractions: number; wipes: number };
 }

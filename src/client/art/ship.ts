@@ -5,7 +5,7 @@
  * earned shows up in the picture: recruits walk the decks, the garden grows, the core
  * burns brighter, the archive's shelves fill with patterns.
  */
-import type { Discipline } from '../../core';
+import type { CoreTier, Discipline } from '../../core';
 import { textSprite, textWidth } from './font';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 import { crewSprite } from './sprites';
@@ -26,7 +26,7 @@ export interface Hotspot {
 
 export interface ShipLook {
   crew: { id: string; discipline: Discipline }[];
-  core: 1 | 2 | 3;
+  core: CoreTier;
   plants: number;
   patterns: number;
   patternsTotal: number;
@@ -59,7 +59,7 @@ const WANDER: { x0: number; x1: number; floor: number }[] = [
   { x0: 84, x1: 124, floor: LOWER.floor },
 ];
 
-const CORE_COLORS = { 1: ['#ffb347', '#ff7a2f'], 2: ['#7fe4ff', '#4fd8ff'], 3: ['#f3c6ff', '#c07cff'] } as const;
+const CORE_COLORS = { 1: ['#ffb347', '#ff7a2f'], 2: ['#7fe4ff', '#4fd8ff'], 3: ['#f3c6ff', '#c07cff'], 4: ['#ffffff', '#9a8cff'] } as const;
 
 export class ShipArt {
   readonly canvas = canvas(SHIP_W, SHIP_H);

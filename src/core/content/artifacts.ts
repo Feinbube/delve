@@ -62,4 +62,16 @@ export const ARTIFACTS: ArtifactDef[] = [
   { id: 'war_drum', name: 'War Drum', description: 'Destroying a foe makes you and allies within 3 tiles Focused for 2 turns.', triggers: [{ on: 'kill', effect: { type: 'status', status: 'focused', duration: 2, allies: 3 } }] },
   { id: 'loaded_die', name: 'Loaded Die', description: 'A critical hit makes you Hasted for 2 turns.', triggers: [{ on: 'crit', effect: { type: 'status', status: 'hasted', duration: 2 } }] },
   { id: 'phoenix_cell', name: 'Phoenix Cell', description: 'Once per fight, a blow that would down you leaves you at 1 HP.', triggers: [{ on: 'lastStand' }] },
+  // --- Void relics (2f): paid by Hollow contracts ------------------------------
+  { id: 'null_lens', name: 'Null Lens', description: '+1d6 damage against Hexed targets.', triggers: [{ on: 'damage', bonus: { when: 'hexed', dice: '1d6' } }] },
+  { id: 'void_tear', name: 'Void Tear', description: '+1d6 damage against Dazed targets.', triggers: [{ on: 'damage', bonus: { when: 'dazed', dice: '1d6' } }] },
+  { id: 'gate_shard', name: 'Gate Shard', description: 'Fights start with you Evasive for 2 turns.', triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'evasive', duration: 2 } }] },
+  { id: 'hollow_heart', name: 'Hollow Heart', description: 'Destroying a foe gives you a Barrier (+3 Defense) for 2 turns.', triggers: [{ on: 'kill', effect: { type: 'status', status: 'barrier', duration: 2 } }] },
+  { id: 'regent_compass', name: "Regent's Compass", description: 'Below half HP, start each of your turns Hasted.', triggers: [{ on: 'turnStart', when: 'wounded', effect: { type: 'status', status: 'hasted', duration: 1 } }] },
+  {
+    id: 'kings_crown',
+    name: "The Hollow King's Crown",
+    description: '+2 power while unhurt, and once per fight a blow that would down you leaves you at 1 HP.',
+    triggers: [{ on: 'while', when: 'unhurt', stat: 'power', amount: 2 }, { on: 'lastStand' }],
+  },
 ];

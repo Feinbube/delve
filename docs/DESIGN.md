@@ -67,7 +67,8 @@ The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a
 | Archive | Every skill pattern and schematic the ship knows | Captures and finds |
 
 Power core tiers: **Mk I** (party 3, small sites), **Mk II** (party 4, medium sites),
-**Mk III** (party 5, large sites).
+**Mk III** (party 5, large sites), **Mk IV** (party 6, the tier-4 endgame; only Gate
+Station Kestrel has one).
 
 **Hydroponics** grows every plant you bring home; each gives something on every contract:
 Lumen Vine and Ghost Orchid +1 med-gel each, Ironroot +4 max HP, Shield Lichen +2 shield,
@@ -87,6 +88,23 @@ saves (all for every crew member), Memory Fern +10% XP.
 
 All of it is read in one place (`progression/ship.ts`) and frozen onto the expedition at
 launch, so a contract never changes under you.
+
+## Factions ✅
+
+| Faction | Fights like | Hunting ground for |
+|---|---|---|
+| Scavenger clans | Bruisers, gunners, medics, bombers; hounds | Vanguard, Marksman and Medic skills |
+| Synthetics | Drones, androids, walkers, bastions | Engineer skills |
+| Xenos | Swarms, ambushers, spitters, broods | Xeno skills for any class |
+| The Choir (cult) | Thralls, mind-breakers, priests | Psion skills |
+| **The Hollow** | Crews that came back through the void gate: husks, drifters, wardens, menders, engines, seers, the Hollow King | Void runes and relics (their void skills can't be siphoned) |
+
+The Hollow arrive at tier 2 (The Pale Regent's Wake) and lead to the endgame: Gate
+Station Kestrel pays the Core Mk IV, then three tier-4 contracts run through the gate to
+the Hollow King. Every other faction gets one tier-4 contract too (Scrap Armada, Heart of
+the Foundry, Brood World, Source of the Signal), paying spare implants and artifacts for
+a party of six. A contract can mix factions (the Null Cathedral: a Choir ship the Hollow
+took over).
 
 ## Contracts (bounty board) ✅
 
@@ -118,7 +136,7 @@ Rules:
 ### Crew
 - Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
 - You start with two crew (Rook, Vanguard; Sabine, Marksman). Ten more join through rescue
-  objectives (12 in all: Vanguard Rook, Dutch, Ilse; Marksman Sabine, Kaia, Wren; Engineer
+  objectives (12 in all: Vanguard Rook, Dutch, Brann; Marksman Sabine, Kaia, Wren; Engineer
   Taro, Juno; Medic Mireille, Oren; Psion Ves'tari, Sable). A recruit joins at the level of
   the least experienced crew member, so late rescues can keep up.
 - **Secondary class** (Guild Wars dual profession): from level 4 a crew member may take a
@@ -137,8 +155,8 @@ Rules:
 
 ### Skill trees
 Each class has a tree of 28–35 nodes in three branches (e.g. Marksman: *Rifles*,
-*Tactics*, *Field*): about 20 skills (three or four elites), a void skill and six to
-eight passives. A node can grant a skill or a passive bonus (stats now; conditional
+*Tactics*, *Field*): about 20 skills (three or four elites), three void skills and six
+to eight passives. A node can grant a skill or a passive bonus (stats now; conditional
 bonuses 🔭). The crew screen draws each branch as a tree, children under their parent.
 To unlock a node you need:
 
@@ -147,12 +165,18 @@ To unlock a node you need:
 3. for many nodes, a **key** brought back from a contract:
    - **Skill patterns** (captured from foes) unlock that skill's node. Shared knowledge:
      any crew member of the right class can then unlock it.
-   - **Schematics** unlock weapon and kit nodes (Power Fist, Coilgun, Trauma Kit, Plasma
-     Torch, Gauss Driver, Defibrillator, Sedative Rifle, Psi Blade). No enemy carries
-     these: they only come from Retrieve objectives. Shared knowledge.
-   - **Void runes** unlock each class's void skill. Consumed by the crew member who uses it.
-   - **Psi points** unlock psionic nodes. Consumed.
-   - **Drone recipes** unlock drone skills. 🔭
+   - **Schematics** unlock weapon and kit nodes (Flamer, Power Fist, Thunder Hammer,
+     Coilgun, Scattergun, Longshot Rifle, Trauma Kit, Plasma Torch, Gauss Driver, Arc
+     Lance, Flak Launcher, Defibrillator, Sedative Rifle, Bone Saw, Psi Blade, Mind Lance).
+     No enemy carries these (but the Firebug's Flamer): they only come from Retrieve
+     objectives. Shared knowledge.
+   - **Void runes** unlock each class's three void skills (15 in all; the Psion's
+     Oblivion is a void elite). Consumed by the crew member who uses it. Void skills
+     can't be siphoned: the Hollow fight with them, so you see what a rune buys before
+     you spend it.
+   - **Psi points** unlock psionic nodes: 14 passives and six **psi techniques**, skills no
+     foe knows (Mind over Matter, Precognitive Shot, Psi Capacitor, Empathic Surge,
+     Thought Spear, Mind Fortress). Consumed.
 
 Locked nodes say exactly which contract provides their key. Skill points are limited
 (18 by level 10, against 40+ points of nodes), so two crew of the same class end up with

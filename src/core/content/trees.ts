@@ -84,6 +84,18 @@ const voidSkill = (id: string, branch: number, row: number, name: string, skill:
   key: { kind: 'rune' },
 });
 
+/** A psi technique: a skill node keyed by psi points (used up), not by a pattern. */
+const psiSkill = (id: string, branch: number, row: number, name: string, skill: SkillId, parent: string, count: number): NodeSpec => ({
+  id,
+  branch,
+  row,
+  name,
+  parent,
+  cost: 1,
+  grants: { kind: 'skill', skill },
+  key: { kind: 'psi', count },
+});
+
 /** A passive stat bonus (2 points), optionally needing psi points. */
 const passive = (id: string, branch: number, row: number, name: string, label: string, bonus: StatBonus, parent: string, psi = 0): NodeSpec => ({
   id,
@@ -106,6 +118,7 @@ export const TREES: ClassTree[] = [
   tree('vanguard', ['Breacher', 'Bulwark', 'Warlord'], [
     start('maul', 0, 0, 'Shock Maul', 'shock_maul'),
     start('shotgun', 0, 1, 'Breach Shotgun', 'breach_shotgun', 'maul'),
+    pattern('hammer', 0, 2, 'Thunder Hammer', 'thunder_hammer', 'shotgun'),
     pattern('chainblade', 0, 1, 'Chainblade', 'chain_blade', 'maul'),
     passive('heavy', 0, 2, 'Heavy Hands', '+1 accuracy', { accuracy: 1 }, 'shotgun'),
     pattern('flamer', 0, 2, 'Flamer', 'flamer', 'shotgun'),
@@ -120,6 +133,7 @@ export const TREES: ClassTree[] = [
     pattern('brood', 0, 5, 'Spawn Brood', 'spawn_brood', 'frenzy'),
     start('bulwark', 1, 0, 'Bulwark', 'bulwark'),
     start('surge', 1, 1, 'Adrenal Surge', 'adrenal_surge', 'bulwark'),
+    psiSkill('mom', 1, 2, 'Mind over Matter', 'mind_over_matter', 'surge', 1),
     pattern('standfast', 1, 1, 'Stand Fast', 'stand_fast', 'bulwark'),
     passive('frame', 1, 2, 'Reinforced Frame', '+6 max HP', { maxHp: 6 }, 'surge'),
     passive('capacitor', 1, 2, 'Shield Capacitor', '+4 shield', { maxShield: 4 }, 'surge'),
@@ -146,6 +160,8 @@ export const TREES: ClassTree[] = [
   tree('marksman', ['Rifles', 'Tactics', 'Field'], [
     start('rail', 0, 0, 'Rail Rifle', 'rail_rifle'),
     start('quickdraw', 0, 1, 'Quickdraw', 'quickdraw', 'rail'),
+    pattern('scatter', 0, 1, 'Scattergun', 'scattergun', 'rail'),
+    pattern('longshot', 0, 2, 'Longshot Rifle', 'longshot_rifle', 'quickdraw'),
     pattern('carbine', 0, 1, 'Burst Carbine', 'burst_carbine', 'rail'),
     passive('steady', 0, 2, 'Steady Aim', '+1 accuracy', { accuracy: 1 }, 'quickdraw'),
     voidSkill('null', 0, 2, 'Null Round', 'null_round', 'quickdraw'),
@@ -160,6 +176,7 @@ export const TREES: ClassTree[] = [
     pattern('incendiary', 0, 4, 'Incendiary Rounds', 'incendiary_rounds', 'fan'),
     passive('eagle', 0, 5, 'Eagle Eye', '+1 power', { power: 1 }, 'headshot', 1),
     start('paint', 1, 0, 'Target Paint', 'target_paint'),
+    psiSkill('precog', 1, 1, 'Precognitive Shot', 'precog_shot', 'paint', 1),
     pattern('suppress', 1, 1, 'Suppressing Fire', 'suppressing_fire', 'paint'),
     passive('overwatch', 1, 1, 'Overwatch', '+3 initiative', { initiative: 3 }, 'paint'),
     pattern('mark', 1, 1, "Hunter's Mark", 'hunters_mark', 'paint'),
@@ -186,6 +203,7 @@ export const TREES: ClassTree[] = [
   tree('engineer', ['Weapons', 'Ordnance', 'Systems'], [
     start('arc', 0, 0, 'Arc Caster', 'arc_caster'),
     start('rivet', 0, 1, 'Rivet Driver', 'rivet_driver', 'arc'),
+    pattern('lance', 0, 2, 'Arc Lance', 'arc_lance', 'rivet'),
     pattern('chain', 0, 1, 'Chain Lightning', 'chain_lightning', 'arc'),
     passive('cells', 0, 2, 'Overcharged Cells', '+1 accuracy', { accuracy: 1 }, 'rivet'),
     voidSkill('vacuum', 0, 2, 'Vacuum Charge', 'vacuum_charge', 'rivet'),
@@ -198,6 +216,7 @@ export const TREES: ClassTree[] = [
     pattern('torch', 0, 4, 'Plasma Torch', 'plasma_torch', 'gauss'),
     pattern('tesla', 0, 4, 'Tesla Storm', 'tesla_storm', 'shock', 2),
     start('frag', 1, 0, 'Frag Grenade', 'frag_grenade'),
+    pattern('flak', 1, 1, 'Flak Launcher', 'flak_launcher', 'frag'),
     pattern('incendiary', 1, 1, 'Incendiary Grenade', 'incendiary_grenade', 'frag'),
     pattern('smoke', 1, 1, 'Smoke Canister', 'smoke_canister', 'frag'),
     pattern('cluster', 1, 1, 'Cluster Bomb', 'cluster_bomb', 'frag'),
@@ -207,6 +226,7 @@ export const TREES: ClassTree[] = [
     pattern('detonator', 1, 3, 'Detonator', 'detonator', 'accelerant'),
     pattern('napalm', 1, 3, 'Napalm Strike', 'napalm_strike', 'thermite', 2),
     start('projector', 2, 0, 'Shield Projector', 'shield_projector'),
+    psiSkill('psicap', 2, 1, 'Psi Capacitor', 'psi_capacitor', 'projector', 1),
     passive('harmonics', 2, 1, 'Shield Harmonics', '+5 shield', { maxShield: 5 }, 'projector'),
     passive('servo', 2, 1, 'Servo Rig', '+1 speed, +4 max HP', { speed: 1, maxHp: 4 }, 'projector'),
     pattern('swarm', 2, 1, 'Repair Swarm', 'repair_swarm', 'projector'),
@@ -220,6 +240,7 @@ export const TREES: ClassTree[] = [
   ]),
   tree('medic', ['Toxins', 'Trauma', 'Augments'], [
     start('needle', 0, 0, 'Needle Pistol', 'needle_pistol'),
+    pattern('saw', 0, 1, 'Bone Saw', 'bone_saw', 'needle'),
     start('jab', 0, 1, 'Sedative Jab', 'sedative_jab', 'needle'),
     pattern('dart', 0, 1, 'Toxin Dart', 'toxin_dart', 'needle'),
     passive('toxicology', 0, 2, 'Toxicology', '+1 accuracy', { accuracy: 1 }, 'jab'),
@@ -235,6 +256,7 @@ export const TREES: ClassTree[] = [
     pattern('spores', 0, 5, 'Spore Burst', 'spore_burst', 'quarantine'),
     pattern('pod', 0, 6, 'Spore Pod', 'spore_pod', 'spores'),
     start('triage', 1, 0, 'Triage', 'triage'),
+    psiSkill('empsurge', 1, 1, 'Empathic Surge', 'empathic_surge', 'triage', 2),
     pattern('purge', 1, 1, 'Purge Protocol', 'purge_protocol', 'triage'),
     passive('surgeon', 1, 1, 'Field Surgeon', '+5 max HP', { maxHp: 5 }, 'triage'),
     pattern('field', 1, 1, 'Mending Field', 'mending_field', 'triage'),
@@ -259,6 +281,7 @@ export const TREES: ClassTree[] = [
   ]),
   tree('psion', ['Mind', 'Space', 'Signal'], [
     start('spike', 0, 0, 'Mind Spike', 'mind_spike'),
+    pattern('mindlance', 0, 1, 'Mind Lance', 'mind_lance', 'spike'),
     passive('focus', 0, 1, 'Psi Focus', '+1 power', { power: 1 }, 'spike', 1),
     voidSkill('unmaking', 0, 1, 'Unmaking', 'unmaking', 'spike'),
     voidSkill('echo', 0, 2, 'Hollow Echo', 'hollow_echo', 'unmaking'),
@@ -274,6 +297,7 @@ export const TREES: ClassTree[] = [
     pattern('hysteria', 0, 4, 'Mass Hysteria', 'mass_hysteria', 'blast', 2),
     start('wave', 1, 0, 'Kinetic Wave', 'kinetic_wave'),
     start('phase', 1, 1, 'Phase Step', 'phase_step', 'wave'),
+    psiSkill('fortress', 1, 2, 'Mind Fortress', 'mind_fortress', 'phase', 2),
     pattern('repulsor', 1, 1, 'Repulsor Field', 'repulsor_field', 'wave'),
     pattern('stasis', 1, 2, 'Stasis Lock', 'stasis_lock', 'phase'),
     pattern('displace', 1, 2, 'Displacement', 'displacement', 'phase'),
@@ -283,6 +307,7 @@ export const TREES: ClassTree[] = [
     pattern('crush', 1, 3, 'Crushing Gravity', 'crushing_gravity', 'well'),
     passive('voidmind', 1, 4, 'Void Mind', '+1 power, +2 Mind saves', { power: 1, saves: { mind: 2 } }, 'singularity', 2),
     start('mending', 2, 0, 'Psychic Mending', 'psychic_mending'),
+    psiSkill('spear', 2, 1, 'Thought Spear', 'thought_spear', 'mending', 1),
     passive('ward', 2, 1, 'Mind Ward', '+3 shield, +2 Mind saves', { maxShield: 3, saves: { mind: 2 } }, 'mending', 1),
     passive('ecto', 2, 1, 'Ectoplasmic Skin', '+5 max HP', { maxHp: 5 }, 'mending'),
     pattern('barrier', 2, 1, 'Psi Barrier', 'psi_barrier', 'mending'),

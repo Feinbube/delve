@@ -93,6 +93,10 @@ const SKILL_GLYPH: Record<string, string> = {
   // Void, second wave
   gravity_slam: 'fist', void_aegis: 'shield', hollow_point: 'crosshair', rift_step: 'portal', collapse_field: 'vortex',
   entropy_cell: 'grenade', null_transfusion: 'droplet', void_suture: 'cross', hollow_echo: 'hex', oblivion: 'vortex',
+  // Schematic weapons and psi techniques, second wave
+  thunder_hammer: 'hammer', scattergun: 'shotgun', longshot_rifle: 'crosshair', arc_lance: 'beam', flak_launcher: 'bomb', bone_saw: 'blade',
+  mind_lance: 'beam', mind_over_matter: 'shield', precog_shot: 'eye', psi_capacitor: 'bolt', empathic_surge: 'heart', thought_spear: 'brain',
+  mind_fortress: 'shield',
 };
 
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {

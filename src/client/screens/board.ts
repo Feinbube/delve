@@ -100,7 +100,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
     'div',
     { class: 'brief' },
     h('div', { class: 'brief-head' }, h('h2', null, contract.name), h('span', { class: `tier t${contract.tier}` }, `Tier ${contract.tier}`)),
-    h('p', { class: 'muted' }, `${contract.client} · ${FACTION_NAME[contract.faction]} · ${enemyCount(contract)} hostiles · ${contract.site.rooms} rooms`),
+    h('p', { class: 'muted' }, `${contract.client} · ${FACTION_NAME[contract.faction]}${contract.mixed ? ` and ${FACTION_NAME[contract.mixed]}` : ''} · ${enemyCount(contract)} hostiles · ${contract.site.rooms} rooms`),
     h('p', { class: 'briefing' }, contract.briefing),
     contract.tutorial ? h('p', { class: 'lesson' }, h('b', null, 'Lesson: '), contract.tutorial.lesson) : null,
     h('h3', null, 'Objectives'),

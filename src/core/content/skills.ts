@@ -1004,7 +1004,7 @@ const CORE_SKILLS: SkillDef[] = [
   {
     id: 'hollow_echo',
     name: 'Hollow Echo',
-    description: 'Echo a foe back into the void: strip every buff and Hexed for 2 turns (Mind negates).',
+    description: 'Echo a foe back into the void: 2d6 psionic, strip every buff and Hexed for 2 turns (Mind negates all).',
     slot: 'utility',
     discipline: 'psion',
     cost: 'action',
@@ -1012,7 +1012,7 @@ const CORE_SKILLS: SkillDef[] = [
     range: 8,
     targeting: { kind: 'unit', who: 'enemy' },
     resolution: { kind: 'save', save: 'mind', onSave: 'negate' },
-    effects: [{ type: 'strip' }, { type: 'applyStatus', status: 'hexed', duration: 2 }],
+    effects: [{ type: 'damage', dice: '2d6', damageType: 'psionic' }, { type: 'strip' }, { type: 'applyStatus', status: 'hexed', duration: 2 }],
     capturable: false,
     tags: ['void', 'debuff'],
   },

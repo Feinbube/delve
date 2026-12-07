@@ -42,7 +42,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
+| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5; 6–7 for tier 4), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
 | CON-2 | The bounty board shows available contracts with every reward, its XP, the threat, the named targets and the party size. | Must | ✅ |
 | CON-3 | Objectives are Hunt (capture a pattern from a named foe), Retrieve (pick up an item) or Rescue (reach a recruit). One is primary; others optional. | Must | ✅ |
 | CON-4 | No random rewards. Every reward is listed before the contract starts. | Must | ✅ |
@@ -50,7 +50,8 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CON-6 | Completed contracts can be replayed for XP; rewards already owned are marked and not given again. | Should | ✅ |
 | CON-7 | Requirements gate contracts by power core tier and earlier contracts. | Must | ✅ |
 | CON-8 | The same contract always generates the same map. | Must | ✅ |
-| CON-9 | At least 12 contracts across three tiers, including 4 tutorial contracts in tier 1. (Now 28: 9/11/8 by tier.) | Must | ✅ |
+| CON-9 | At least 12 contracts across the tiers, including 4 tutorial contracts in tier 1. (Now 39: 9/13/10/7 by tier.) | Must | ✅ |
+| CON-11 | A fifth faction, the Hollow, fights with void skills; Gate Station Kestrel pays a Core Mk IV (party of six) that opens a tier-4 endgame ending at the Hollow King. | Should | ✅ |
 | CON-10 | Schematic skills (weapons and kits no enemy carries) come only from Retrieve objectives; every schematic has a contract. | Must | ✅ |
 
 ## EXP: Expeditions
@@ -79,7 +80,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | MAP-2 | Corridors connect all rooms (spanning tree plus extra loops); some run diagonally. | Must | ✅ |
 | MAP-3 | Outside the hull is open space (void) drawn as a starfield; walls wrap all floor. | Must | ✅ |
 | MAP-4 | Room themes place props, cover, platforms, surfaces and pillars in recognisable setups (fuel depot, reactor, hydroponics, cargo bay, breached hall, faction lair). | Must | ✅ |
-| MAP-5 | Size by tier: about 3–4 rooms (tier 1), 6–8 (tier 2), 10–12 (tier 3). | Must | ✅ |
+| MAP-5 | Size by tier: about 3–4 rooms (tier 1), 6–8 (tier 2), 9–12 (tier 3 and 4). | Must | ✅ |
 | MAP-6 | Every room is reachable from the airlock; objectives and enemies sit on reachable tiles; the target room is the farthest from the airlock. | Must | ✅ |
 | MAP-7 | Hand-made ASCII set pieces can be inserted into generated sites. | Should | 🔭 |
 

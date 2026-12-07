@@ -150,6 +150,7 @@ input.seed { width: 7rem; }
 .tier.t1 { color: var(--heal); border-color: #2e7a4a; }
 .tier.t2 { color: var(--elite); border-color: #8a7020; }
 .tier.t3 { color: var(--hostile); border-color: #8a2e2e; }
+.tier.t4 { color: #c0b4ff; border-color: #4a3e9a; }
 .brief { max-width: 860px; }
 .brief-head { display: flex; align-items: center; gap: 0.8rem; }
 .brief-head h2 { margin: 0; font-size: 1.15rem; color: #fff; }

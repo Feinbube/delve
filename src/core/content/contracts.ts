@@ -1,6 +1,6 @@
 import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
-import type { ImplantId, ModuleId, PlantId } from './items';
+import type { CoreTier, ImplantId, ModuleId, PlantId } from './items';
 
 export type ContractId = string;
 
@@ -58,7 +58,7 @@ export type Reward =
   | { kind: 'recruit'; crew: CrewId }
   | { kind: 'plant'; plant: PlantId }
   | { kind: 'module'; module: ModuleId }
-  | { kind: 'core'; tier: 2 | 3 };
+  | { kind: 'core'; tier: Exclude<CoreTier, 1> };
 
 interface ObjectiveBase {
   id: string;
@@ -82,8 +82,10 @@ export interface ContractDef {
   client: string;
   briefing: string;
   faction: EnemyFaction;
+  /** A second faction on the site (a cult ship taken by the Hollow...). */
+  mixed?: EnemyFaction;
   /** Contract tier: needs a power core of at least this tier. */
-  tier: 1 | 2 | 3;
+  tier: CoreTier;
   /** 1-5. */
   threat: number;
   /** Tutorial contracts teach one thing each. */
@@ -91,7 +93,7 @@ export interface ContractDef {
   site: SiteRecipe;
   groups: GroupDef[];
   objectives: ObjectiveDef[];
-  requires: { core: 1 | 2 | 3; contracts: ContractId[] };
+  requires: { core: CoreTier; contracts: ContractId[] };
 }
 
 const named = (template: TemplateId, key: string, name?: string): GroupMember => ({ template, key, ...(name ? { name } : {}) });
@@ -278,6 +280,7 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'slam', kind: 'hunt', primary: true, label: 'Capture Seismic Slam from Gorran', skill: 'seismic_slam', carrier: 'gorran', xp: 200, rewards: [{ kind: 'pattern', skill: 'seismic_slam' }, { kind: 'artifact', artifact: 'war_drum' }] },
       { id: 'suppress', kind: 'hunt', label: 'Capture Suppressing Fire', skill: 'suppressing_fire', carrier: 'gunner', xp: 60, rewards: [{ kind: 'pattern', skill: 'suppressing_fire' }, { kind: 'implant', implant: 'synthetic_muscle' }] },
       { id: 'booster', kind: 'retrieve', label: 'Take the reflex booster', item: 'Reflex Booster', at: 0.75, xp: 40, rewards: [{ kind: 'implant', implant: 'reflex_booster' }] },
+      { id: 'scatter', kind: 'retrieve', label: 'Take the scattergun schematic', item: 'Scattergun schematic', at: 0.6, xp: 40, rewards: [{ kind: 'schematic', skill: 'scattergun' }] },
     ],
     requires: { core: 2, contracts: [] },
   },
@@ -398,6 +401,7 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'deadeye', kind: 'hunt', primary: true, label: 'Capture Deadeye from the Scrap Baron', skill: 'deadeye', carrier: 'baron', xp: 350, rewards: [{ kind: 'pattern', skill: 'deadeye' }, { kind: 'artifact', artifact: 'trophy_chain' }] },
       { id: 'dutch', kind: 'rescue', label: 'Find Dutch', item: 'Dutch', at: 0.7, xp: 100, rewards: [{ kind: 'recruit', crew: 'dutch' }] },
       { id: 'pump', kind: 'retrieve', label: 'Take the adrenal pump', item: 'Adrenal Pump', at: 0.5, xp: 50, rewards: [{ kind: 'implant', implant: 'adrenal_pump' }] },
+      { id: 'longshot', kind: 'retrieve', label: "Take the Baron's longshot schematic", item: 'Longshot Rifle schematic', at: 0.7, xp: 50, rewards: [{ kind: 'schematic', skill: 'longshot_rifle' }] },
     ],
     requires: { core: 3, contracts: [] },
   },
@@ -565,6 +569,7 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'headshot', kind: 'hunt', label: 'Capture Headshot from Longshot', skill: 'headshot', carrier: 'longshot', xp: 60, rewards: [{ kind: 'pattern', skill: 'headshot' }, { kind: 'implant', implant: 'gyro_stabilizer' }] },
       { id: 'hound', kind: 'hunt', label: 'Capture Unleash Hound from Kennelmaster Pell', skill: 'unleash_hound', carrier: 'kennel', xp: 60, rewards: [{ kind: 'pattern', skill: 'unleash_hound' }] },
       { id: 'coilgun', kind: 'retrieve', label: 'Take the coilgun schematic', item: 'Coilgun schematic', at: 0.75, xp: 50, rewards: [{ kind: 'schematic', skill: 'coilgun' }] },
+      { id: 'flak', kind: 'retrieve', label: 'Take the flak launcher schematic', item: 'Flak Launcher schematic', at: 0.6, xp: 40, rewards: [{ kind: 'schematic', skill: 'flak_launcher' }] },
     ],
     requires: { core: 2, contracts: [] },
   },
@@ -707,6 +712,7 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'rampage', kind: 'hunt', primary: true, label: 'Capture Rampage from the Butcher', skill: 'rampage', carrier: 'butcher', xp: 260, rewards: [{ kind: 'pattern', skill: 'rampage' }, { kind: 'artifact', artifact: 'butchers_hook' }] },
       { id: 'ap', kind: 'hunt', label: 'Capture AP Round from Hawkeye', skill: 'ap_round', carrier: 'eye', xp: 70, rewards: [{ kind: 'pattern', skill: 'ap_round' }, { kind: 'implant', implant: 'nanite_blood' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.6, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'saw', kind: 'retrieve', label: "Take the butcher's bone saw schematic", item: 'Bone Saw schematic', at: 0.7, xp: 50, rewards: [{ kind: 'schematic', skill: 'bone_saw' }] },
     ],
     requires: { core: 3, contracts: ['warlords_den'] },
   },
@@ -730,8 +736,9 @@ export const CONTRACTS: ContractDef[] = [
     objectives: [
       { id: 'lancer', kind: 'hunt', primary: true, label: 'Capture Lancer Beam from the Overseer', skill: 'lancer_beam', carrier: 'overseer', xp: 260, rewards: [{ kind: 'pattern', skill: 'lancer_beam' }] },
       { id: 'deflector', kind: 'hunt', label: 'Capture Deflector Field from Shieldwall', skill: 'deflector_field', carrier: 'shield', xp: 70, rewards: [{ kind: 'pattern', skill: 'deflector_field' }, { kind: 'implant', implant: 'shield_capacitor' }] },
-      { id: 'ilse', kind: 'rescue', label: 'Reach Sergeant Varga', item: 'Ilse', at: 0.5, xp: 90, rewards: [{ kind: 'recruit', crew: 'ilse' }] },
+      { id: 'brann', kind: 'rescue', label: 'Reach Sergeant Okafor', item: 'Brann', at: 0.5, xp: 90, rewards: [{ kind: 'recruit', crew: 'brann' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.8, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'hammer', kind: 'retrieve', label: 'Take the thunder hammer schematic', item: 'Thunder Hammer schematic', at: 0.7, xp: 50, rewards: [{ kind: 'schematic', skill: 'thunder_hammer' }] },
     ],
     requires: { core: 3, contracts: ['tesla_works'] },
   },
@@ -783,5 +790,281 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.6, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
     ],
     requires: { core: 3, contracts: ['whisper_market'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // The Hollow (2f): a fifth faction, from the void gate. Retrieve-heavy: the Hollow
+  // fight with void skills, which can't be siphoned, so these contracts pay void runes,
+  // void relics and, at the gate, the Core Mk IV that opens tier 4.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'pale_wake',
+    name: "The Pale Regent's Wake",
+    client: 'Salvage Guild',
+    briefing:
+      "Something came back through the void gate in the Pale Regent's wake: a drift tender full of crew who no longer breathe. The Guild wants the gate log, and to know what you saw.",
+    faction: 'hollow',
+    tier: 2,
+    threat: 3,
+    site: { seed: 41017, rooms: 7, themes: ['cargo', 'barracks', 'breached', 'medbay'], target: 'bridge' },
+    groups: [
+      { at: 0.25, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter'] },
+      { at: 0.5, members: ['hollow_husk', 'hollow_mender', 'hollow_drifter'] },
+      { at: 0.75, members: ['hollow_warden', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_warden', 'mate', 'First Mate Orsolya'), 'hollow_mender', 'hollow_drifter', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'log', kind: 'retrieve', primary: true, label: 'Recover the gate log', item: 'Gate log', at: 1, xp: 200, rewards: [{ kind: 'rune', name: 'Rune of the Pale Wake' }, { kind: 'artifact', artifact: 'null_lens' }] },
+      { id: 'shard', kind: 'retrieve', label: 'Pry loose a gate shard', item: 'Gate shard', at: 0.6, xp: 50, rewards: [{ kind: 'artifact', artifact: 'gate_shard' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 40, rewards: [{ kind: 'psi', count: 1 }] },
+    ],
+    requires: { core: 2, contracts: ['signal_chapel'] },
+  },
+  {
+    id: 'lacuna',
+    name: 'Lacuna Drift Station',
+    client: "Ves'tari",
+    briefing:
+      "The Hollow have taken a whole drift station and are singing it towards the gate. Its engines feed their menders; its void-touched crew feed the rest. Ves'tari wants its rune vault before it goes under.",
+    faction: 'hollow',
+    tier: 2,
+    threat: 4,
+    site: { seed: 41123, rooms: 8, themes: ['reactor', 'barracks', 'cargo', 'breached'], target: 'reactor' },
+    groups: [
+      { at: 0.2, members: ['hollow_husk', 'hollow_drifter', 'hollow_husk'] },
+      { at: 0.45, members: ['hollow_engine', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.7, members: ['hollow_mender', 'hollow_warden', 'hollow_drifter'] },
+      { at: 1, members: ['hollow_engine', 'hollow_mender', 'hollow_drifter', 'hollow_husk', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'vault', kind: 'retrieve', primary: true, label: 'Empty the rune vault', item: 'Rune vault', at: 1, xp: 220, rewards: [{ kind: 'rune', name: 'Rune of the Lacuna' }, { kind: 'artifact', artifact: 'hollow_heart' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the void rune from the drift core', item: 'Rune of Drift', at: 0.5, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of Drift' }] },
+      { id: 'damper', kind: 'retrieve', label: "Strip the station psi damper", item: 'Psi damper', at: 0.75, xp: 40, rewards: [{ kind: 'implant', implant: 'psi_damper' }] },
+      { id: 'lance', kind: 'retrieve', label: 'Take the arc lance schematic', item: 'Arc Lance schematic', at: 0.6, xp: 40, rewards: [{ kind: 'schematic', skill: 'arc_lance' }] },
+    ],
+    requires: { core: 2, contracts: ['pale_wake'] },
+  },
+  {
+    id: 'null_cathedral',
+    name: 'The Null Cathedral',
+    client: "Ves'tari",
+    briefing:
+      'A Choir cathedral ship went quiet. Now it hums. The Hollow walked in and the faithful stood aside; some of them followed. A Hollow Seer reads the gate from the altar.',
+    faction: 'hollow',
+    mixed: 'cult',
+    tier: 3,
+    threat: 5,
+    site: { seed: 41231, rooms: 9, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'cargo'], target: 'chapel' },
+    groups: [
+      { at: 0.2, members: ['hollow_husk', 'cult_thrall', 'cult_thrall', 'hollow_drifter'] },
+      { at: 0.4, members: ['hollow_mender', 'cult_mindbreaker', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.6, members: ['hollow_warden', 'hollow_engine', 'cult_thrall', 'cult_thrall'] },
+      { at: 0.8, members: ['cult_zealot', 'hollow_drifter', 'hollow_mender', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_seer', 'seer', 'The Altar Seer'), 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'reliquary', kind: 'retrieve', primary: true, label: 'Take the null reliquary', item: 'Null reliquary', at: 1, xp: 260, rewards: [{ kind: 'rune', name: 'Rune of the Null Choir' }, { kind: 'artifact', artifact: 'void_tear' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Lift the void rune from the font', item: 'Rune of the Font', at: 0.6, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Font' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'mindlance', kind: 'retrieve', label: 'Take the mind lance schematic', item: 'Mind Lance schematic', at: 0.8, xp: 50, rewards: [{ kind: 'schematic', skill: 'mind_lance' }] },
+    ],
+    requires: { core: 3, contracts: ['lacuna'] },
+  },
+  {
+    id: 'gate_station',
+    name: 'Gate Station Kestrel',
+    client: 'Salvage Guild',
+    briefing:
+      "Kestrel watched the void gate for forty years. Then it started watching back. Its reactor is a Mk IV core, the only one this side of the gate; the Guild says it is yours if you can carry it out.",
+    faction: 'hollow',
+    tier: 3,
+    threat: 5,
+    site: { seed: 41357, rooms: 10, themes: ['airlock', 'barracks', 'cargo', 'reactor', 'breached'], target: 'reactor' },
+    groups: [
+      { at: 0.2, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter', 'hollow_drifter'] },
+      { at: 0.4, members: ['hollow_engine', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.6, members: ['hollow_warden', 'hollow_warden', 'hollow_drifter'] },
+      { at: 0.8, members: ['hollow_seer', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_engine', 'keeper', 'The Core Keeper'), 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_drifter'] },
+    ],
+    objectives: [
+      { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk IV power core', item: 'Power core Mk IV', at: 1, xp: 280, rewards: [{ kind: 'core', tier: 4 }, { kind: 'artifact', artifact: 'regent_compass' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Recover the watch-officer\'s void rune', item: 'Rune of the Watch', at: 0.6, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Watch' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['null_cathedral'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Tier 4: Core Mk IV, parties of six. The endgame: three Hollow contracts through the
+  // gate to the Hollow King, and one last job for each of the other factions.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'drowned_gate',
+    name: 'The Drowned Gate',
+    client: 'Salvage Guild',
+    briefing:
+      'The gate has a mouth, and the mouth has anchors: four void-forged pylons that hold it open. Cut one and the Hollow lose their road home. They will not let you.',
+    faction: 'hollow',
+    tier: 4,
+    threat: 6,
+    site: { seed: 41471, rooms: 11, themes: ['breached', 'reactor', 'cargo', 'breached', 'barracks'], target: 'reactor' },
+    groups: [
+      { at: 0.2, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter', 'hollow_drifter', 'hollow_husk'] },
+      { at: 0.4, members: ['hollow_warden', 'hollow_engine', 'hollow_mender', 'hollow_husk'] },
+      { at: 0.6, members: ['hollow_seer', 'hollow_drifter', 'hollow_drifter', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.8, members: ['hollow_warden', 'hollow_warden', 'hollow_mender', 'hollow_engine'] },
+      { at: 1, members: ['hollow_seer', 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'anchor', kind: 'retrieve', primary: true, label: 'Cut the gate anchor', item: 'Gate anchor', at: 1, xp: 320, rewards: [{ kind: 'rune', name: 'Rune of the Drowned Gate' }, { kind: 'psi', count: 2 }] },
+      { id: 'rune', kind: 'retrieve', label: 'Fish a void rune out of the mouth', item: 'Rune of the Mouth', at: 0.6, xp: 60, rewards: [{ kind: 'rune', name: 'Rune of the Mouth' }] },
+      { id: 'shard', kind: 'retrieve', label: 'Break off a second gate shard', item: 'Gate shard', at: 0.4, xp: 60, rewards: [{ kind: 'artifact', artifact: 'gate_shard' }] },
+    ],
+    requires: { core: 4, contracts: ['gate_station'] },
+  },
+  {
+    id: 'regent_hull',
+    name: 'Hull of the Pale Regent',
+    client: 'Salvage Guild',
+    briefing:
+      "The Pale Regent itself, the ship that opened the gate, drifting just inside. Its crew are all still aboard, at their posts. The captain's log says who steers it now.",
+    faction: 'hollow',
+    tier: 4,
+    threat: 6,
+    site: { seed: 41593, rooms: 11, themes: ['airlock', 'barracks', 'medbay', 'cargo', 'reactor', 'barracks'], target: 'bridge' },
+    groups: [
+      { at: 0.2, members: ['hollow_husk', 'hollow_husk', 'hollow_husk', 'hollow_mender', 'hollow_drifter'] },
+      { at: 0.4, members: ['hollow_warden', 'hollow_drifter', 'hollow_drifter', 'hollow_husk'] },
+      { at: 0.6, members: ['hollow_engine', 'hollow_engine', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.8, members: ['hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_drifter'] },
+      { at: 1, members: [named('hollow_seer', 'navigator', 'The Navigator'), 'hollow_seer', 'hollow_warden', 'hollow_warden', 'hollow_husk', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'log', kind: 'retrieve', primary: true, label: "Take the captain's log", item: "Captain's log", at: 1, xp: 340, rewards: [{ kind: 'rune', name: 'Rune of the Regent' }, { kind: 'psi', count: 3 }] },
+      { id: 'heart', kind: 'retrieve', label: 'Cut a hollow heart from the medbay', item: 'Hollow heart', at: 0.4, xp: 60, rewards: [{ kind: 'artifact', artifact: 'hollow_heart' }] },
+      { id: 'lens', kind: 'retrieve', label: 'Take the navigator\'s null lens', item: 'Null lens', at: 0.8, xp: 60, rewards: [{ kind: 'artifact', artifact: 'null_lens' }] },
+    ],
+    requires: { core: 4, contracts: ['drowned_gate'] },
+  },
+  {
+    id: 'hollow_throne',
+    name: 'The Hollow King',
+    client: 'Everyone',
+    briefing:
+      'Past the Regent, on a hull plate that floats in nothing, the captain still steers. Every Hollow you met came back through his gate. End it, and take the crown that makes the dead obey.',
+    faction: 'hollow',
+    tier: 4,
+    threat: 7,
+    site: { seed: 41729, rooms: 12, themes: ['breached', 'chapel', 'barracks', 'reactor', 'breached', 'cargo'], target: 'bridge' },
+    groups: [
+      { at: 0.15, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter', 'hollow_drifter', 'hollow_mender'] },
+      { at: 0.35, members: ['hollow_warden', 'hollow_engine', 'hollow_husk', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.55, members: ['hollow_seer', 'hollow_mender', 'hollow_drifter', 'hollow_drifter'] },
+      { at: 0.75, members: ['hollow_warden', 'hollow_warden', 'hollow_engine', 'hollow_mender', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_king', 'king', 'The Hollow King'), 'hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+    ],
+    objectives: [
+      { id: 'crown', kind: 'retrieve', primary: true, label: "Take the Hollow King's crown", item: 'Hollow crown', at: 1, xp: 400, rewards: [{ kind: 'artifact', artifact: 'kings_crown' }, { kind: 'psi', count: 3 }] },
+      { id: 'compass', kind: 'retrieve', label: "Take the Regent's second compass", item: "Regent's compass", at: 0.55, xp: 60, rewards: [{ kind: 'artifact', artifact: 'regent_compass' }] },
+      { id: 'tear', kind: 'retrieve', label: 'Bottle a void tear', item: 'Void tear', at: 0.75, xp: 60, rewards: [{ kind: 'artifact', artifact: 'void_tear' }] },
+    ],
+    requires: { core: 4, contracts: ['regent_hull'] },
+  },
+  {
+    id: 'scrap_armada',
+    name: 'The Scrap Armada',
+    client: 'Kaia Moreno',
+    briefing:
+      "With the Baron gone, every clan boss wants his throne. They've lashed their hulks into one armada and crowned a Warlord. Kaia's old bounty is on that flagship, and so is a fortune in implants.",
+    faction: 'scavengers',
+    tier: 4,
+    threat: 6,
+    site: { seed: 41857, rooms: 11, themes: ['cargo', 'barracks', 'fuel_depot', 'cargo', 'reactor'], target: 'bridge' },
+    groups: [
+      { at: 0.2, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_thug', 'scav_houndmaster'] },
+      { at: 0.4, members: ['scav_cutter', 'scav_chemist', 'scav_gunslinger', 'scav_patcher'] },
+      { at: 0.6, members: ['scav_firebug', 'scav_sniper', 'scav_thug', 'scav_rat', 'scav_rat'] },
+      { at: 0.8, members: ['scav_butcher', 'scav_houndmaster', 'scav_patcher', 'scav_gunner'] },
+      { at: 1, members: ['scav_warlord', 'scav_warlord', 'scav_patcher', 'scav_sniper', 'scav_gunslinger', 'scav_rat'] },
+    ],
+    objectives: [
+      { id: 'chest', kind: 'retrieve', primary: true, label: "Crack the flagship's implant chest", item: 'Implant chest', at: 1, xp: 320, rewards: [{ kind: 'implant', implant: 'kill_switch' }, { kind: 'implant', implant: 'synthetic_muscle' }, { kind: 'artifact', artifact: 'trophy_chain' }] },
+      { id: 'idol', kind: 'retrieve', label: 'Take the clan blood idol', item: 'Blood idol', at: 0.6, xp: 60, rewards: [{ kind: 'artifact', artifact: 'blood_idol' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 4, contracts: ['baron_throne'] },
+  },
+  {
+    id: 'foundry_heart',
+    name: 'Heart of the Foundry',
+    client: 'Taro Lindqvist',
+    briefing:
+      'The Foundry Mind left a backup: a second foundry deep in the asteroid, building walkers and bastions for a war no one declared. Taro wants its armour line, and its heart shut down for good.',
+    faction: 'synthetics',
+    tier: 4,
+    threat: 6,
+    site: { seed: 41981, rooms: 11, themes: ['foundry', 'reactor', 'cargo', 'foundry', 'barracks'], target: 'foundry' },
+    groups: [
+      { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone'] },
+      { at: 0.4, members: ['riot_android', 'riot_android', 'demolition_bot', 'repair_drone'] },
+      { at: 0.6, members: ['artillery_walker', 'sentry_drone', 'tesla_drone', 'rivet_drone', 'rivet_drone'] },
+      { at: 0.8, members: ['bastion_frame', 'warden_mech', 'repair_drone', 'tesla_drone'] },
+      { at: 1, members: ['foundry_mind', 'bastion_frame', 'repair_drone', 'riot_android', 'sentry_drone'] },
+    ],
+    objectives: [
+      { id: 'heart', kind: 'retrieve', primary: true, label: "Pull the foundry's heart", item: 'Foundry heart', at: 1, xp: 320, rewards: [{ kind: 'implant', implant: 'shield_capacitor' }, { kind: 'implant', implant: 'ablative_plates' }, { kind: 'artifact', artifact: 'capacitor_heart' }] },
+      { id: 'coil', kind: 'retrieve', label: 'Take a spare arc coil', item: 'Arc coil', at: 0.6, xp: 60, rewards: [{ kind: 'artifact', artifact: 'arc_coil' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 4, contracts: ['foundry_mind'] },
+  },
+  {
+    id: 'brood_world',
+    name: 'Brood World',
+    client: 'Mireille Osei',
+    briefing:
+      "The broodmother you killed was a daughter. Her mother has grown into a whole derelict colony ship. Mireille wants tissue samples from the nursery; the hive wants everyone.",
+    faction: 'xenos',
+    tier: 4,
+    threat: 6,
+    site: { seed: 42101, rooms: 11, themes: ['hive', 'hydroponics', 'hive', 'medbay', 'hive'], target: 'hive' },
+    groups: [
+      { at: 0.2, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_stalker', 'xeno_spitter'] },
+      { at: 0.4, members: ['xeno_stinger', 'xeno_sporecaster', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.6, members: ['xeno_brute', 'xeno_ravager', 'xeno_spitter', 'xeno_skitter'] },
+      { at: 0.8, members: ['xeno_stalker', 'xeno_stalker', 'xeno_sporecaster', 'xeno_stinger', 'xeno_skitter'] },
+      { at: 1, members: ['broodmother', 'xeno_ravager', 'xeno_brute', 'xeno_spitter', 'xeno_skitter', 'xeno_skitter'] },
+    ],
+    objectives: [
+      { id: 'samples', kind: 'retrieve', primary: true, label: 'Take nursery tissue samples', item: 'Tissue samples', at: 1, xp: 320, rewards: [{ kind: 'implant', implant: 'nanite_blood' }, { kind: 'implant', implant: 'toxin_filter' }, { kind: 'artifact', artifact: 'venom_gland' }] },
+      { id: 'moss', kind: 'retrieve', label: 'Harvest regen moss', item: 'Regen moss', at: 0.6, xp: 60, rewards: [{ kind: 'artifact', artifact: 'regen_moss' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 4, contracts: ['broodmother'] },
+  },
+  {
+    id: 'signal_source',
+    name: 'Source of the Signal',
+    client: "Ves'tari",
+    briefing:
+      "The Signal was never the Choir's god. It is the void gate, heard by people who should not hear it. Ves'tari has found where it is loudest: a relay the cult built to listen. Burn it down.",
+    faction: 'cult',
+    tier: 4,
+    threat: 6,
+    site: { seed: 42239, rooms: 11, themes: ['chapel', 'barracks', 'chapel', 'reactor', 'medbay'], target: 'chapel' },
+    groups: [
+      { at: 0.2, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_zealot', 'cult_thrall'] },
+      { at: 0.4, members: ['cult_mindbreaker', 'cult_gravitist', 'cult_thrall', 'cult_thrall'] },
+      { at: 0.6, members: ['cult_blood_priest', 'cult_hierophant', 'cult_zealot', 'cult_thrall'] },
+      { at: 0.8, members: ['cult_harbinger', 'cult_mindbreaker', 'cult_acolyte', 'cult_thrall', 'cult_thrall'] },
+      { at: 1, members: ['voice_of_the_signal', 'cult_harbinger', 'cult_blood_priest', 'cult_gravitist', 'cult_thrall'] },
+    ],
+    objectives: [
+      { id: 'relay', kind: 'retrieve', primary: true, label: 'Pull the listening relay', item: 'Listening relay', at: 1, xp: 320, rewards: [{ kind: 'implant', implant: 'iron_will' }, { kind: 'implant', implant: 'cortex_link' }, { kind: 'artifact', artifact: 'war_drum' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the relay\'s void rune', item: 'Rune of Listening', at: 0.6, xp: 60, rewards: [{ kind: 'rune', name: 'Rune of Listening' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 3 }] },
+    ],
+    requires: { core: 4, contracts: ['voice_signal'] },
   },
 ];

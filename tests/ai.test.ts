@@ -123,7 +123,7 @@ describe('AI vs AI fuzzing', () => {
       expect(['extracted', 'wiped'], contract.id).toContain(phase);
       expect(exp.stats.fights, contract.id).toBeGreaterThan(0);
     }
-  }, 60_000);
+  }, 240_000);
 
   it('only ever proposes legal first commands', () => {
     const meta = veterans();

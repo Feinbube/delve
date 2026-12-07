@@ -80,12 +80,15 @@ export const MODULES: ModuleDef[] = [
   { id: 'training_deck', name: 'Training Deck', description: '+15% XP from contracts.' },
 ];
 
+export type CoreTier = 1 | 2 | 3 | 4;
+
 /** Power core tiers: party size and the contract tier the board offers. */
-export const CORE_TIERS = [
+export const CORE_TIERS: readonly { tier: CoreTier; name: string; party: number }[] = [
   { tier: 1, name: 'Core Mk I', party: 3 },
   { tier: 2, name: 'Core Mk II', party: 4 },
   { tier: 3, name: 'Core Mk III', party: 5 },
-] as const;
+  { tier: 4, name: 'Core Mk IV', party: 6 },
+];
 
 /** Med-gel every contract starts with before plants. */
 export const BASE_MEDGEL = 2;

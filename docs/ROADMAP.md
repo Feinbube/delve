@@ -43,20 +43,20 @@ nothing alike, and every contract brings home something you want.
 
 | Type | At M1 | Target | Missing pieces |
 |---|---|---|---|
-| Skills | 49 (7–9 per class, 6 elites) | ~150: 20+ per class, 3+ elites per class, ~25 any-class | Most of the list; skill mechanics below |
+| Skills | 49 → 166 ✅ (27–31 per class, 19 any-class, 20 elites) | ~150: 20+ per class, 3+ elites per class, ~25 any-class | Done |
 | Skill mechanics | damage, heal, shield, status, cleanse, push/pull, teleport, surface, dash, revive | + summon, conditional damage, consume, drain, swap, strip, self-cost | Done (2a, 2b) ✅ |
-| Statuses | 12 | ~25 | Bleeding, poisoned, weakened, blinded, hasted, empowered, focused, slowed, marked, dazed, hexed, irradiated, evasive, barrier, enraged, frozen |
-| Enemies | 22 in 4 factions | ~45 in 5 factions | Carriers for every new pattern; a fifth faction for void skills |
-| Weapons (schematics) | 1 schematic reward | 15+ schematic rewards | Weapon skills per class (rifles, cannons, blades, launchers, injectors) and contracts that pay them out |
+| Statuses | 12 → 28 ✅ | ~25 | Bleeding, poisoned, weakened, blinded, hasted, empowered, focused, slowed, marked, dazed, hexed, irradiated, evasive, barrier, enraged, frozen |
+| Enemies | 22 → 47 in 5 factions ✅ | ~45 in 5 factions | Done: the Hollow (7, void skills) |
+| Weapons (schematics) | 1 → 16 schematic rewards ✅ | 15+ schematic rewards | Done: hammers, scatterguns, longshots, lances, flak, bone saws, mind lances... |
 | Summons | 0 → 8 kinds, 9 skills ✅ | 10 | Done; the fabricator module makes them last longer |
-| Artifacts | 0 → 21 ✅ | 20 | Done: one socket per crew member, conditional triggers (PRG-15) |
+| Artifacts | 0 → 27 ✅ | 20 | Done: one socket per crew member, conditional triggers (PRG-15), 6 void relics |
 | Implants | 5 → 20 ✅ | 20 | Done: resistances and trade-offs, not just flat stats |
 | Plants | 1 → 8 ✅ | 8 | Done: med-gel, crew stats, XP |
 | Ship | 3 core tiers → + 6 modules ✅ | cores + 6 modules | Done: med bay, sensor suite, fabricator, armory, psi lab, training deck |
 | Crew | 7 → 12 ✅ | 12 | Done: recruits for every class, secondary class (PRG-16), respec (PRG-14) |
-| Void runes / skills | 5 | 15 | Void skills in every class, rune kinds |
-| Psi nodes | 9 | 20 | Psi passives and psi-keyed skills |
-| Contracts | 15 | 30 | New sites per faction, a tier-4 endgame chain |
+| Void runes / skills | 5 → 15 ✅ | 15 | Done: three per class, carried by the Hollow |
+| Psi nodes | 9 → 20 ✅ | 20 | Done: 14 psi passives and 6 psi techniques (skills keyed by psi points) |
+| Contracts | 15 → 39 ✅ | 30 | Done: 7 Hollow contracts, tier 4 (7) with Core Mk IV, party of six |
 | Skill points | 9 (1 per level) | 18 (2 per level) | Bigger trees need a bigger budget; respec to experiment |
 
 ### Phases
@@ -77,9 +77,12 @@ nothing alike, and every contract brings home something you want.
 4. **2d Ship and items** ✅: 20 implants (15 new: resistances and trade-offs), 8 plants
    (med-gel, crew stats, XP), 6 ship modules (med bay, sensor suite, fabricator, armory,
    psi lab, training deck), all paid by contract objectives and listed on the board.
-5. **2e Crew** ✅: 5 recruits (Wren, Juno, Oren, Ilse, Sable) on rescue objectives, joining
+5. **2e Crew** ✅: 5 recruits (Wren, Juno, Oren, Brann, Sable) on rescue objectives, joining
    at the roster's lowest level; a secondary class from level 4 (PRG-16).
-6. **2f World**: a fifth faction for void skills, 15 more contracts, tier-4 endgame chain.
+6. **2f World** ✅: the Hollow, a fifth faction (7 enemies incl. the Hollow King) that fights
+   with 10 new void skills (15 in all, 3 per class); 6 void relics (27 artifacts); 11 new
+   contracts (39): the Hollow chain from tier 2 to Gate Station Kestrel, which pays a Core
+   Mk IV (party of six), then a tier-4 endgame of seven contracts.
 7. **2g Difficulty**: bring AI-played success down to the targets without making the
    first contracts harsh (DESIGN.md, Balance).
 

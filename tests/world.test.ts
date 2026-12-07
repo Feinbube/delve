@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyResult,
+  boardContracts,
+  CONTRACTS,
+  CORE_TIERS,
+  createNewMeta,
+  ENEMIES,
+  getContract,
+  getSkill,
+  partySize,
+  SKILLS,
+  startExpedition,
+  TREES,
+  unlockNode,
+  getMember,
+  XP_THRESHOLDS,
+} from '../src/core';
+
+const voidSkills = SKILLS.filter((s) => s.tags.includes('void'));
+
+describe('void skills and the Hollow (2f)', () => {
+  it('has 15 void skills, three per class, each behind a void rune on its class tree', () => {
+    expect(voidSkills.length).toBe(15);
+    for (const skill of voidSkills) {
+      const node = TREES.flatMap((t) => t.nodes).find((n) => n.grants.kind === 'skill' && n.grants.skill === skill.id);
+      expect(node, skill.id).toBeDefined();
+      expect(node!.key?.kind, skill.id).toBe('rune');
+      expect(node!.discipline, skill.id).toBe(skill.discipline);
+    }
+  });
+
+  it('the Hollow fight with void skills, and every void skill has a Hollow carrier', () => {
+    const hollow = ENEMIES.filter((e) => e.faction === 'hollow');
+    expect(hollow.length).toBeGreaterThanOrEqual(7);
+    expect(hollow.some((e) => e.tier === 'boss')).toBe(true);
+    const carried = new Set(hollow.flatMap((e) => e.skills));
+    for (const skill of voidSkills) expect(carried.has(skill.id), skill.id).toBe(true);
+  });
+
+  it('void skills cannot be siphoned: runes are the only way in', () => {
+    for (const skill of voidSkills) expect(getSkill(skill.id).capturable, skill.id).toBe(false);
+  });
+});
+
+describe('weapons and psi techniques', () => {
+  it('pays every schematic weapon on some contract (16 in all), and no enemy carries one', () => {
+    const paid = new Set(CONTRACTS.flatMap((c) => c.objectives.flatMap((o) => o.rewards.flatMap((r) => (r.kind === 'schematic' ? [r.skill] : [])))));
+    expect(paid.size).toBeGreaterThanOrEqual(16);
+    // The Flamer is the one schematic a foe (the Firebug) also carries.
+    const schematics = SKILLS.filter((s) => s.tags.includes('schematic'));
+    for (const skill of schematics) {
+      expect(skill.capturable, skill.id).toBe(false);
+      expect(ENEMIES.some((e) => e.skills.includes(skill.id)), skill.id).toBe(false);
+      expect(CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'schematic' && r.skill === skill.id))), skill.id).toBe(true);
+    }
+  });
+
+  it('has 20 psi nodes, six of them skills', () => {
+    const psi = TREES.flatMap((t) => t.nodes).filter((n) => n.key?.kind === 'psi');
+    expect(psi.length).toBe(20);
+    expect(psi.filter((n) => n.grants.kind === 'skill').length).toBe(6);
+  });
+});
+
+describe('tier 4 (2f)', () => {
+  it('Gate Station Kestrel pays the Core Mk IV, which opens tier 4 and a party of six', () => {
+    expect(CORE_TIERS.at(-1)).toMatchObject({ tier: 4, party: 6 });
+    const meta = createNewMeta();
+    meta.ship.core = 3;
+    for (const m of meta.roster) m.xp = XP_THRESHOLDS[8]!;
+    const t4 = CONTRACTS.filter((c) => c.tier === 4);
+    expect(t4.length).toBeGreaterThanOrEqual(7);
+    expect(boardContracts(meta).filter((e) => e.contract.tier === 4).every((e) => !e.status.available)).toBe(true);
+
+    const exp = startExpedition(meta, 'gate_station', meta.roster.map((m) => m.id), 0);
+    exp.haul.objectives = ['core'];
+    exp.phase = 'extracted';
+    applyResult(meta, exp);
+    expect(meta.ship.core).toBe(4);
+    expect(partySize(meta)).toBe(6);
+    // The chain still needs the contract before it.
+    const status = boardContracts(meta).find((e) => e.contract.id === 'drowned_gate')!.status;
+    expect(status.available).toBe(true);
+    expect(boardContracts(meta).find((e) => e.contract.id === 'regent_hull')?.status.available ?? false).toBe(false);
+  });
+
+  it('the endgame chain runs Gate Station → Drowned Gate → Regent → Hollow King', () => {
+    expect(getContract('drowned_gate').requires.contracts).toEqual(['gate_station']);
+    expect(getContract('regent_hull').requires.contracts).toEqual(['drowned_gate']);
+    expect(getContract('hollow_throne').requires.contracts).toEqual(['regent_hull']);
+    expect(getContract('hollow_throne').groups.at(-1)!.members.some((m) => typeof m !== 'string' && m.template === 'hollow_king')).toBe(true);
+  });
+
+  it('a party of six starts on six separate tiles', () => {
+    const meta = createNewMeta();
+    meta.ship.core = 4;
+    for (const id of ['taro', 'mireille', 'vestari', 'kaia']) meta.roster.push({ ...structuredClone(getMember(meta, 'rook')), id, name: id, discipline: 'vanguard', secondary: null });
+    for (const contract of CONTRACTS.filter((c) => c.tier === 4)) {
+      const exp = startExpedition(meta, contract.id, meta.roster.slice(0, 6).map((m) => m.id), 0);
+      const tiles = new Set(exp.crew.map((c) => `${c.pos.x},${c.pos.y}`));
+      expect(tiles.size, contract.id).toBe(6);
+    }
+  });
+
+  it('void runes from the Hollow unlock the new void nodes', () => {
+    const meta = createNewMeta();
+    const sabine = getMember(meta, 'sabine');
+    sabine.xp = XP_THRESHOLDS[5]!;
+    meta.inventory.runes = 3;
+    unlockNode(meta, 'sabine', 'mar.null');
+    unlockNode(meta, 'sabine', 'mar.rift');
+    expect(meta.inventory.runes).toBe(1);
+    expect(sabine.nodes).toEqual(expect.arrayContaining(['mar.null', 'mar.rift']));
+  });
+});

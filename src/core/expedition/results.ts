@@ -2,7 +2,7 @@
  * What comes home: rewards, patterns and XP, applied to the save on extraction.
  * A wipe brings nothing back.
  */
-import { getContract, type ObjectiveDef, type Reward } from '../content';
+import { getContract, type CoreTier, type ObjectiveDef, type Reward } from '../content';
 import { levelOf } from '../progression/crew';
 import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
 import { hasModule, xpBonusPercent } from '../progression/ship';
@@ -86,7 +86,7 @@ export function grantReward(meta: MetaState, reward: Reward): void {
       if (!meta.ship.modules.includes(reward.module)) meta.ship.modules.push(reward.module);
       return;
     case 'core':
-      meta.ship.core = Math.max(meta.ship.core, reward.tier) as 1 | 2 | 3;
+      meta.ship.core = Math.max(meta.ship.core, reward.tier) as CoreTier;
       return;
   }
 }

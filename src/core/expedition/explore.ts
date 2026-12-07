@@ -17,7 +17,7 @@ import type { ExpeditionState, ExploreEvent } from './state';
 import { reveal, spotter } from './vision';
 
 /**
- * Contract scaling by threat (1-5). Rank-and-file hostiles are tougher on site than in
+ * Contract scaling by threat (1-7). Rank-and-file hostiles are tougher on site than in
  * their template and hit harder as the threat rises; elites and bosses are already built
  * as set pieces and grow less.
  */
@@ -28,6 +28,10 @@ export function scaleHostile(stats: UnitStats, threat: number, rank: EnemyTier =
   s.maxShield = Math.round(stats.maxShield * (1 + 0.05 * (threat - 1)));
   s.power += threat - 1;
   s.accuracy += threat - 1;
+  // From threat 3 up, hostiles are also harder to hit and to break (+1 per two threat).
+  const tough = Math.floor((threat - 1) / 2);
+  s.defense += tough;
+  s.saves = { body: s.saves.body + tough, reflex: s.saves.reflex + tough, mind: s.saves.mind + tough };
   return s;
 }
 
