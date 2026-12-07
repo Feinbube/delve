@@ -430,8 +430,12 @@ hostiles gain more HP with threat (×(1 + 0.25 × threat) instead of ×(1.2 + 0.
 and from threat 3 up also defense and saves. The sim's autopilot no longer gives up on an
 objective that its guards wall in (it used to extract from Lacuna Drift Station every time).
 
-Still above target: tiers 1 and 2 (the AI wins almost everything there) and tier 3 (about
-three in four, not under half). Next levers: bigger tier-2 groups, fewer hints to the crew
+On **Veteran** (+1 threat) the same AI finishes only one campaign in four within 70
+expeditions: first-try success 94% / 84% / 53% / 67% by tier, and the Hollow King wins 9
+tries in 10. That is the setting's job: a hard campaign for a player who plans fights.
+
+Still above target on Standard: tiers 1 and 2 (the AI wins almost everything there) and
+tier 3 (about three in four, not under half). Next levers: bigger tier-2 groups, fewer hints to the crew
 AI about captures, or a weaker auto-battle; Veteran is the setting for players who want the
 early game harder now.
 
