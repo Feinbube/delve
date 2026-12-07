@@ -1,9 +1,10 @@
 /**
  * Skill tree rules: what a node needs, whether a crew member can unlock it, and why not.
  */
-import { getNode, getTree, keySources, patternSources, type ContractDef, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getNode, getTree, keySources, patternSources, type ContractDef, type TreeNode } from '../content';
+import type { Discipline } from '../types';
 import { getMember, type CrewMember, type MetaState } from './meta';
-import { autoFillBar, skillPoints, unlockedSkills } from './crew';
+import { autoFillBar, levelOf, nodeCost, SECONDARY_LEVEL, skillPoints, unlockedSkills } from './crew';
 
 export type NodeState = 'unlocked' | 'available' | 'locked';
 
@@ -45,10 +46,15 @@ export function hasKey(meta: MetaState, node: TreeNode): boolean {
 export function nodeStatus(meta: MetaState, member: CrewMember, node: TreeNode): NodeStatus {
   if (member.nodes.includes(node.id)) return { state: 'unlocked', missing: [] };
   const missing: string[] = [];
-  if (node.discipline !== member.discipline) missing.push(`Only for ${node.discipline}s`);
+  const name = DISCIPLINE_DEFS[node.discipline].name;
+  if (node.discipline !== member.discipline) {
+    if (member.secondary !== node.discipline) missing.push(`Only for ${name}s (or ${name} as a secondary class)`);
+    else if (node.grants.kind === 'stats') missing.push(`${name} passives need ${name} as the primary class`);
+  }
   if (node.parent && !member.nodes.includes(node.parent)) missing.push(`Unlock ${getNode(node.parent).name} first`);
   const points = skillPoints(member);
-  if (points < node.cost) missing.push(`Needs ${node.cost} skill point${node.cost > 1 ? 's' : ''} (${points} free)`);
+  const cost = nodeCost(member, node);
+  if (points < cost) missing.push(`Needs ${cost} skill point${cost > 1 ? 's' : ''} (${points} free)`);
   if (!hasKey(meta, node)) {
     const where = keyContracts(node).map((c) => c.name);
     missing.push(`${keyLabel(node)}${where.length ? ` from ${where.join(' or ')}` : ''}`);
@@ -74,15 +80,41 @@ export function unlockNode(meta: MetaState, crewId: string, nodeId: string): voi
  */
 export function respec(meta: MetaState, crewId: string): void {
   const member = getMember(meta, crewId);
-  member.nodes = member.nodes.filter((id) => getNode(id).start);
+  member.nodes = member.nodes.filter((id) => getNode(id).start && getNode(id).discipline === member.discipline);
+  trimBar(member);
+}
+
+function trimBar(member: CrewMember): void {
   const unlocked = new Set(unlockedSkills(member));
   member.bar = member.bar.map((id) => (id && unlocked.has(id) ? id : null));
   member.bar = autoFillBar(member);
 }
 
-/** Nodes of a crew member's class tree with their status (for the crew screen). */
-export function treeView(meta: MetaState, member: CrewMember): { node: TreeNode; status: NodeStatus }[] {
-  return getTree(member.discipline).nodes.map((node) => ({ node, status: nodeStatus(meta, member, node) }));
+/** Why a crew member can't take this secondary class (null if they can). */
+export function secondaryBlocker(member: CrewMember, discipline: Discipline | null): string | null {
+  if (discipline === null) return null;
+  if (discipline === member.discipline) return `${member.name} already is a ${DISCIPLINE_DEFS[discipline].name}`;
+  if (levelOf(member.xp) < SECONDARY_LEVEL) return `A secondary class opens at level ${SECONDARY_LEVEL}`;
+  return null;
+}
+
+/**
+ * Pick (or drop, with null) a secondary class. Nodes of the old secondary are refunded
+ * like a respec: points come back, runes and psi points do not.
+ */
+export function setSecondary(meta: MetaState, crewId: string, discipline: Discipline | null): void {
+  const member = getMember(meta, crewId);
+  const blocker = secondaryBlocker(member, discipline);
+  if (blocker) throw new Error(blocker);
+  if (member.secondary === discipline) return;
+  member.nodes = member.nodes.filter((id) => getNode(id).discipline === member.discipline);
+  member.secondary = discipline;
+  trimBar(member);
+}
+
+/** Nodes of a class tree (the crew member's own by default) with their status. */
+export function treeView(meta: MetaState, member: CrewMember, discipline: Discipline = member.discipline): { node: TreeNode; status: NodeStatus }[] {
+  return getTree(discipline).nodes.map((node) => ({ node, status: nodeStatus(meta, member, node) }));
 }
 
 /**
@@ -94,7 +126,8 @@ export function autoSpend(meta: MetaState, crewId: string): string[] {
   const member = getMember(meta, crewId);
   const unlocked: string[] = [];
   for (;;) {
-    const next = treeView(meta, member)
+    const trees = member.secondary ? [...treeView(meta, member), ...treeView(meta, member, member.secondary)] : treeView(meta, member);
+    const next = trees
       .filter((e) => e.status.state === 'available')
       .sort((a, b) => (a.node.grants.kind === 'skill' ? 0 : 1) - (b.node.grants.kind === 'skill' ? 0 : 1) || a.node.cost - b.node.cost || a.node.row - b.node.row)[0];
     if (!next) break;

@@ -1,4 +1,4 @@
-import { BASE_MEDGEL, CORE_TIERS, getPlant, partySize, SKILLS } from '../../core';
+import { contractMedgel, CORE_TIERS, MODULES, partySize, SKILLS } from '../../core';
 import type { App, Screen } from '../app';
 import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipStation } from '../art/ship';
 import { h } from '../dom';
@@ -53,7 +53,7 @@ export class ShipScreen implements Screen {
     });
     this.stage.append(c);
 
-    const medgel = BASE_MEDGEL + meta.ship.plants.reduce((n, id) => n + getPlant(id).medgel, 0);
+    const medgel = contractMedgel(meta);
     const panel =
       app.station === 'board' ? renderBoard(app) : app.station === 'crew' ? renderCrew(app) : app.station === 'archive' ? renderArchive(app) : renderShipStatus(app);
     this.el = h(
@@ -72,6 +72,7 @@ export class ShipScreen implements Screen {
           res('Runes', String(meta.inventory.runes), 'void'),
           res('Implants', String(meta.inventory.implants.length), 'unfitted'),
           res('Artifacts', String(meta.inventory.artifacts.length), 'spare'),
+          res('Modules', `${meta.ship.modules.length}/${MODULES.length}`, 'restored'),
           res('Patterns', String(meta.known.length), 'known'),
         ),
         h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),

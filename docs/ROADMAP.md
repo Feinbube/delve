@@ -48,12 +48,12 @@ nothing alike, and every contract brings home something you want.
 | Statuses | 12 | ~25 | Bleeding, poisoned, weakened, blinded, hasted, empowered, focused, slowed, marked, dazed, hexed, irradiated, evasive, barrier, enraged, frozen |
 | Enemies | 22 in 4 factions | ~45 in 5 factions | Carriers for every new pattern; a fifth faction for void skills |
 | Weapons (schematics) | 1 schematic reward | 15+ schematic rewards | Weapon skills per class (rifles, cannons, blades, launchers, injectors) and contracts that pay them out |
-| Summons | 0 → 8 kinds, 9 skills ✅ | 10 | Fabricator station with drone recipes (SHP-6), moved to 2d |
+| Summons | 0 → 8 kinds, 9 skills ✅ | 10 | Done; the fabricator module makes them last longer |
 | Artifacts | 0 → 21 ✅ | 20 | Done: one socket per crew member, conditional triggers (PRG-15) |
-| Implants | 5 | 20 | Conditional implants, not just flat stats |
-| Plants | 1 | 8 | Effects beyond med-gel: XP, psi, regen, starting buffs |
-| Ship | 3 core tiers | cores + 6 modules | Armory, fabricator, med bay, sensor suite, psi lab, rune forge |
-| Crew | 7 | 12 | Recruits for every class; secondary class (PRG-16); respec (PRG-14) |
+| Implants | 5 → 20 ✅ | 20 | Done: resistances and trade-offs, not just flat stats |
+| Plants | 1 → 8 ✅ | 8 | Done: med-gel, crew stats, XP |
+| Ship | 3 core tiers → + 6 modules ✅ | cores + 6 modules | Done: med bay, sensor suite, fabricator, armory, psi lab, training deck |
+| Crew | 7 → 12 ✅ | 12 | Done: recruits for every class, secondary class (PRG-16), respec (PRG-14) |
 | Void runes / skills | 5 | 15 | Void skills in every class, rune kinds |
 | Psi nodes | 9 | 20 | Psi passives and psi-keyed skills |
 | Contracts | 15 | 30 | New sites per faction, a tier-4 endgame chain |
@@ -74,9 +74,11 @@ nothing alike, and every contract brings home something you want.
    member, swapped freely; 21 artifacts with triggers (damage against a condition, stats
    while wounded/unhurt/shielded, fight start, turn start, on kill, on crit, last stand),
    each paid by a contract's primary objective.
-4. **2d Ship and items**: 20 implants, 8 plants, ship modules beyond the core, and the
-   fabricator (SHP-6): drone recipes that upgrade summons.
-5. **2e Crew**: 5 recruits, secondary class (PRG-16).
+4. **2d Ship and items** ✅: 20 implants (15 new: resistances and trade-offs), 8 plants
+   (med-gel, crew stats, XP), 6 ship modules (med bay, sensor suite, fabricator, armory,
+   psi lab, training deck), all paid by contract objectives and listed on the board.
+5. **2e Crew** ✅: 5 recruits (Wren, Juno, Oren, Ilse, Sable) on rescue objectives, joining
+   at the roster's lowest level; a secondary class from level 4 (PRG-16).
 6. **2f World**: a fifth faction for void skills, 15 more contracts, tier-4 endgame chain.
 7. **2g Difficulty**: bring AI-played success down to the targets without making the
    first contracts harsh (DESIGN.md, Balance).

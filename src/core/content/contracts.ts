@@ -1,6 +1,6 @@
 import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
-import type { ImplantId, PlantId } from './items';
+import type { ImplantId, ModuleId, PlantId } from './items';
 
 export type ContractId = string;
 
@@ -57,6 +57,7 @@ export type Reward =
   | { kind: 'rune'; name: string }
   | { kind: 'recruit'; crew: CrewId }
   | { kind: 'plant'; plant: PlantId }
+  | { kind: 'module'; module: ModuleId }
   | { kind: 'core'; tier: 2 | 3 };
 
 interface ObjectiveBase {
@@ -150,7 +151,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'schematic', kind: 'retrieve', primary: true, label: 'Steal back the flamer schematic', item: 'Flamer schematic', at: 1, xp: 100, rewards: [{ kind: 'schematic', skill: 'flamer' }, { kind: 'artifact', artifact: 'ember_charm' }] },
-      { id: 'psi', kind: 'retrieve', label: 'Grab the psi crystal', item: 'Psi crystal', at: 0.5, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
+      { id: 'psi', kind: 'retrieve', label: 'Grab the psi crystal', item: 'Psi crystal', at: 0.5, xp: 30, rewards: [{ kind: 'psi', count: 1 }, { kind: 'implant', implant: 'thermal_lining' }] },
     ],
     requires: { core: 1, contracts: ['shakedown'] },
   },
@@ -205,7 +206,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'taro', kind: 'rescue', primary: true, label: 'Rescue Taro', item: 'Taro', at: 1, xp: 120, rewards: [{ kind: 'recruit', crew: 'taro' }, { kind: 'artifact', artifact: 'aegis_shard' }] },
-      { id: 'rune', kind: 'retrieve', label: 'Recover the void rune', item: 'Rune of Hollowing', at: 0.6, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Hollowing' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Recover the void rune', item: 'Rune of Hollowing', at: 0.6, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Hollowing' }, { kind: 'module', module: 'training_deck' }] },
     ],
     requires: { core: 1, contracts: ['the_bruiser'] },
   },
@@ -226,8 +227,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'mireille', kind: 'rescue', primary: true, label: 'Rescue Mireille', item: 'Mireille', at: 1, xp: 120, rewards: [{ kind: 'recruit', crew: 'mireille' }, { kind: 'artifact', artifact: 'regen_moss' }] },
-      { id: 'cryo', kind: 'hunt', label: 'Capture Cryo Canister', skill: 'cryo_canister', carrier: 'sentry', xp: 50, rewards: [{ kind: 'pattern', skill: 'cryo_canister' }] },
-      { id: 'eye', kind: 'retrieve', label: 'Take the targeting eye', item: 'Targeting Eye', at: 0.6, xp: 30, rewards: [{ kind: 'implant', implant: 'targeting_eye' }] },
+      { id: 'cryo', kind: 'hunt', label: 'Capture Cryo Canister', skill: 'cryo_canister', carrier: 'sentry', xp: 50, rewards: [{ kind: 'pattern', skill: 'cryo_canister' }, { kind: 'plant', plant: 'ghost_orchid' }] },
+      { id: 'eye', kind: 'retrieve', label: 'Take the targeting eye', item: 'Targeting Eye', at: 0.6, xp: 30, rewards: [{ kind: 'implant', implant: 'targeting_eye' }, { kind: 'module', module: 'med_bay' }] },
     ],
     requires: { core: 1, contracts: ['distress_beacon'] },
   },
@@ -275,7 +276,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'slam', kind: 'hunt', primary: true, label: 'Capture Seismic Slam from Gorran', skill: 'seismic_slam', carrier: 'gorran', xp: 200, rewards: [{ kind: 'pattern', skill: 'seismic_slam' }, { kind: 'artifact', artifact: 'war_drum' }] },
-      { id: 'suppress', kind: 'hunt', label: 'Capture Suppressing Fire', skill: 'suppressing_fire', carrier: 'gunner', xp: 60, rewards: [{ kind: 'pattern', skill: 'suppressing_fire' }] },
+      { id: 'suppress', kind: 'hunt', label: 'Capture Suppressing Fire', skill: 'suppressing_fire', carrier: 'gunner', xp: 60, rewards: [{ kind: 'pattern', skill: 'suppressing_fire' }, { kind: 'implant', implant: 'synthetic_muscle' }] },
       { id: 'booster', kind: 'retrieve', label: 'Take the reflex booster', item: 'Reflex Booster', at: 0.75, xp: 40, rewards: [{ kind: 'implant', implant: 'reflex_booster' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -298,7 +299,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'vine', kind: 'retrieve', primary: true, label: 'Cut a lumen vine', item: 'Lumen Vine', at: 1, xp: 180, rewards: [{ kind: 'plant', plant: 'lumen_vine' }, { kind: 'artifact', artifact: 'berserker_tooth' }] },
-      { id: 'pounce', kind: 'hunt', label: 'Capture Pounce', skill: 'pounce', carrier: 'stalker', xp: 60, rewards: [{ kind: 'pattern', skill: 'pounce' }] },
+      { id: 'pounce', kind: 'hunt', label: 'Capture Pounce', skill: 'pounce', carrier: 'stalker', xp: 60, rewards: [{ kind: 'pattern', skill: 'pounce' }, { kind: 'plant', plant: 'ironroot' }] },
       { id: 'acid', kind: 'hunt', label: 'Capture Acid Spit', skill: 'acid_spit', carrier: 'spitter', xp: 60, rewards: [{ kind: 'pattern', skill: 'acid_spit' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -321,7 +322,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'vestari', kind: 'rescue', primary: true, label: "Rescue Ves'tari", item: "Ves'tari", at: 1, xp: 200, rewards: [{ kind: 'recruit', crew: 'vestari' }, { kind: 'artifact', artifact: 'breaker_spike' }] },
-      { id: 'stasis', kind: 'hunt', label: 'Capture Stasis Lock', skill: 'stasis_lock', carrier: 'zealot', xp: 60, rewards: [{ kind: 'pattern', skill: 'stasis_lock' }] },
+      { id: 'stasis', kind: 'hunt', label: 'Capture Stasis Lock', skill: 'stasis_lock', carrier: 'zealot', xp: 60, rewards: [{ kind: 'pattern', skill: 'stasis_lock' }, { kind: 'implant', implant: 'psi_damper' }] },
       { id: 'rune', kind: 'retrieve', label: 'Steal the void rune', item: 'Rune of Unmaking', at: 0.75, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Unmaking' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -344,7 +345,7 @@ export const CONTRACTS: ContractDef[] = [
     objectives: [
       { id: 'kaia', kind: 'rescue', primary: true, label: 'Free Kaia', item: 'Kaia', at: 1, xp: 180, rewards: [{ kind: 'recruit', crew: 'kaia' }, { kind: 'artifact', artifact: 'hunters_sigil' }] },
       { id: 'purge', kind: 'hunt', label: 'Capture Purge Protocol', skill: 'purge_protocol', carrier: 'patcher', xp: 50, rewards: [{ kind: 'pattern', skill: 'purge_protocol' }] },
-      { id: 'psi', kind: 'retrieve', label: 'Take the psi cache', item: 'Psi cache', at: 0.6, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'psi', kind: 'retrieve', label: 'Take the psi cache', item: 'Psi cache', at: 0.6, xp: 40, rewards: [{ kind: 'psi', count: 2 }, { kind: 'plant', plant: 'focus_lotus' }] },
     ],
     requires: { core: 2, contracts: [] },
   },
@@ -366,8 +367,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk III power core', item: 'Core Mk III', at: 1, xp: 250, rewards: [{ kind: 'core', tier: 3 }, { kind: 'artifact', artifact: 'quickstep_rig' }] },
-      { id: 'overload', kind: 'hunt', label: 'Capture Overload Pulse', skill: 'overload_pulse', carrier: 'warden', xp: 80, rewards: [{ kind: 'pattern', skill: 'overload_pulse' }] },
-      { id: 'smoke', kind: 'hunt', label: 'Capture Smoke Canister', skill: 'smoke_canister', carrier: 'demo', xp: 50, rewards: [{ kind: 'pattern', skill: 'smoke_canister' }] },
+      { id: 'overload', kind: 'hunt', label: 'Capture Overload Pulse', skill: 'overload_pulse', carrier: 'warden', xp: 80, rewards: [{ kind: 'pattern', skill: 'overload_pulse' }, { kind: 'module', module: 'fabricator' }] },
+      { id: 'smoke', kind: 'hunt', label: 'Capture Smoke Canister', skill: 'smoke_canister', carrier: 'demo', xp: 50, rewards: [{ kind: 'pattern', skill: 'smoke_canister' }, { kind: 'plant', plant: 'shield_lichen' }] },
       { id: 'rune', kind: 'retrieve', label: 'Recover the void rune', item: 'Rune of the Hollow Gate', at: 0.7, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of the Hollow Gate' }] },
     ],
     requires: { core: 2, contracts: ['warlords_den'] },
@@ -419,7 +420,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'shriek', kind: 'hunt', primary: true, label: 'Capture Brood Shriek', skill: 'brood_shriek', carrier: 'brute', xp: 350, rewards: [{ kind: 'pattern', skill: 'brood_shriek' }, { kind: 'artifact', artifact: 'blood_idol' }] },
-      { id: 'claws', kind: 'hunt', label: 'Capture Rending Claws', skill: 'rending_claws', carrier: 'skitter', xp: 40, rewards: [{ kind: 'pattern', skill: 'rending_claws' }] },
+      { id: 'claws', kind: 'hunt', label: 'Capture Rending Claws', skill: 'rending_claws', carrier: 'skitter', xp: 40, rewards: [{ kind: 'pattern', skill: 'rending_claws' }, { kind: 'plant', plant: 'memory_fern' }] },
       { id: 'rune', kind: 'retrieve', label: 'Cut out the void rune', item: 'Rune of the Hungry Dark', at: 0.6, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Hungry Dark' }] },
       { id: 'psi', kind: 'retrieve', label: 'Harvest the psi gland', item: 'Psi gland', at: 0.8, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
     ],
@@ -469,7 +470,7 @@ export const CONTRACTS: ContractDef[] = [
     objectives: [
       { id: 'singularity', kind: 'hunt', primary: true, label: 'Capture Singularity', skill: 'singularity', carrier: 'hiero', xp: 350, rewards: [{ kind: 'pattern', skill: 'singularity' }, { kind: 'artifact', artifact: 'loaded_die' }] },
       { id: 'rune', kind: 'retrieve', label: 'Take the void rune from the altar', item: 'Rune of Silence', at: 0.7, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of Silence' }] },
-      { id: 'psi', kind: 'retrieve', label: 'Take the psi reliquary', item: 'Psi reliquary', at: 0.5, xp: 40, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'psi', kind: 'retrieve', label: 'Take the psi reliquary', item: 'Psi reliquary', at: 0.5, xp: 40, rewards: [{ kind: 'psi', count: 2 }, { kind: 'implant', implant: 'iron_will' }] },
     ],
     requires: { core: 3, contracts: ['signal_chapel'] },
   },
@@ -494,7 +495,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'fist', kind: 'retrieve', primary: true, label: 'Take the power fist schematic', item: 'Power Fist schematic', at: 1, xp: 120, rewards: [{ kind: 'schematic', skill: 'power_fist' }, { kind: 'artifact', artifact: 'executioners_coin' }] },
-      { id: 'chainblade', kind: 'hunt', label: 'Capture Chainblade from Slice', skill: 'chain_blade', carrier: 'slice', xp: 50, rewards: [{ kind: 'pattern', skill: 'chain_blade' }] },
+      { id: 'chainblade', kind: 'hunt', label: 'Capture Chainblade from Slice', skill: 'chain_blade', carrier: 'slice', xp: 50, rewards: [{ kind: 'pattern', skill: 'chain_blade' }, { kind: 'implant', implant: 'bone_lacing' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover a psi crystal', item: 'Psi crystal', at: 0.65, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
     ],
     requires: { core: 1, contracts: ['the_bruiser'] },
@@ -516,7 +517,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'gauss', kind: 'retrieve', primary: true, label: 'Pull the gauss driver schematic', item: 'Gauss Driver schematic', at: 1, xp: 120, rewards: [{ kind: 'schematic', skill: 'gauss_driver' }, { kind: 'artifact', artifact: 'arc_coil' }] },
-      { id: 'swarm', kind: 'hunt', label: 'Capture Repair Swarm from the Mender Unit', skill: 'repair_swarm', carrier: 'mender', xp: 50, rewards: [{ kind: 'pattern', skill: 'repair_swarm' }] },
+      { id: 'swarm', kind: 'hunt', label: 'Capture Repair Swarm from the Mender Unit', skill: 'repair_swarm', carrier: 'mender', xp: 50, rewards: [{ kind: 'pattern', skill: 'repair_swarm' }, { kind: 'module', module: 'sensor_suite' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover a psi crystal', item: 'Psi crystal', at: 0.3, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
     ],
     requires: { core: 1, contracts: ['distress_beacon'] },
@@ -538,8 +539,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'rifle', kind: 'retrieve', primary: true, label: 'Take the sedative rifle schematic', item: 'Sedative Rifle schematic', at: 0.65, xp: 120, rewards: [{ kind: 'schematic', skill: 'sedative_rifle' }, { kind: 'artifact', artifact: 'venom_gland' }] },
-      { id: 'sting', kind: 'hunt', label: 'Capture Venom Sting', skill: 'venom_sting', carrier: 'stinger', xp: 50, rewards: [{ kind: 'pattern', skill: 'venom_sting' }] },
-      { id: 'regrowth', kind: 'hunt', label: 'Capture Regrowth from Bloom', skill: 'regrowth', carrier: 'bloom', xp: 50, rewards: [{ kind: 'pattern', skill: 'regrowth' }] },
+      { id: 'sting', kind: 'hunt', label: 'Capture Venom Sting', skill: 'venom_sting', carrier: 'stinger', xp: 50, rewards: [{ kind: 'pattern', skill: 'venom_sting' }, { kind: 'implant', implant: 'toxin_filter' }] },
+      { id: 'regrowth', kind: 'hunt', label: 'Capture Regrowth from Bloom', skill: 'regrowth', carrier: 'bloom', xp: 50, rewards: [{ kind: 'pattern', skill: 'regrowth' }, { kind: 'plant', plant: 'bitter_kelp' }] },
     ],
     requires: { core: 1, contracts: ['the_bruiser'] },
   },
@@ -561,7 +562,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'fan', kind: 'hunt', primary: true, label: 'Capture Fan the Hammer from Silver Jo', skill: 'fan_the_hammer', carrier: 'jo', xp: 180, rewards: [{ kind: 'pattern', skill: 'fan_the_hammer' }, { kind: 'artifact', artifact: 'duelist_ribbon' }] },
-      { id: 'headshot', kind: 'hunt', label: 'Capture Headshot from Longshot', skill: 'headshot', carrier: 'longshot', xp: 60, rewards: [{ kind: 'pattern', skill: 'headshot' }] },
+      { id: 'headshot', kind: 'hunt', label: 'Capture Headshot from Longshot', skill: 'headshot', carrier: 'longshot', xp: 60, rewards: [{ kind: 'pattern', skill: 'headshot' }, { kind: 'implant', implant: 'gyro_stabilizer' }] },
       { id: 'hound', kind: 'hunt', label: 'Capture Unleash Hound from Kennelmaster Pell', skill: 'unleash_hound', carrier: 'kennel', xp: 60, rewards: [{ kind: 'pattern', skill: 'unleash_hound' }] },
       { id: 'coilgun', kind: 'retrieve', label: 'Take the coilgun schematic', item: 'Coilgun schematic', at: 0.75, xp: 50, rewards: [{ kind: 'schematic', skill: 'coilgun' }] },
     ],
@@ -585,7 +586,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'catalyst', kind: 'hunt', primary: true, label: 'Capture Catalyst from Head Cook Varn', skill: 'catalyst', carrier: 'cook', xp: 180, rewards: [{ kind: 'pattern', skill: 'catalyst' }, { kind: 'artifact', artifact: 'cold_iron' }] },
-      { id: 'cloud', kind: 'hunt', label: 'Capture Virulent Cloud from the Mixer', skill: 'virulent_cloud', carrier: 'mixer', xp: 60, rewards: [{ kind: 'pattern', skill: 'virulent_cloud' }] },
+      { id: 'cloud', kind: 'hunt', label: 'Capture Virulent Cloud from the Mixer', skill: 'virulent_cloud', carrier: 'mixer', xp: 60, rewards: [{ kind: 'pattern', skill: 'virulent_cloud' }, { kind: 'plant', plant: 'quickthorn' }] },
       { id: 'kit', kind: 'retrieve', label: 'Take the trauma kit schematic', item: 'Trauma Kit schematic', at: 1, xp: 50, rewards: [{ kind: 'schematic', skill: 'trauma_kit' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -607,8 +608,9 @@ export const CONTRACTS: ContractDef[] = [
       { at: 1, members: [named('bastion_frame', 'bastion', 'Warden Bastion'), 'repair_drone', 'rivet_drone', 'rivet_drone'] },
     ],
     objectives: [
-      { id: 'fortress', kind: 'hunt', primary: true, label: 'Capture Fortress Protocol from the Warden Bastion', skill: 'fortress_protocol', carrier: 'bastion', xp: 200, rewards: [{ kind: 'pattern', skill: 'fortress_protocol' }] },
-      { id: 'standfast', kind: 'hunt', label: 'Capture Stand Fast from Guard Unit 7', skill: 'stand_fast', carrier: 'guard', xp: 60, rewards: [{ kind: 'pattern', skill: 'stand_fast' }] },
+      { id: 'fortress', kind: 'hunt', primary: true, label: 'Capture Fortress Protocol from the Warden Bastion', skill: 'fortress_protocol', carrier: 'bastion', xp: 200, rewards: [{ kind: 'pattern', skill: 'fortress_protocol' }, { kind: 'module', module: 'armory' }] },
+      { id: 'standfast', kind: 'hunt', label: 'Capture Stand Fast from Guard Unit 7', skill: 'stand_fast', carrier: 'guard', xp: 60, rewards: [{ kind: 'pattern', skill: 'stand_fast' }, { kind: 'implant', implant: 'ablative_plates' }] },
+      { id: 'wren', kind: 'rescue', label: 'Break Wren out of her cell', item: 'Wren', at: 0.55, xp: 80, rewards: [{ kind: 'recruit', crew: 'wren' }] },
       { id: 'torch', kind: 'retrieve', label: 'Take the plasma torch schematic', item: 'Plasma Torch schematic', at: 0.75, xp: 50, rewards: [{ kind: 'schematic', skill: 'plasma_torch' }] },
     ],
     requires: { core: 2, contracts: [] },
@@ -631,7 +633,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'napalm', kind: 'hunt', primary: true, label: 'Capture Napalm Strike from the Siege Walker', skill: 'napalm_strike', carrier: 'walker', xp: 200, rewards: [{ kind: 'pattern', skill: 'napalm_strike' }] },
-      { id: 'chain', kind: 'hunt', label: 'Capture Chain Lightning from Coil', skill: 'chain_lightning', carrier: 'coil', xp: 60, rewards: [{ kind: 'pattern', skill: 'chain_lightning' }] },
+      { id: 'chain', kind: 'hunt', label: 'Capture Chain Lightning from Coil', skill: 'chain_lightning', carrier: 'coil', xp: 60, rewards: [{ kind: 'pattern', skill: 'chain_lightning' }, { kind: 'implant', implant: 'faraday_mesh' }] },
+      { id: 'juno', kind: 'rescue', label: 'Dig Juno out of the fuse vault', item: 'Juno', at: 0.5, xp: 80, rewards: [{ kind: 'recruit', crew: 'juno' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.75, xp: 40, rewards: [{ kind: 'psi', count: 1 }] },
     ],
     requires: { core: 2, contracts: ['dead_relay'] },
@@ -654,7 +657,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'devour', kind: 'hunt', primary: true, label: 'Capture Devour from the Unseen', skill: 'devour', carrier: 'ravager', xp: 200, rewards: [{ kind: 'pattern', skill: 'devour' }] },
-      { id: 'burrow', kind: 'hunt', label: 'Capture Burrow from Digger', skill: 'burrow', carrier: 'digger', xp: 60, rewards: [{ kind: 'pattern', skill: 'burrow' }] },
+      { id: 'burrow', kind: 'hunt', label: 'Capture Burrow from Digger', skill: 'burrow', carrier: 'digger', xp: 60, rewards: [{ kind: 'pattern', skill: 'burrow' }, { kind: 'implant', implant: 'leg_servos' }] },
+      { id: 'oren', kind: 'rescue', label: 'Find Oren in the tunnels', item: 'Oren', at: 0.55, xp: 80, rewards: [{ kind: 'recruit', crew: 'oren' }] },
       { id: 'defib', kind: 'retrieve', label: 'Recover the defibrillator schematic', item: 'Defibrillator schematic', at: 0.75, xp: 50, rewards: [{ kind: 'schematic', skill: 'defibrillator' }] },
     ],
     requires: { core: 2, contracts: ['spore_garden'] },
@@ -677,8 +681,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'blade', kind: 'retrieve', primary: true, label: 'Take the psi blade schematic', item: 'Psi Blade schematic', at: 1, xp: 180, rewards: [{ kind: 'schematic', skill: 'psi_blade' }] },
-      { id: 'well', kind: 'hunt', label: 'Capture Gravity Well from the Bender', skill: 'gravity_well', carrier: 'bender', xp: 60, rewards: [{ kind: 'pattern', skill: 'gravity_well' }] },
-      { id: 'hex', kind: 'hunt', label: 'Capture Hex from Whisper', skill: 'hex', carrier: 'whisper', xp: 60, rewards: [{ kind: 'pattern', skill: 'hex' }] },
+      { id: 'well', kind: 'hunt', label: 'Capture Gravity Well from the Bender', skill: 'gravity_well', carrier: 'bender', xp: 60, rewards: [{ kind: 'pattern', skill: 'gravity_well' }, { kind: 'module', module: 'psi_lab' }] },
+      { id: 'hex', kind: 'hunt', label: 'Capture Hex from Whisper', skill: 'hex', carrier: 'whisper', xp: 60, rewards: [{ kind: 'pattern', skill: 'hex' }, { kind: 'implant', implant: 'kill_switch' }] },
     ],
     requires: { core: 2, contracts: [] },
   },
@@ -701,7 +705,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'rampage', kind: 'hunt', primary: true, label: 'Capture Rampage from the Butcher', skill: 'rampage', carrier: 'butcher', xp: 260, rewards: [{ kind: 'pattern', skill: 'rampage' }, { kind: 'artifact', artifact: 'butchers_hook' }] },
-      { id: 'ap', kind: 'hunt', label: 'Capture AP Round from Hawkeye', skill: 'ap_round', carrier: 'eye', xp: 70, rewards: [{ kind: 'pattern', skill: 'ap_round' }] },
+      { id: 'ap', kind: 'hunt', label: 'Capture AP Round from Hawkeye', skill: 'ap_round', carrier: 'eye', xp: 70, rewards: [{ kind: 'pattern', skill: 'ap_round' }, { kind: 'implant', implant: 'nanite_blood' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.6, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
     ],
     requires: { core: 3, contracts: ['warlords_den'] },
@@ -725,7 +729,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'lancer', kind: 'hunt', primary: true, label: 'Capture Lancer Beam from the Overseer', skill: 'lancer_beam', carrier: 'overseer', xp: 260, rewards: [{ kind: 'pattern', skill: 'lancer_beam' }] },
-      { id: 'deflector', kind: 'hunt', label: 'Capture Deflector Field from Shieldwall', skill: 'deflector_field', carrier: 'shield', xp: 70, rewards: [{ kind: 'pattern', skill: 'deflector_field' }] },
+      { id: 'deflector', kind: 'hunt', label: 'Capture Deflector Field from Shieldwall', skill: 'deflector_field', carrier: 'shield', xp: 70, rewards: [{ kind: 'pattern', skill: 'deflector_field' }, { kind: 'implant', implant: 'shield_capacitor' }] },
+      { id: 'ilse', kind: 'rescue', label: 'Reach Sergeant Varga', item: 'Ilse', at: 0.5, xp: 90, rewards: [{ kind: 'recruit', crew: 'ilse' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.8, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
     ],
     requires: { core: 3, contracts: ['tesla_works'] },
@@ -749,7 +754,7 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'ram', kind: 'hunt', primary: true, label: 'Capture Battering Ram from the Ram', skill: 'battering_ram', carrier: 'ram', xp: 260, rewards: [{ kind: 'pattern', skill: 'battering_ram' }] },
-      { id: 'camo', kind: 'hunt', label: 'Capture Camo Cloak from Ghost', skill: 'camo_cloak', carrier: 'ghost', xp: 70, rewards: [{ kind: 'pattern', skill: 'camo_cloak' }] },
+      { id: 'camo', kind: 'hunt', label: 'Capture Camo Cloak from Ghost', skill: 'camo_cloak', carrier: 'ghost', xp: 70, rewards: [{ kind: 'pattern', skill: 'camo_cloak' }, { kind: 'implant', implant: 'reflex_coil' }] },
       { id: 'rune', kind: 'retrieve', label: 'Pry out a void rune', item: 'Rune of the Long Night', at: 0.8, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Long Night' }] },
     ],
     requires: { core: 3, contracts: ['burrow_deep'] },
@@ -773,7 +778,8 @@ export const CONTRACTS: ContractDef[] = [
     ],
     objectives: [
       { id: 'storm', kind: 'hunt', primary: true, label: 'Capture Psychic Storm from the Harbinger', skill: 'psychic_storm', carrier: 'harbinger', xp: 260, rewards: [{ kind: 'pattern', skill: 'psychic_storm' }] },
-      { id: 'link', kind: 'hunt', label: 'Capture Empathic Link from the Cantor', skill: 'empathic_link', carrier: 'cantor', xp: 70, rewards: [{ kind: 'pattern', skill: 'empathic_link' }] },
+      { id: 'link', kind: 'hunt', label: 'Capture Empathic Link from the Cantor', skill: 'empathic_link', carrier: 'cantor', xp: 70, rewards: [{ kind: 'pattern', skill: 'empathic_link' }, { kind: 'implant', implant: 'cortex_link' }] },
+      { id: 'sable', kind: 'rescue', label: 'Free Sable from the choir loft', item: 'Sable', at: 0.5, xp: 90, rewards: [{ kind: 'recruit', crew: 'sable' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.6, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
     ],
     requires: { core: 3, contracts: ['whisper_market'] },

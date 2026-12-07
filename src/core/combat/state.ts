@@ -76,6 +76,8 @@ export interface CombatUnit {
   artifact?: string;
   /** Phoenix-style last stands are spent once per fight. */
   lastStandUsed?: boolean;
+  /** Extra turns for this unit's summons. */
+  summonTurns?: number;
 }
 
 /** One successful capture. `isNew` = not in the archive (or captured earlier this fight). */
@@ -128,6 +130,8 @@ export interface UnitSpawn {
   hp?: number;
   /** Socketed artifact. */
   artifact?: string;
+  /** Extra turns for this unit's summons (the ship's fabricator). */
+  summonTurns?: number;
 }
 
 export interface CombatSetup {

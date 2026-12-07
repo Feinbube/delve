@@ -1,15 +1,16 @@
 import {
-  BASE_MEDGEL,
+  contractMedgel,
   CORE_TIERS,
   DISCIPLINES,
   DISCIPLINE_DEFS,
   getArtifact,
   getImplant,
-  getPlant,
   keySources,
   partySize,
   patternSources,
+  MODULES,
   PLANTS,
+  rewardSources,
   SKILLS,
   type Discipline,
 } from '../../core';
@@ -63,7 +64,7 @@ export function renderShipStatus(app: App): HTMLElement {
   const meta = app.meta;
   const core = CORE_TIERS[meta.ship.core - 1]!;
   const next = CORE_TIERS.find((c) => c.tier === meta.ship.core + 1);
-  const medgel = BASE_MEDGEL + meta.ship.plants.reduce((n, id) => n + getPlant(id).medgel, 0);
+  const medgel = contractMedgel(meta);
   const runeSources = keySources({ kind: 'rune' }).map((c) => c.name);
   const psiSources = keySources({ kind: 'psi' }).map((c) => c.name);
   return h(
@@ -85,7 +86,14 @@ export function renderShipStatus(app: App): HTMLElement {
         { class: 'ship-card' },
         h('h3', null, 'Hydroponics'),
         h('b', null, `${medgel} med-gel per contract`),
-        ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted' }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
+        ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'plant' && r.plant === p.id) }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
+      ),
+      h(
+        'div',
+        { class: 'ship-card' },
+        h('h3', null, 'Modules'),
+        h('b', null, `${meta.ship.modules.length} of ${MODULES.length} restored`),
+        ...MODULES.map((m) => h('p', { class: meta.ship.modules.includes(m.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'module' && r.module === m.id) }, `${meta.ship.modules.includes(m.id) ? '✓' : '✗'} ${m.name}: ${m.description}`)),
       ),
       h(
         'div',
@@ -116,4 +124,9 @@ export function renderShipStatus(app: App): HTMLElement {
       ),
     ),
   );
+}
+
+function foundOn(match: Parameters<typeof rewardSources>[0]): string {
+  const where = rewardSources(match).map((c) => c.name);
+  return where.length ? `Found on: ${where.join(', ')}` : 'Not on any contract yet';
 }

@@ -9,6 +9,7 @@ import {
   getEnemy,
   getArtifact,
   getImplant,
+  getModule,
   getPlant,
   getSkill,
   type ContractDef,
@@ -68,6 +69,8 @@ export function rewardLabel(reward: Reward): string {
     }
     case 'plant':
       return `Plant: ${getPlant(reward.plant).name}`;
+    case 'module':
+      return `Ship module: ${getModule(reward.module).name}`;
     case 'core':
       return `Power core Mk ${reward.tier === 2 ? 'II' : 'III'}`;
   }

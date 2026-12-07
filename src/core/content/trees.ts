@@ -73,13 +73,13 @@ const pattern = (id: string, branch: number, row: number, name: string, skill: S
 });
 
 /** A void skill: needs a void rune. */
-const voidSkill = (id: string, branch: number, row: number, name: string, skill: SkillId, parent: string): NodeSpec => ({
+const voidSkill = (id: string, branch: number, row: number, name: string, skill: SkillId, parent: string, cost = 1): NodeSpec => ({
   id,
   branch,
   row,
   name,
   parent,
-  cost: 1,
+  cost,
   grants: { kind: 'skill', skill },
   key: { kind: 'rune' },
 });
@@ -133,6 +133,8 @@ export const TREES: ClassTree[] = [
     pattern('warcry', 2, 0, 'War Cry', 'war_cry', null),
     pattern('pounce', 2, 1, 'Pounce', 'pounce', 'tether'),
     voidSkill('horizon', 2, 1, 'Event Horizon', 'event_horizon', 'tether'),
+    voidSkill('gravity', 2, 2, 'Gravity Slam', 'gravity_slam', 'horizon'),
+    voidSkill('aegis', 2, 2, 'Void Aegis', 'void_aegis', 'horizon'),
     pattern('intimidate', 2, 1, 'Intimidate', 'intimidate', 'warcry'),
     pattern('slam', 2, 2, 'Seismic Slam', 'seismic_slam', 'pounce', 2),
     pattern('gutpunch', 2, 2, 'Gut Punch', 'gut_punch', 'intimidate'),
@@ -147,6 +149,8 @@ export const TREES: ClassTree[] = [
     pattern('carbine', 0, 1, 'Burst Carbine', 'burst_carbine', 'rail'),
     passive('steady', 0, 2, 'Steady Aim', '+1 accuracy', { accuracy: 1 }, 'quickdraw'),
     voidSkill('null', 0, 2, 'Null Round', 'null_round', 'quickdraw'),
+    voidSkill('hollowpoint', 0, 3, 'Hollow Point', 'hollow_point', 'null'),
+    voidSkill('rift', 0, 3, 'Rift Step', 'rift_step', 'null'),
     pattern('coilgun', 0, 2, 'Coilgun', 'coilgun', 'carbine'),
     pattern('deadeye', 0, 3, 'Deadeye', 'deadeye', 'steady', 2),
     pattern('ap', 0, 3, 'AP Round', 'ap_round', 'steady'),
@@ -185,6 +189,8 @@ export const TREES: ClassTree[] = [
     pattern('chain', 0, 1, 'Chain Lightning', 'chain_lightning', 'arc'),
     passive('cells', 0, 2, 'Overcharged Cells', '+1 accuracy', { accuracy: 1 }, 'rivet'),
     voidSkill('vacuum', 0, 2, 'Vacuum Charge', 'vacuum_charge', 'rivet'),
+    voidSkill('collapse', 0, 3, 'Collapse Field', 'collapse_field', 'vacuum'),
+    voidSkill('entropy', 0, 3, 'Entropy Cell', 'entropy_cell', 'vacuum'),
     pattern('emp', 0, 2, 'EMP Burst', 'emp_burst', 'chain'),
     pattern('overload', 0, 3, 'Overload Pulse', 'overload_pulse', 'cells', 2),
     pattern('gauss', 0, 3, 'Gauss Driver', 'gauss_driver', 'cells'),
@@ -240,6 +246,8 @@ export const TREES: ClassTree[] = [
     pattern('medidrone', 1, 3, 'Medi-Drone', 'medi_drone', 'defib'),
     start('stim', 2, 0, 'Combat Stim', 'combat_stim'),
     voidSkill('ward', 2, 1, 'Hollow Ward', 'hollow_ward', 'stim'),
+    voidSkill('nulltransfusion', 2, 2, 'Null Transfusion', 'null_transfusion', 'ward'),
+    voidSkill('suture', 2, 2, 'Void Suture', 'void_suture', 'ward'),
     passive('reflexmods', 2, 1, 'Reflex Mods', '+2 initiative, +1 speed', { initiative: 2, speed: 1 }, 'stim'),
     pattern('adrenaline', 2, 1, 'Adrenaline Shot', 'adrenaline_shot', 'stim'),
     passive('psishield', 2, 2, 'Psi Shielding', '+3 shield, +2 Mind saves', { maxShield: 3, saves: { mind: 2 } }, 'reflexmods', 1),
@@ -253,6 +261,8 @@ export const TREES: ClassTree[] = [
     start('spike', 0, 0, 'Mind Spike', 'mind_spike'),
     passive('focus', 0, 1, 'Psi Focus', '+1 power', { power: 1 }, 'spike', 1),
     voidSkill('unmaking', 0, 1, 'Unmaking', 'unmaking', 'spike'),
+    voidSkill('echo', 0, 2, 'Hollow Echo', 'hollow_echo', 'unmaking'),
+    voidSkill('oblivion', 0, 3, 'Oblivion', 'oblivion', 'echo', 2),
     pattern('lash', 0, 1, 'Psychic Lash', 'psychic_lash', 'spike'),
     passive('deepfocus', 0, 2, 'Deep Focus', '+1 accuracy', { accuracy: 1 }, 'focus', 1),
     pattern('hex', 0, 2, 'Hex', 'hex', 'lash'),

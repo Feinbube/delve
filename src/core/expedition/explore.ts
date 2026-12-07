@@ -2,12 +2,13 @@
  * Exploring a site: starting a contract, moving the party under fog of war, picking up
  * objectives, med-gel and extraction. Fights start when a hostile sees the crew.
  */
-import { BASE_MEDGEL, DISCIPLINE_DEFS, getContract, getEnemy, getPlant, type ContractId } from '../content';
+import { DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { isWalkable } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { createRng } from '../rng';
-import { barSkills, crewStats } from '../progression/crew';
+import { addBonus, barSkills, crewStats } from '../progression/crew';
+import { contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, UnitStats } from '../types';
 import { finishFight, startFight } from './fight';
@@ -37,6 +38,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
   const crew = party.map((id, i) => {
     const m = getMember(meta, id);
     const stats = crewStats(m);
+    for (const bonus of shipCrewBonuses(meta)) addBonus(stats, bonus);
     return {
       id: m.id,
       name: m.name,
@@ -76,7 +78,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
       };
     }),
   );
-  const medgel = BASE_MEDGEL + meta.ship.plants.reduce((sum, id) => sum + getPlant(id).medgel, 0);
+  const medgel = contractMedgel(meta);
   const exp: ExpeditionState = {
     contractId,
     map: site.map,
@@ -84,6 +86,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     zone: site.zone,
     airlock: site.airlock,
     crew,
+    perks: expeditionPerks(meta),
     hostiles,
     groups: site.groups.map((g) => ({ id: g.id, room: g.room, defeated: false })),
     objectives: site.objectives.map((o) => ({ id: o.id, pos: o.pos, done: false })),

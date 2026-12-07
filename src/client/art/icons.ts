@@ -90,6 +90,9 @@ const SKILL_GLYPH: Record<string, string> = {
   devour: 'jaw',
   deploy_turret: 'turret', combat_drone: 'drone', drone_swarm: 'drone', medi_drone: 'cross', spore_pod: 'leaf', unleash_hound: 'jaw',
   spawn_brood: 'claw', call_the_faithful: 'mask', phantom_double: 'swap',
+  // Void, second wave
+  gravity_slam: 'fist', void_aegis: 'shield', hollow_point: 'crosshair', rift_step: 'portal', collapse_field: 'vortex',
+  entropy_cell: 'grenade', null_transfusion: 'droplet', void_suture: 'cross', hollow_echo: 'hex', oblivion: 'vortex',
 };
 
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {

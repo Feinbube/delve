@@ -17,23 +17,67 @@ export const IMPLANTS: ImplantDef[] = [
   { id: 'reflex_booster', name: 'Reflex Booster', description: '+3 initiative, +1 speed and +1 Reflex saves.', bonus: { initiative: 3, speed: 1, saves: { reflex: 1 } } },
   { id: 'neural_lace', name: 'Neural Lace', description: '+4 shield and +2 Mind saves.', bonus: { maxShield: 4, saves: { mind: 2 } } },
   { id: 'adrenal_pump', name: 'Adrenal Pump', description: '+1 power.', bonus: { power: 1 } },
+  // Arsenal: resistances, saves and trade-offs.
+  { id: 'thermal_lining', name: 'Thermal Lining', description: 'Resist thermal damage (half).', bonus: { affinities: { thermal: 'resist' } } },
+  { id: 'toxin_filter', name: 'Toxin Filter', description: 'Resist toxic damage (half) and +1 Body saves.', bonus: { affinities: { toxic: 'resist' }, saves: { body: 1 } } },
+  { id: 'faraday_mesh', name: 'Faraday Mesh', description: 'Resist energy damage (half).', bonus: { affinities: { energy: 'resist' } } },
+  { id: 'psi_damper', name: 'Psi Damper', description: 'Resist psionic damage (half) and +1 Mind saves.', bonus: { affinities: { psionic: 'resist' }, saves: { mind: 1 } } },
+  { id: 'ablative_plates', name: 'Ablative Plates', description: 'Resist kinetic damage (half), but -1 speed.', bonus: { affinities: { kinetic: 'resist' }, speed: -1 } },
+  { id: 'cortex_link', name: 'Cortex Link', description: '+2 initiative and +1 accuracy.', bonus: { initiative: 2, accuracy: 1 } },
+  { id: 'bone_lacing', name: 'Bone Lacing', description: '+10 max HP.', bonus: { maxHp: 10 } },
+  { id: 'shield_capacitor', name: 'Shield Capacitor', description: '+6 shield.', bonus: { maxShield: 6 } },
+  { id: 'synthetic_muscle', name: 'Synthetic Muscle', description: '+1 power and +1 speed, but -4 max HP.', bonus: { power: 1, speed: 1, maxHp: -4 } },
+  { id: 'kill_switch', name: 'Kill Switch', description: '+2 power, but -1 Defense.', bonus: { power: 2, defense: -1 } },
+  { id: 'gyro_stabilizer', name: 'Gyro Stabilizer', description: '+2 accuracy, but -1 speed.', bonus: { accuracy: 2, speed: -1 } },
+  { id: 'reflex_coil', name: 'Reflex Coil', description: '+2 Reflex saves and +1 Defense.', bonus: { saves: { reflex: 2 }, defense: 1 } },
+  { id: 'iron_will', name: 'Iron Will Chip', description: '+3 Mind saves.', bonus: { saves: { mind: 3 } } },
+  { id: 'leg_servos', name: 'Leg Servos', description: '+2 speed.', bonus: { speed: 2 } },
+  { id: 'nanite_blood', name: 'Nanite Blood', description: '+5 max HP and +1 Body saves.', bonus: { maxHp: 5, saves: { body: 1 } } },
 ];
 
+/** What a plant growing in hydroponics gives every contract. */
 export interface PlantDef {
   id: PlantId;
   name: string;
   description: string;
-  /** Extra med-gel the crew brings on every contract once it grows in hydroponics. */
-  medgel: number;
+  /** Extra med-gel the crew brings on every contract. */
+  medgel?: number;
+  /** Stats every crew member gets on contracts. */
+  crewBonus?: StatBonus;
+  /** Extra XP from contracts, in percent. */
+  xpPercent?: number;
 }
 
 export const PLANTS: PlantDef[] = [
-  {
-    id: 'lumen_vine',
-    name: 'Lumen Vine',
-    description: 'A glowing vine that seals wounds. In the hydroponics bay it gives +1 med-gel on every contract.',
-    medgel: 1,
-  },
+  { id: 'lumen_vine', name: 'Lumen Vine', description: 'A glowing vine that seals wounds: +1 med-gel on every contract.', medgel: 1 },
+  { id: 'ghost_orchid', name: 'Ghost Orchid', description: 'Pale petals that numb pain: +1 med-gel on every contract.', medgel: 1 },
+  { id: 'ironroot', name: 'Ironroot', description: 'A bitter tea of iron-rich roots: every crew member +4 max HP.', crewBonus: { maxHp: 4 } },
+  { id: 'shield_lichen', name: 'Shield Lichen', description: 'Conductive lichen for shield cells: every crew member +2 shield.', crewBonus: { maxShield: 2 } },
+  { id: 'focus_lotus', name: 'Focus Lotus', description: 'Calming blooms: every crew member +1 initiative and +1 Mind saves.', crewBonus: { initiative: 1, saves: { mind: 1 } } },
+  { id: 'quickthorn', name: 'Quickthorn', description: 'A stimulant shrub: every crew member +1 Reflex saves.', crewBonus: { saves: { reflex: 1 } } },
+  { id: 'bitter_kelp', name: 'Bitter Kelp', description: 'Toxin-binding kelp: every crew member +1 Body saves.', crewBonus: { saves: { body: 1 } } },
+  { id: 'memory_fern', name: 'Memory Fern', description: 'Its spores sharpen recall: +10% XP from contracts.', xpPercent: 10 },
+];
+
+export type ModuleId = string;
+
+/**
+ * Ship modules: rooms of the Magpie restored with salvage brought home from contracts.
+ * Each has one fixed effect (progression/ship.ts reads them).
+ */
+export interface ModuleDef {
+  id: ModuleId;
+  name: string;
+  description: string;
+}
+
+export const MODULES: ModuleDef[] = [
+  { id: 'med_bay', name: 'Med Bay', description: '+1 med-gel per contract, and crew downed in a fight get up with a quarter of their HP instead of 1.' },
+  { id: 'sensor_suite', name: 'Sensor Suite', description: 'The crew see 2 tiles further on expeditions.' },
+  { id: 'fabricator', name: 'Fabricator', description: 'Drones, turrets and other crew summons last 1 turn longer.' },
+  { id: 'armory', name: 'Armory', description: 'Every crew member +1 accuracy.' },
+  { id: 'psi_lab', name: 'Psi Lab', description: '+1 psi point every time a contract is completed.' },
+  { id: 'training_deck', name: 'Training Deck', description: '+15% XP from contracts.' },
 ];
 
 /** Power core tiers: party size and the contract tier the board offers. */

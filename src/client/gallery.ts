@@ -21,7 +21,7 @@ const section = (title: string, items: [string, HTMLCanvasElement][], scale = 6)
 };
 
 section('Crew', DISCIPLINES.map((d) => [d, crewSprite(d)]));
-for (const faction of ['scavengers', 'synthetics', 'xenos', 'cult'] as const) {
+for (const faction of ['scavengers', 'synthetics', 'xenos', 'cult', 'hollow'] as const) {
   section(faction, ENEMIES.filter((e) => e.faction === faction).map((e) => [e.id, hostileSprite(e.id)]));
 }
 section('Summons', SUMMONS.map((s) => [s.id, hostileSprite(s.id)]));

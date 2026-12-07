@@ -31,7 +31,8 @@ export function sightArea(exp: ExpeditionState, from: Vec, range: number): Vec[]
 /** Tile indices the crew can see right now. */
 export function visibleTiles(exp: ExpeditionState): Set<number> {
   const out = new Set<number>();
-  for (const c of exp.crew) for (const p of sightArea(exp, c.pos, VISION_RANGE)) out.add(idx(exp, p));
+  const range = VISION_RANGE + (exp.perks?.vision ?? 0);
+  for (const c of exp.crew) for (const p of sightArea(exp, c.pos, range)) out.add(idx(exp, p));
   return out;
 }
 

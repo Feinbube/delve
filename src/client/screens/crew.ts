@@ -1,10 +1,13 @@
 import {
   BAR_SIZE,
   crewStats,
+  DISCIPLINES,
   DISCIPLINE_DEFS,
+  nodeCost,
   equipArtifact,
   getArtifact,
   getImplant,
+  getNode,
   getSkill,
   getTree,
   implantSockets,
@@ -15,13 +18,17 @@ import {
   levelProgress,
   nodeStatus,
   respec,
+  SECONDARY_LEVEL,
+  secondaryBlocker,
   setBarSlot,
+  setSecondary,
   skillPoints,
   SOCKET_LEVELS,
   unlockedSkills,
   unlockNode,
   validateBar,
   type CrewMember,
+  type Discipline,
   type SkillId,
   type TreeNode,
 } from '../../core';
@@ -56,7 +63,7 @@ export function renderCrew(app: App): HTMLElement {
           },
         },
         spriteImg(crewSprite(m.discipline), 2, 'px portrait'),
-        h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${DISCIPLINE_DEFS[m.discipline].name}`)),
+        h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${className(m)}`)),
         points > 0 ? h('span', { class: 'badge new' }, `${points} pt`) : null,
       );
     }),
@@ -67,7 +74,6 @@ export function renderCrew(app: App): HTMLElement {
 function detail(app: App, m: CrewMember): HTMLElement {
   const stats = crewStats(m);
   const prog = levelProgress(m.xp);
-  const def = DISCIPLINE_DEFS[m.discipline];
   const head = h(
     'div',
     { class: 'crew-head' },
@@ -75,7 +81,7 @@ function detail(app: App, m: CrewMember): HTMLElement {
     h(
       'div',
       { class: 'crew-head-info' },
-      h('h2', null, `${m.name} · ${def.name}`),
+      h('h2', null, `${m.name} · ${className(m)}`),
       h('p', { class: 'muted' }, m.bio),
       h(
         'div',
@@ -98,7 +104,58 @@ function detail(app: App, m: CrewMember): HTMLElement {
       ),
     ),
   );
-  return h('div', { class: 'crew-detail' }, head, barEditor(app, m), tree(app, m), implants(app, m), artifactSocket(app, m));
+  return h(
+    'div',
+    { class: 'crew-detail' },
+    head,
+    barEditor(app, m),
+    tree(app, m, m.discipline),
+    secondaryPicker(app, m),
+    m.secondary ? tree(app, m, m.secondary) : null,
+    implants(app, m),
+    artifactSocket(app, m),
+  );
+}
+
+function className(m: CrewMember): string {
+  const primary = DISCIPLINE_DEFS[m.discipline].name;
+  return m.secondary ? `${primary}/${DISCIPLINE_DEFS[m.secondary].name}` : primary;
+}
+
+/** PRG-16: pick a second class whose skill nodes this crew member can also unlock. */
+function secondaryPicker(app: App, m: CrewMember): HTMLElement {
+  const locked = levelOf(m.xp) < SECONDARY_LEVEL;
+  const choose = (d: Discipline | null) => {
+    if (d === m.secondary) return;
+    const lose = m.nodes.some((id) => getNode(id).discipline !== m.discipline);
+    if (lose && !window.confirm(`Change ${m.name}'s secondary class? Points spent in the old one come back; runes and psi points used there are lost.`)) return;
+    setSecondary(app.meta, m.id, d);
+    app.refresh();
+  };
+  return h(
+    'div',
+    { class: 'secondary' },
+    h('h3', null, 'Secondary class'),
+    h(
+      'p',
+      { class: 'muted' },
+      locked
+        ? `Opens at level ${SECONDARY_LEVEL}: unlock the skills of a second class (not its passives). Its starting skills cost 1 point each.`
+        : 'Unlock skills from a second class tree (not its passives); its starting skills cost 1 point each. Switching refunds those points.',
+    ),
+    h(
+      'div',
+      { class: 'secondary-pick' },
+      h('button', { class: `small${m.secondary === null ? ' on' : ''}`, disabled: locked, onclick: () => choose(null) }, 'None'),
+      ...DISCIPLINES.filter((d) => d !== m.discipline).map((d) =>
+        h(
+          'button',
+          { class: `small${m.secondary === d ? ' on' : ''}`, disabled: !!secondaryBlocker(m, d), title: DISCIPLINE_DEFS[d].role, onclick: () => choose(d) },
+          DISCIPLINE_DEFS[d].name,
+        ),
+      ),
+    ),
+  );
 }
 
 function barEditor(app: App, m: CrewMember): HTMLElement {
@@ -165,8 +222,9 @@ function place(app: App, m: CrewMember, id: SkillId): void {
   app.refresh();
 }
 
-function tree(app: App, m: CrewMember): HTMLElement {
-  const t = getTree(m.discipline);
+function tree(app: App, m: CrewMember, discipline: Discipline): HTMLElement {
+  const t = getTree(discipline);
+  const secondary = discipline !== m.discipline;
   const points = skillPoints(m);
   const columns = t.branches.map((branch, b) => {
     const nodes = t.nodes.filter((n) => n.branch === b);
@@ -189,8 +247,8 @@ function tree(app: App, m: CrewMember): HTMLElement {
     h(
       'div',
       { class: 'tree-head' },
-      h('h3', null, `${DISCIPLINE_DEFS[m.discipline].name} tree · ${points} skill point${points === 1 ? '' : 's'} free`),
-      m.nodes.some((id) => !t.nodes.find((n) => n.id === id)?.start)
+      h('h3', null, `${DISCIPLINE_DEFS[discipline].name} tree${secondary ? ' (secondary)' : ''} · ${points} skill point${points === 1 ? '' : 's'} free`),
+      !secondary && m.nodes.some((id) => !t.nodes.find((n) => n.id === id)?.start)
         ? h(
             'button',
             {
@@ -206,7 +264,9 @@ function tree(app: App, m: CrewMember): HTMLElement {
           )
         : null,
     ),
-    h('p', { class: 'muted' }, 'Two points per level: skills cost 1 (elites 2), passives 2. Nodes with a key also need the pattern, schematic, rune or psi points from a contract: the board shows where.'),
+    secondary
+      ? h('p', { class: 'muted' }, 'Skills only: passives of a secondary class stay locked.')
+      : h('p', { class: 'muted' }, 'Two points per level: skills cost 1 (elites 2), passives 2. Nodes with a key also need the pattern, schematic, rune or psi points from a contract: the board shows where.'),
     h('div', { class: 'branches' }, ...columns),
   );
 }
@@ -220,7 +280,7 @@ function nodeButton(app: App, m: CrewMember, node: TreeNode): HTMLElement {
   const title = [
     node.name,
     grant.kind === 'skill' ? `${getSkill(grant.skill).slot} skill · ${skillMeta(getSkill(grant.skill))}\n${getSkill(grant.skill).description}` : grant.label,
-    `Cost: ${node.cost} point${node.cost === 1 ? '' : 's'}`,
+    `Cost: ${nodeCost(m, node)} point${nodeCost(m, node) === 1 ? '' : 's'}`,
     key ? `Key: ${key}${where.length ? ` (${where.join(', ')})` : ''}` : null,
     ...status.missing.map((x) => `✗ ${x}`),
   ]
@@ -241,7 +301,7 @@ function nodeButton(app: App, m: CrewMember, node: TreeNode): HTMLElement {
       },
     },
     grant.kind === 'skill' ? icon(grant.skill, 2) : h('span', { class: 'passive-glyph' }, '+'),
-    h('span', { class: 'node-name' }, node.name, h('small', null, status.state === 'unlocked' ? 'unlocked' : `${node.cost} pt${key ? ` · ${key.replace(' (used up)', '')}` : ''}`)),
+    h('span', { class: 'node-name' }, node.name, h('small', null, status.state === 'unlocked' ? 'unlocked' : `${nodeCost(m, node)} pt${key ? ` · ${key.replace(' (used up)', '')}` : ''}`)),
   );
 }
 

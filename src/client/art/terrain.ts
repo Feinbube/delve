@@ -28,6 +28,7 @@ export const THEMES: Record<EnemyFaction, Theme> = {
   synthetics: { floor: '#1e2633', wallTop: '#0c1119', wallFace: '#2f3c52', platform: '#34445c', accent: '#4fd8ff', light: '#7fe4ff', decal: '#2a5a70', ambient: 'rgba(4,8,16,0.45)' },
   xenos: { floor: '#1f1e2a', wallTop: '#0e0c14', wallFace: '#2c2638', platform: '#363245', accent: '#b6ff4a', light: '#c6ff7a', decal: '#4a2a5a', ambient: 'rgba(8,4,14,0.55)' },
   cult: { floor: '#231d24', wallTop: '#100b0f', wallFace: '#3a2630', platform: '#3e3040', accent: '#ff5a5a', light: '#ff7a6a', decal: '#6e2234', ambient: 'rgba(14,4,8,0.55)' },
+  hollow: { floor: '#1b1d26', wallTop: '#07080c', wallFace: '#2a2c3c', platform: '#30334a', accent: '#9a8cff', light: '#c0b4ff', decal: '#2a2050', ambient: 'rgba(6,4,16,0.6)' },
 };
 
 export interface StaticLight {

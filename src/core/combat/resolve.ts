@@ -172,6 +172,7 @@ export function summonUnits(state: CombatState, caster: CombatUnit, skill: Skill
     if (u.summon?.ownerId === caster.id && u.summon.skillId === skill.id && u.state !== 'dead') dismissSummon(u, 'replaced', events);
   }
   const def = getSummon(effect.summon);
+  const turns = effect.duration + (caster.summonTurns ?? 0);
   const ids: UnitId[] = [];
   let at = state.order.indexOf(caster.id) + 1;
   for (const pos of summonTiles(state, target, effect.count ?? 1)) {
@@ -194,14 +195,14 @@ export function summonUnits(state: CombatState, caster: CombatUnit, skill: Skill
       statuses: [],
       state: 'active',
       economy: { action: false, bonus: false, reaction: true, movement: 0 },
-      summon: { ownerId: caster.id, skillId: skill.id, turnsLeft: effect.duration },
+      summon: { ownerId: caster.id, skillId: skill.id, turnsLeft: turns },
     };
     state.units.push(unit);
     state.order.splice(at, 0, id);
     if (at <= state.turnIndex) state.turnIndex += 1;
     at += 1;
     ids.push(id);
-    events.push({ type: 'summoned', unitId: id, ownerId: caster.id, summonId: def.id, pos: { ...pos }, turns: effect.duration });
+    events.push({ type: 'summoned', unitId: id, ownerId: caster.id, summonId: def.id, pos: { ...pos }, turns });
     applySurfaceAt(state, unit, events);
   }
   return ids;

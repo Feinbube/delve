@@ -2,8 +2,8 @@
  * Crew levels, derived stats and skill bars. Level, skill points, sockets and stats are
  * computed from XP, nodes and implants; only those are stored.
  */
-import { DISCIPLINE_DEFS, getImplant, getNode, getSkill, hasSkill } from '../content';
-import type { SkillId, StatBonus, UnitStats } from '../types';
+import { DISCIPLINE_DEFS, getImplant, getNode, getSkill, hasSkill, type TreeNode } from '../content';
+import type { Affinity, DamageType, SkillId, StatBonus, UnitStats } from '../types';
 import type { CrewMember } from './meta';
 
 /** XP needed to reach each level (index 0 = level 1). */
@@ -30,15 +30,26 @@ export function levelProgress(xp: number): { level: number; into: number; needed
   return { level, into: xp - base, needed: XP_THRESHOLDS[level]! - base };
 }
 
-export function spentPoints(member: Pick<CrewMember, 'nodes'>): number {
-  return member.nodes.reduce((sum, id) => sum + getNode(id).cost, 0);
+/** Level at which a crew member may take a secondary class (PRG-16). */
+export const SECONDARY_LEVEL = 4;
+
+/**
+ * What a node costs this crew member. Secondary-class nodes cost at least 1 point:
+ * the other class's starting skills are not free.
+ */
+export function nodeCost(member: Pick<CrewMember, 'discipline'>, node: TreeNode): number {
+  return node.discipline === member.discipline ? node.cost : Math.max(1, node.cost);
+}
+
+export function spentPoints(member: Pick<CrewMember, 'nodes' | 'discipline'>): number {
+  return member.nodes.reduce((sum, id) => sum + nodeCost(member, getNode(id)), 0);
 }
 
 /** Skill points per level after the first: skills cost 1 (elites 2), passives 2. */
 export const POINTS_PER_LEVEL = 2;
 
 /** Unspent skill points: two per level after the first. */
-export function skillPoints(member: Pick<CrewMember, 'xp' | 'nodes'>): number {
+export function skillPoints(member: Pick<CrewMember, 'xp' | 'nodes' | 'discipline'>): number {
   return (levelOf(member.xp) - 1) * POINTS_PER_LEVEL - spentPoints(member);
 }
 
@@ -47,12 +58,19 @@ export function implantSockets(member: Pick<CrewMember, 'xp'>): number {
   return SOCKET_LEVELS.filter((l) => level >= l).length;
 }
 
-function addBonus(stats: UnitStats, bonus: StatBonus): void {
+export function addBonus(stats: UnitStats, bonus: StatBonus): void {
   for (const key of ['maxHp', 'maxShield', 'defense', 'speed', 'initiative', 'accuracy', 'power'] as const) {
     stats[key] += bonus[key] ?? 0;
   }
   for (const [save, value] of Object.entries(bonus.saves ?? {})) stats.saves[save as keyof UnitStats['saves']] += value ?? 0;
+  for (const [type, affinity] of Object.entries(bonus.affinities ?? {}) as [DamageType, Affinity][]) {
+    const current = stats.affinities?.[type];
+    if (current && AFFINITY_RANK[current] >= AFFINITY_RANK[affinity]) continue;
+    stats.affinities = { ...stats.affinities, [type]: affinity };
+  }
 }
+
+const AFFINITY_RANK: Record<Affinity, number> = { vulnerable: 0, resist: 1, immune: 2 };
 
 /** Combat stats: class base + levels + tree passives + implants. */
 export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants'>): UnitStats {

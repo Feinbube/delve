@@ -17,7 +17,7 @@ src/
       enemies.ts           Hostile stat blocks and skill bars
       crew.ts              Classes (base stats) and every crew member who can join
       trees.ts             Class skill trees: branches, nodes, costs and keys
-      items.ts             Implants and other collectibles
+      items.ts             Implants, plants, ship modules, core tiers
       contracts.ts         The bounty board: sites, enemy groups, objectives, rewards
       index.ts             Lookups by id + validateContent()
     combat/
@@ -34,8 +34,11 @@ src/
       meta.ts              MetaState (the save): roster, known patterns, inventory,
                            ship, contract records; createNewMeta
       crew.ts              Levels and XP, skill points, derived stats, skill bars
-      tree.ts              Node status (unlocked / available / locked and why), unlockNode
+      tree.ts              Node status (unlocked / available / locked and why), unlockNode,
+                           respec, secondary class (setSecondary; nodeCost in crew.ts)
       board.ts             Which contracts are offered, requirements, reward summaries
+      ship.ts              Plants and modules as numbers: med-gel, crew bonuses, XP %,
+                           expedition perks (vision, downed HP, summon turns)
     expedition/
       mapgen.ts            Site generation from a contract's fixed seed: room shapes,
                            corridors, hull and space, themes, placement of groups and objectives
@@ -233,10 +236,17 @@ contract (validated).
 
 ### Add a collectible
 
-Implants live in `content/items.ts`. A contract reward is a `Reward` union in
-`content/contracts.ts` (`pattern`, `schematic`, `implant`, `psi`, `rune`, `recruit`,
-`plant`, `core`). A new reward kind needs a case in `expedition/results.ts#grantReward`
-and a line in `progression/board.ts#rewardLabel`.
+Implants, plants and modules live in `content/items.ts`. A contract reward is a `Reward`
+union in `content/contracts.ts` (`pattern`, `schematic`, `implant`, `artifact`, `psi`,
+`rune`, `recruit`, `plant`, `module`, `core`). A new reward kind needs a case in
+`expedition/results.ts#grantReward` and a line in `progression/board.ts#rewardLabel`;
+`content/index.ts#rewardSources` finds the contracts that pay one.
+
+What plants and modules do is read only in `progression/ship.ts`: med-gel and crew stat
+bonuses are applied in `startExpedition`, XP in `previewResult`, and the rest becomes
+`ExpeditionState.perks` (vision in `vision.ts`, downed HP in `finishFight`, summon turns
+via `UnitSpawn.summonTurns` into `summonUnits`). `tests/ship.test.ts` checks that every
+implant, plant, module and artifact is paid by some contract.
 
 ### Add a contract
 

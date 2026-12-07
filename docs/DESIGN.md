@@ -62,12 +62,31 @@ The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a
 | Bridge: bounty board | Lists contracts you can take | Power core tier (more and bigger contracts) |
 | Crew quarters | Levels, skill trees, skill bars, implant sockets | Recruited crew |
 | Reactor | Shows the power core tier: party size and contract tier | Power cores |
-| Hydroponics | Med-gel brought on each contract | The Lumen Vine |
-| Fabricator | Drone recipes (🔭 build drones for the Engineer) | Drone recipes |
+| Hydroponics | Med-gel, crew stats or XP on every contract | 8 plants |
+| Modules | Rooms restored with salvage: one fixed perk each | 6 modules |
 | Archive | Every skill pattern and schematic the ship knows | Captures and finds |
 
 Power core tiers: **Mk I** (party 3, small sites), **Mk II** (party 4, medium sites),
 **Mk III** (party 5, large sites).
+
+**Hydroponics** grows every plant you bring home; each gives something on every contract:
+Lumen Vine and Ghost Orchid +1 med-gel each, Ironroot +4 max HP, Shield Lichen +2 shield,
+Focus Lotus +1 initiative and Mind saves, Quickthorn +1 Reflex saves, Bitter Kelp +1 Body
+saves (all for every crew member), Memory Fern +10% XP.
+
+**Modules** are rooms of the Magpie restored with salvage, paid by contract objectives:
+
+| Module | Perk |
+|---|---|
+| Med Bay | +1 med-gel; crew downed in a fight get up with a quarter of their HP instead of 1 |
+| Sensor Suite | The crew see 2 tiles further on expeditions |
+| Fabricator | Crew summons (turrets, drones, hounds...) last 1 turn longer |
+| Armory | Every crew member +1 accuracy on contracts |
+| Psi Lab | +1 psi point whenever a contract is completed |
+| Training Deck | +15% XP from contracts |
+
+All of it is read in one place (`progression/ship.ts`) and frozen onto the expedition at
+launch, so a contract never changes under you.
 
 ## Contracts (bounty board) ✅
 
@@ -98,8 +117,15 @@ Rules:
 
 ### Crew
 - Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
-- You start with two crew (Rook, Vanguard; Sabine, Marksman). Others join through rescue
-  contracts.
+- You start with two crew (Rook, Vanguard; Sabine, Marksman). Ten more join through rescue
+  objectives (12 in all: Vanguard Rook, Dutch, Ilse; Marksman Sabine, Kaia, Wren; Engineer
+  Taro, Juno; Medic Mireille, Oren; Psion Ves'tari, Sable). A recruit joins at the level of
+  the least experienced crew member, so late rescues can keep up.
+- **Secondary class** (Guild Wars dual profession): from level 4 a crew member may take a
+  second class. They can then unlock that class's **skill** nodes (with the same keys),
+  never its passives; its starting skills cost 1 point instead of 0. Changing or dropping
+  the secondary class refunds its points (runes and psi points are not refunded). A
+  Vanguard/Medic heals; a Marksman/Engineer lays turrets behind the rifle line.
 - Each crew member levels up individually from contract XP. Every crew member on the
   contract gets the XP for each objective brought home, plus 5 XP per threat point of the
   hostiles defeated.
@@ -134,8 +160,16 @@ very different builds. **Respec** at the crew quarters is free and refunds every
 runes and psi points that nodes used up are not refunded.
 
 ### Implants
-Implants (Reflex Booster, Subdermal Plating, Targeting Eye, Neural Lace) go into implant
-sockets. Installing one consumes it, so you choose who gets it.
+Implants go into implant sockets (levels 3 and 6). Installing one consumes it, so you
+choose who gets it. 20 implants in three kinds:
+- **Flat stats:** Targeting Eye, Subdermal Plating, Reflex Booster, Neural Lace, Adrenal
+  Pump, Cortex Link, Bone Lacing, Shield Capacitor, Reflex Coil, Iron Will Chip, Leg
+  Servos, Nanite Blood.
+- **Resistances:** Thermal Lining, Toxin Filter, Faraday Mesh, Psi Damper and Ablative
+  Plates halve one damage type (the stronger affinity wins when several apply). Ablative
+  Plates cost 1 speed.
+- **Trade-offs:** Synthetic Muscle (+1 power and speed, -4 max HP), Kill Switch (+2 power,
+  -1 Defense), Gyro Stabilizer (+2 accuracy, -1 speed).
 
 ### Artifacts ✅
 Every crew member has **one artifact socket**. Artifacts are never used up: swap them on
@@ -174,9 +208,9 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
 | Psi point | — (stackable) | Retrieved | Psion nodes |
 | Void rune | Rune of Hollowing | Retrieved | Void skill node of any class |
 | Recruit | Taro (Engineer) | Rescued | Joins the roster |
-| Plant | Lumen Vine | Retrieved | Hydroponics: +1 med-gel per contract |
+| Plant | Lumen Vine | Retrieved | Hydroponics: med-gel, crew stats or XP per contract |
+| Ship module | Med Bay | Retrieved | A fixed perk on every contract |
 | Power core | Core Mk II | Retrieved | Reactor tier: party size, contract tier |
-| Drone recipe 🔭 | Sentry turret | Retrieved | Fabricator: upgrades summons |
 
 ## Expeditions (exploring a site) ✅
 

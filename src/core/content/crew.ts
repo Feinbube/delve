@@ -107,6 +107,11 @@ export const CREW: CrewSeed[] = [
   { id: 'vestari', name: "Ves'tari", discipline: 'psion', bio: 'Signal-touched psion who hunts the cult that made her.' },
   { id: 'kaia', name: 'Kaia Moreno', discipline: 'marksman', bio: 'Bounty hunter who owes the wrong people.' },
   { id: 'dutch', name: 'Dutch Halloran', discipline: 'vanguard', bio: 'Salvage diver with more titanium than bone.' },
+  { id: 'wren', name: 'Wren Achterberg', discipline: 'marksman', bio: 'Prison-ship sharpshooter. Never says what she was in for.' },
+  { id: 'juno', name: 'Juno Strand', discipline: 'engineer', bio: 'Demolitions tech who sealed herself in a fuse vault when the walkers woke.' },
+  { id: 'oren', name: 'Oren Haskell', discipline: 'medic', bio: 'Field medic, struck off for treating the wrong side. Still treats everyone.' },
+  { id: 'ilse', name: 'Ilse Varga', discipline: 'vanguard', bio: 'Breach-team sergeant, the last of her squad. Hits doors and foes the same way.' },
+  { id: 'sable', name: 'Sable', discipline: 'psion', bio: 'Choir defector who still hears the hymn at night, and answers it with violence.' },
 ];
 
 /** The crew the Magpie starts with. */

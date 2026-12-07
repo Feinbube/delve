@@ -53,6 +53,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
       state: (s.hp ?? s.stats.maxHp) > 0 ? 'active' : 'downed',
       economy: { action: false, bonus: false, reaction: true, movement: 0 },
       ...(s.artifact ? { artifact: s.artifact } : {}),
+      ...(s.summonTurns ? { summonTurns: s.summonTurns } : {}),
     };
   });
 

@@ -434,6 +434,7 @@ const POD = [
 
 const SKIN = { s: '#c99a7a', S: '#8f6650' };
 const PALE = { s: '#b8c0b0', S: '#7e8a7c' };
+const HOLLOW = { s: '#9aa0b8', S: '#5e6280' };
 
 const HOSTILE_ART: Record<string, HostileArt> = {
   // Scavengers: patched leathers, goggles, scavenged metal.
@@ -480,6 +481,13 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   cult_gravitist: { rows: ROBED, palette: { ...PALE, a: '#101a2a', b: '#1f3050', c: '#3a5a8a', e: '#6de8ff', g: '#c9d3e0', G: '#6c7a8f' } },
   cult_blood_priest: { rows: ROBED, palette: { ...PALE, a: '#3a0a10', b: '#6e1420', c: '#a82a38', e: '#ff4b4b', g: '#e0d0b0', G: '#8a7a5a' } },
   cult_harbinger: { rows: HIEROPHANT, palette: { ...PALE, a: '#101014', b: '#24242e', c: '#c9a24a', d: '#c9a24a', D: '#7a5a1a', e: '#6de8ff' } },
+  hollow_husk: { rows: THRALL, palette: { ...HOLLOW, h: '#14141c', v: '#9a8cff', e: '#c0b4ff', V: '#9a8cff', a: '#1f2030', b: '#3a3c52', c: '#5e6280', k: '#0a0a12' } },
+  hollow_drifter: { rows: HUMANOID, palette: { ...HOLLOW, h: '#20203a', v: '#c0b4ff', a: '#1a1a2e', b: '#34365a', c: '#5a5e8a', d: '#101020', k: '#07070e', g: '#9a8cff', G: '#4a3e9a' } },
+  hollow_warden: { rows: HUMANOID_BIG, palette: { ...HOLLOW, h: '#14141c', v: '#9a8cff', a: '#1a1a26', b: '#3a3c52', c: '#6a6e90', d: '#2a2050', D: '#4a3e9a', k: '#07070e' } },
+  hollow_mender: { rows: ROBED, palette: { ...HOLLOW, a: '#14142a', b: '#2a2c4c', c: '#4a4e7a', e: '#c0b4ff', g: '#e0e4f0', G: '#7a7ea0' } },
+  hollow_engine: { rows: MECH, palette: { a: '#14141c', e: '#9a8cff', E: '#e6e0ff', g: '#8a8ea8', G: '#4a4e66', b: '#2a2c40', c: '#4a4e6a', d: '#1a1a26', D: '#0e0e16', k: '#07070e' } },
+  hollow_seer: { rows: HIEROPHANT, palette: { ...HOLLOW, a: '#0e0e1a', b: '#22223a', c: '#9a8cff', d: '#9a8cff', D: '#4a3e9a', e: '#ffffff' } },
+  hollow_king: { rows: BOSS_HUMANOID, palette: { ...HOLLOW, h: '#9a8cff', v: '#ffffff', a: '#0e0e16', b: '#2a2c40', c: '#4a4e6a', d: '#14141c', e: '#c0b4ff', g: '#c9d3e0', G: '#4a3e9a', k: '#07070e' } },
   scav_houndmaster: { rows: HUMANOID, palette: { ...SKIN, h: '#5a3a22', v: '#ff9b3d', a: '#3a2e22', b: '#6e5a3e', c: '#9a8058', d: '#2a1e16', k: '#1d1814', g: '#9aa6b8', G: '#5a6576' } },
   // Summons (either side can call them).
   autoturret: { rows: TURRET, palette: { a: '#2a2f38', g: '#c9d3e0', G: '#6c7a8f', e: '#ffb347', E: '#fff2c4', d: '#3c4450', D: '#5a6576', k: '#15171c' } },

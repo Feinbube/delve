@@ -4,7 +4,8 @@
  */
 import { getContract, type ObjectiveDef, type Reward } from '../content';
 import { levelOf } from '../progression/crew';
-import { contractRecord, newCrewMember, type MetaState } from '../progression/meta';
+import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
+import { hasModule, xpBonusPercent } from '../progression/ship';
 import type { CrewId, SkillId } from '../types';
 import type { ExpeditionState } from './state';
 
@@ -37,7 +38,8 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
     .map((def) => ({ def, paid: !record.collected.includes(def.id) }));
-  const xp = objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp;
+  const base = objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp;
+  const xp = Math.round((base * (100 + xpBonusPercent(meta))) / 100);
   const levelUps = exp.crew.flatMap((c) => {
     const member = meta.roster.find((m) => m.id === c.id);
     if (!member) return [];
@@ -75,10 +77,13 @@ export function grantReward(meta: MetaState, reward: Reward): void {
       meta.inventory.runes += 1;
       return;
     case 'recruit':
-      if (!meta.roster.some((m) => m.id === reward.crew)) meta.roster.push(newCrewMember(reward.crew));
+      if (!meta.roster.some((m) => m.id === reward.crew)) meta.roster.push(newCrewMember(reward.crew, recruitXp(meta)));
       return;
     case 'plant':
       if (!meta.ship.plants.includes(reward.plant)) meta.ship.plants.push(reward.plant);
+      return;
+    case 'module':
+      if (!meta.ship.modules.includes(reward.module)) meta.ship.modules.push(reward.module);
       return;
     case 'core':
       meta.ship.core = Math.max(meta.ship.core, reward.tier) as 1 | 2 | 3;
@@ -108,7 +113,10 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
     for (const reward of o.def.rewards) grantReward(meta, reward);
     record.collected.push(o.def.id);
   }
-  if (result.completed) record.completed = true;
+  if (result.completed) {
+    record.completed = true;
+    if (hasModule(meta, 'psi_lab')) meta.inventory.psi += 1;
+  }
   for (const c of exp.crew) {
     const member = meta.roster.find((m) => m.id === c.id);
     if (member) member.xp += result.xp;

@@ -56,6 +56,8 @@ export interface StatBonus {
   accuracy?: number;
   power?: number;
   saves?: Partial<Record<SaveKind, number>>;
+  /** Resistances (or weaknesses). The strongest one for a damage type wins. */
+  affinities?: Partial<Record<DamageType, Affinity>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -272,7 +274,7 @@ export interface PropDef {
 // ---------------------------------------------------------------------------
 
 export type EnemyTier = 'minion' | 'standard' | 'elite' | 'boss';
-export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult';
+export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult' | 'hollow';
 
 export type SummonId = string;
 

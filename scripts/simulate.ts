@@ -25,6 +25,8 @@ import {
   getSkill,
   implantSockets,
   installImplant,
+  secondaryBlocker,
+  setSecondary,
   levelOf,
   partySize,
   recordLaunch,
@@ -33,6 +35,7 @@ import {
   type CombatEvent,
   type ContractDef,
   type CrewMember,
+  type Discipline,
   type MetaState,
 } from '../src/core';
 
@@ -107,8 +110,14 @@ function slotSiphon(party: CrewMember[], contract: ContractDef): void {
   setBarSlot(member, free >= 0 ? free : BAR_SIZE - 1, 'siphon');
 }
 
+/** The secondary class a sensible player picks at level 4 (PRG-16). */
+const SECONDARY: Record<Discipline, Discipline> = { vanguard: 'medic', marksman: 'engineer', engineer: 'marksman', medic: 'vanguard', psion: 'medic' };
+
 function levelUp(meta: MetaState): void {
-  for (const m of meta.roster) autoSpend(meta, m.id);
+  for (const m of meta.roster) {
+    if (!m.secondary && !secondaryBlocker(m, SECONDARY[m.discipline])) setSecondary(meta, m.id, SECONDARY[m.discipline]);
+    autoSpend(meta, m.id);
+  }
   for (const artifact of [...meta.inventory.artifacts]) {
     const m = meta.roster.find((x) => x.artifact === null);
     if (m) equipArtifact(meta, m.id, artifact);

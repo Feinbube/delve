@@ -1,9 +1,9 @@
 import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
 import { ARTIFACTS, type ArtifactDef } from './artifacts';
-import { CONTRACTS, type ContractDef, type ContractId } from './contracts';
+import { CONTRACTS, type ContractDef, type ContractId, type Reward } from './contracts';
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
-import { IMPLANTS, PLANTS, type ImplantDef, type PlantDef } from './items';
+import { IMPLANTS, MODULES, PLANTS, type ImplantDef, type ModuleDef, type PlantDef } from './items';
 import { PROPS } from './props';
 import { SKILLS } from './skills';
 import { STATUSES, SURFACES } from './statuses';
@@ -39,6 +39,7 @@ const props = indexById(PROPS, 'prop');
 const crewSeeds = indexById(CREW, 'crew');
 const implants = indexById(IMPLANTS, 'implant');
 const plants = indexById(PLANTS, 'plant');
+const modules = indexById(MODULES, 'module');
 const contracts = indexById(CONTRACTS, 'contract');
 const artifacts = indexById(ARTIFACTS, 'artifact');
 const nodes = indexById(
@@ -63,6 +64,7 @@ export const hasSkill = (id: SkillId): boolean => skills.has(id);
 export const getCrewSeed = (id: CrewId): CrewSeed => lookup(crewSeeds, id, 'crew member');
 export const getImplant = (id: string): ImplantDef => lookup(implants, id, 'implant');
 export const getPlant = (id: string): PlantDef => lookup(plants, id, 'plant');
+export const getModule = (id: string): ModuleDef => lookup(modules, id, 'module');
 export const getContract = (id: ContractId): ContractDef => lookup(contracts, id, 'contract');
 export const getArtifact = (id: string): ArtifactDef => lookup(artifacts, id, 'artifact');
 export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
@@ -95,6 +97,11 @@ export function keySources(key: { kind: 'pattern'; skill: SkillId } | { kind: 'r
       }),
     ),
   );
+}
+
+/** Contracts that pay a reward matching `match` (implants, plants, modules, artifacts...). */
+export function rewardSources(match: (r: Reward) => boolean): ContractDef[] {
+  return CONTRACTS.filter((c) => c.objectives.some((o) => o.rewards.some(match)));
 }
 
 /** Skills every unit has without slotting them. */

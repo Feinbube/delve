@@ -25,18 +25,18 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | PRG-13 | Skill bars can only be changed on the ship and are locked for a contract. | Must | ✅ |
 | PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). Free, at the crew quarters. | Could | ✅ |
 | PRG-15 | Conditional passives (e.g. "+1d4 damage against Burning targets") so bars have combos: artifacts, one socket per crew member, 21 of them, each paid by a contract. | Should | ✅ |
-| PRG-16 | A secondary class per crew member (Guild Wars dual profession). | Could | 🔭 |
+| PRG-16 | A secondary class per crew member from level 4 (Guild Wars dual profession): its skill nodes, not its passives; switching refunds. | Could | ✅ |
 
 ## SHP: The ship (hub)
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| SHP-1 | The hub is the *Magpie*: stations for the bounty board, crew quarters, reactor, hydroponics, workshop and archive (the fabricator comes with SHP-6). | Must | ✅ |
+| SHP-1 | The hub is the *Magpie*: stations for the bounty board, crew quarters, reactor, hydroponics, modules and archive. | Must | ✅ |
 | SHP-2 | The power core tier (Mk I–III) sets party size (3/4/5) and which contracts are offered. | Must | ✅ |
 | SHP-3 | Installing a power core collectible raises the tier. | Must | ✅ |
-| SHP-4 | The Lumen Vine adds +1 med-gel to every contract (base 2). | Must | ✅ |
+| SHP-4 | Plants in hydroponics give every contract med-gel (base 2), crew stats or XP; 8 plants. | Must | ✅ |
 | SHP-5 | The archive lists every pattern and schematic owned and every one still missing, with its source contract. | Should | ✅ |
-| SHP-6 | The fabricator turns drone recipes into Engineer drone skills (summons). | Could | 🔭 |
+| SHP-6 | Ship modules restored from contract salvage, each a fixed perk: med bay, sensor suite, fabricator (summons last longer), armory, psi lab, training deck. | Could | ✅ |
 
 ## CON: Contracts
 

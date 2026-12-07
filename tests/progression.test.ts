@@ -153,7 +153,7 @@ describe('skill trees', () => {
   it('refuses nodes from another class tree', () => {
     const meta = createNewMeta();
     getMember(meta, 'sabine').xp = XP_THRESHOLDS[5]!;
-    expect(() => unlockNode(meta, 'sabine', 'van.heavy')).toThrow(/vanguard/);
+    expect(() => unlockNode(meta, 'sabine', 'van.heavy')).toThrow(/Only for Vanguards/);
   });
 
   it('autoSpend picks available nodes and fills the bar', () => {

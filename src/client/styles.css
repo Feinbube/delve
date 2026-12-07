@@ -203,6 +203,9 @@ input.seed { width: 7rem; }
 .pool-skill.siphon { border-color: var(--capture); color: var(--capture-hi); }
 .pool-skill.slot-elite { border-color: #8a7020; }
 .tree { margin-top: 0.4rem; }
+.secondary { margin-top: 0.8rem; }
+.secondary-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.secondary-pick button.on { border-color: var(--accent, #4fd8ff); color: var(--accent, #4fd8ff); }
 .tree-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
 .branch { padding: 0.5rem; border: 1px solid var(--line); background: rgba(4, 7, 13, 0.6); }

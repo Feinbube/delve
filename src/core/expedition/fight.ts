@@ -49,6 +49,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     skills: [...c.skills],
     hp: c.hp,
     ...(c.artifact ? { artifact: c.artifact } : {}),
+    ...(exp.perks?.summonTurns ? { summonTurns: exp.perks.summonTurns } : {}),
   }));
   const hostiles = exp.hostiles.filter((h) => h.alive && groups.includes(h.group));
   for (const h of hostiles) {
@@ -158,7 +159,7 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   for (const c of exp.crew) {
     const unit = combat.units.find((u) => u.id === c.id)!;
     c.pos = { ...unit.pos };
-    c.hp = unit.state === 'active' ? unit.hp : 1;
+    c.hp = unit.state === 'active' ? unit.hp : Math.max(1, Math.floor(c.stats.maxHp * (exp.perks?.downedHp ?? 0)));
   }
   let xp = 0;
   for (const h of exp.hostiles) {

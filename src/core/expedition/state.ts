@@ -20,6 +20,13 @@ export interface ExpeditionCrew {
   artifact?: string;
 }
 
+/** Ship perks an expedition carries (progression/ship.ts). Missing on older saves. */
+export interface ExpeditionPerkState {
+  vision: number;
+  downedHp: number;
+  summonTurns: number;
+}
+
 export interface ExpeditionHostile {
   id: string;
   template: TemplateId;
@@ -59,6 +66,7 @@ export interface ExpeditionState {
   zone: number[];
   airlock: Vec;
   crew: ExpeditionCrew[];
+  perks?: ExpeditionPerkState;
   hostiles: ExpeditionHostile[];
   groups: ExpeditionGroup[];
   objectives: ExpeditionObjective[];

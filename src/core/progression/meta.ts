@@ -4,7 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
-import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type ImplantId, type NodeId, type PlantId } from '../content';
+import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar } from './crew';
 
@@ -14,6 +14,8 @@ export interface CrewMember {
   id: CrewId;
   name: string;
   discipline: Discipline;
+  /** Secondary class (from level 4): its skill nodes can be unlocked too, not its passives. */
+  secondary: Discipline | null;
   bio: string;
   xp: number;
   /** Unlocked skill tree nodes (starting nodes included). */
@@ -39,17 +41,23 @@ export interface MetaState {
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
   inventory: { psi: number; runes: number; implants: ImplantId[]; artifacts: ArtifactId[] };
-  ship: { core: 1 | 2 | 3; plants: PlantId[] };
+  ship: { core: 1 | 2 | 3; plants: PlantId[]; modules: ModuleId[] };
   contracts: Record<ContractId, ContractRecord>;
   stats: { launched: number; extractions: number; wipes: number };
 }
 
-export function newCrewMember(id: CrewId): CrewMember {
+/** Recruits join at the level of the least experienced crew member, so they can keep up. */
+export function recruitXp(meta: MetaState): number {
+  return meta.roster.length ? Math.min(...meta.roster.map((m) => m.xp)) : 0;
+}
+
+export function newCrewMember(id: CrewId, xp = 0): CrewMember {
   const seed = getCrewSeed(id);
   const tree = TREES.find((t) => t.discipline === seed.discipline)!;
   const member: CrewMember = {
     ...seed,
-    xp: 0,
+    secondary: null,
+    xp,
     nodes: tree.nodes.filter((n) => n.start).map((n) => n.id),
     implants: [],
     artifact: null,
@@ -65,7 +73,7 @@ export function createNewMeta(): MetaState {
     roster: STARTING_ROSTER.map(newCrewMember),
     known: [...STARTER_SKILLS],
     inventory: { psi: 0, runes: 0, implants: [], artifacts: [] },
-    ship: { core: 1, plants: [] },
+    ship: { core: 1, plants: [], modules: [] },
     contracts: {},
     stats: { launched: 0, extractions: 0, wipes: 0 },
   };
@@ -94,6 +102,10 @@ export function isCurrentSave(data: unknown): data is MetaState {
 /** Fill in fields newer than the save (artifacts came after META_VERSION 2 saves existed). */
 export function normalizeMeta(meta: MetaState): MetaState {
   meta.inventory.artifacts ??= [];
-  for (const m of meta.roster) m.artifact ??= null;
+  meta.ship.modules ??= [];
+  for (const m of meta.roster) {
+    m.artifact ??= null;
+    m.secondary ??= null;
+  }
   return meta;
 }
