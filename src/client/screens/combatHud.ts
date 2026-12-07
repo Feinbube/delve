@@ -906,14 +906,14 @@ export class CombatHud {
   }
 }
 
-export function hpBar(u: { hp: number; shield: number; faction: string; stats: { maxHp: number; maxShield: number } }): HTMLElement {
+export function hpBar(u: { hp: number; shield: number; faction: string; stats: { maxHp: number; maxShield: number }; summon?: unknown }): HTMLElement {
   const hp = Math.max(0, Math.min(100, (100 * u.hp) / u.stats.maxHp));
   const sh = u.stats.maxShield > 0 ? Math.max(0, Math.min(100, (100 * u.shield) / u.stats.maxShield)) : 0;
   return h(
     'div',
     { class: `hpbar ${u.faction}` },
     h('div', { class: 'hp', style: { width: `${hp}%` } }),
-    u.faction === 'hostile' ? h('div', { class: 'tick', title: 'Below this line a siphon can start' }) : null,
+    u.faction === 'hostile' && !u.summon ? h('div', { class: 'tick', title: 'Below this line a siphon can start' }) : null,
     u.stats.maxShield > 0 ? h('div', { class: 'sh', style: { width: `${sh}%` } }) : null,
     h('span', null, `${u.hp}/${u.stats.maxHp}${u.stats.maxShield > 0 ? ` · ${u.shield} sh` : ''}`),
   );

@@ -108,7 +108,7 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
     case 'revived':
       return `${name(e.unitId)} is back on their feet (${e.hp} HP).`;
     case 'summoned':
-      return `  ${name(e.ownerId)} calls a ${name(e.unitId)} (${e.turns} turns).`;
+      return `  ${name(e.ownerId)} calls ${/^[AEIOU]/i.test(name(e.unitId)) ? 'an' : 'a'} ${name(e.unitId)} (${e.turns} turns).`;
     case 'unsummoned':
       return e.reason === 'expired'
         ? `  ${name(e.unitId)} powers down.`
