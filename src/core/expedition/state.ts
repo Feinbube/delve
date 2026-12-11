@@ -139,6 +139,8 @@ export interface ExpeditionState {
   sneaking?: boolean;
   /** Set while phase is 'parley'. */
   parley?: PendingParley | null;
+  /** Story beats already fired (indexes into content/stories.ts for this contract). */
+  beatsSeen?: number[];
 }
 
 /** What happened while exploring (clients animate these). */
@@ -161,6 +163,8 @@ export type ExploreEvent =
   | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[]; heard?: number[] }
   | { type: 'fightEnded'; outcome: 'victory' | 'defeat'; xp: number }
   | { type: 'healed'; crewId: CrewId; amount: number }
+  /** A story beat: someone says a line (`crewId` when a crew member in the party speaks). */
+  | { type: 'story'; beat: number; speaker: string; crewId?: CrewId; line: string }
   | { type: 'extracted' };
 
 export const THEME_NAMES: Record<RoomTheme, string> = {

@@ -14,6 +14,9 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
       { class: 'panel center' },
       h('div', { class: 'banner-kicker' }, contract.name),
       h('h1', null, extracted ? (result.completed ? 'CONTRACT COMPLETE' : 'EXTRACTED') : 'CREW LOST'),
+      extracted && result.epilogue?.length
+        ? h('div', { class: 'epilogue' }, ...result.epilogue.map((l) => h('p', null, h('b', null, l.speaker), `“${l.line}”`)))
+        : null,
       extracted
         ? h(
             'div',

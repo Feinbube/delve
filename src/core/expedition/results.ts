@@ -8,6 +8,7 @@ import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../pro
 import { hasModule, xpBonusPercent } from '../progression/ship';
 import type { CrewId, SkillId } from '../types';
 import type { ExpeditionState } from './state';
+import { epilogue, type StoryLine } from './story';
 
 export interface ResultObjective {
   def: ObjectiveDef;
@@ -28,6 +29,8 @@ export interface ExpeditionResult {
   levelUps: { crewId: CrewId; from: number; to: number }[];
   /** Items back to the stores: what was left on the belts, plus the restock. */
   supplies: Record<SkillId, number>;
+  /** Closing lines of the contract's story (only when the primary objective came home). */
+  epilogue?: StoryLine[];
 }
 
 /** Leftover belt charges plus the quartermaster's restock. */
@@ -65,6 +68,8 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
     xp,
     levelUps,
     supplies: returnedSupplies(exp),
+    // The closing lines assume the job got done.
+    epilogue: objectives.some((o) => o.def.primary) ? epilogue(exp) : [],
   };
 }
 

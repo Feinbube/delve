@@ -53,6 +53,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CON-9 | At least 12 contracts across the tiers, including 4 tutorial contracts in tier 1. (Now 39: 9/13/10/7 by tier.) | Must | ✅ |
 | CON-11 | A fifth faction, the Hollow, fights with void skills; Gate Station Kestrel pays a Core Mk IV (party of six) that opens a tier-4 endgame ending at the Hollow King. | Should | ✅ |
 | CON-10 | Schematic skills (weapons and kits no enemy carries) come only from Retrieve objectives; every schematic has a contract. | Must | ✅ |
+| CON-13 | Every contract has story beats: lines from the client, the crew and named characters on arrival, on first sight of a group, on objectives, on defeating a group and after extraction (debrief). Each fires once; lines for absent crew are skipped. | Should | ✅ |
 | CON-12 | A difficulty setting on the ship (Story / Standard / Veteran) shifts every contract's threat by −1 / 0 / +1 (never below 1); the brief shows the threat played. Old saves keep their crew levels when the XP curve changes. | Should | ✅ |
 
 ## EXP: Expeditions

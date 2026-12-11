@@ -135,6 +135,22 @@ Rules:
 - A **wipe** sends the crew home with nothing from this contract: no items, no XP.
 - Completed contracts can be **replayed** for XP. Rewards already collected stay collected.
 
+### Story beats and named characters ✅
+
+Every contract tells a small story over comms. Each beat is one line and fires once:
+- **on arrival** (the client's briefing, often with a reply from the crew),
+- **when the crew first sees a group** (a named foe taunts them, a crew member sizes it up),
+- **when an objective is done** (a rescued recruit's first words, the client's relief),
+- **when a group is beaten**, and
+- **after extraction**, in the debrief, if the primary objective came home.
+
+Speakers are the client, the party's leader, a crew member of a given class ("the
+medic"), a specific crew member, or a named character: Knuckles, Gorran the Wall, Silver
+Jo, the Foundry Mind, the Hollow King. A line for a class or crew member who isn't along is
+skipped. Recruits speak on the contracts they are rescued from, and later on the ones
+they hire you for (Taro, Mireille, Kaia, Ves'tari), with their own portrait when they're
+in the party. Parleys (above, under Expeditions) add more lines from the other side.
+
 ## Crew, levels and skill trees ✅
 
 ### Crew

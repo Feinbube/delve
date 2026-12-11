@@ -273,6 +273,17 @@ skips calm groups (so they neither spot, hear nor join); `liveHostiles` still in
 them for ambushes, and `commitFight` clears `calm` on every group in a fight. The
 autopilot answers with `autopilot.ts#preferredParley`.
 
+### Add story beats
+
+Add `StoryBeat`s to the contract's entry in `content/stories.ts` (helpers `arrive`, `see`,
+`got`, `beaten`, `home`). A beat's id is its index, kept in `exp.beatsSeen`, so append new
+beats rather than reorder old ones (saves remember indexes). `expedition/story.ts` fires
+them: `arrivalBeats` (the client calls it when the expedition screen opens),
+`sightBeats` (after each step's `reveal` and after fights), `collectBeats` (in
+`collect` and `completeHunts`), `defeatBeats` (in `finishFight`), and `epilogue` (read by
+`previewResult`). They come out as `story` explore events, which the client shows in its
+comms box. `validateContent()` checks the groups, objectives and speakers they name.
+
 ### Add a tree node
 
 `content/trees.ts`: a node has an id, branch, parent, cost (skill points), what it grants

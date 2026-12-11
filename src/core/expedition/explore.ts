@@ -13,6 +13,7 @@ import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
 import { engage, finishFight } from './fight';
+import { collectBeats, sightBeats } from './story';
 import { generateSite } from './mapgen';
 import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
 import { reveal, spotter, watchingHostiles } from './vision';
@@ -291,7 +292,7 @@ function collect(exp: ExpeditionState): ExploreEvent[] {
     if (!by) continue;
     o.done = true;
     exp.haul.objectives.push(o.id);
-    events.push({ type: 'collected', objectiveId: o.id, by: by.id });
+    events.push({ type: 'collected', objectiveId: o.id, by: by.id }, ...collectBeats(exp, o.id));
   }
   for (const cache of exp.caches ?? []) {
     if (cache.taken) continue;
@@ -325,7 +326,10 @@ function hostileTicks(exp: ExpeditionState, events: ExploreEvent[], crewMoves: {
     if (k === 0 && crewMoves.length > 0) events.push({ type: 'stepped', moves: crewMoves, ...(moves.length ? { hostiles: moves } : {}) });
     else if (moves.length > 0) events.push({ type: 'stepped', moves: [], hostiles: moves });
     events.push(...doors);
-    if (doors.length > 0) reveal(exp);
+    if (doors.length > 0) {
+      reveal(exp);
+      events.push(...sightBeats(exp));
+    }
     if (checkSpotted(exp, events)) return true;
   }
   return false;
@@ -354,7 +358,7 @@ export function moveParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo 
       if (openDoor(exp.map, step)) doors.push({ type: 'doorOpened', pos: { ...step }, by: c.id });
     }
     reveal(exp);
-    const picked = collect(exp);
+    const picked = [...sightBeats(exp), ...collect(exp)];
     if (spotter(exp, exp.crew)) {
       events.push({ type: 'stepped', moves }, ...doors, ...picked);
       checkSpotted(exp, events);

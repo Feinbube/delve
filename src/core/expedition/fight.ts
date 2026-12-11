@@ -10,6 +10,7 @@ import { floodFill, pathTo } from '../grid/path';
 import { forkSeed } from '../rng';
 import type { SkillId } from '../types';
 import type { ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
+import { collectBeats, defeatBeats, sightBeats } from './story';
 import { hostileSees, JOIN_RADIUS, liveHostiles, reveal, spotter, watchingHostiles } from './vision';
 
 /** XP for each threat point of hostiles defeated. */
@@ -261,8 +262,12 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
     }
   }
   exp.killXp += xp;
+  const beaten: number[] = [];
   for (const g of exp.groups) {
-    if (exp.hostiles.every((h) => h.group !== g.id || !h.alive)) g.defeated = true;
+    if (!g.defeated && exp.hostiles.every((h) => h.group !== g.id || !h.alive)) {
+      g.defeated = true;
+      beaten.push(g.id);
+    }
   }
 
   const events: ExploreEvent[] = [{ type: 'fightEnded', outcome: 'victory', xp }];
@@ -272,8 +277,9 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   exp.combat = null;
   exp.fightGroups = [];
   exp.phase = 'explore';
-  events.push(...completeHunts(exp));
+  events.push(...completeHunts(exp), ...defeatBeats(exp, beaten));
   reveal(exp);
+  events.push(...sightBeats(exp));
 
   // Anyone else watching starts the next fight (or parley) right away.
   const seen = spotter(exp, exp.crew);
@@ -309,7 +315,7 @@ export function completeHunts(exp: ExpeditionState): ExploreEvent[] {
     if (def?.kind === 'hunt' && exp.haul.patterns.includes(def.skill)) {
       o.done = true;
       exp.haul.objectives.push(o.id);
-      events.push({ type: 'collected', objectiveId: o.id, by: null });
+      events.push({ type: 'collected', objectiveId: o.id, by: null }, ...collectBeats(exp, o.id));
     }
   }
   return events;

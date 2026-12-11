@@ -1,10 +1,12 @@
 import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import { DISCIPLINES } from '../types';
 import { ARTIFACTS, type ArtifactDef } from './artifacts';
 import { CONTRACTS, type ContractDef, type ContractId, type Reward } from './contracts';
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
 import { IMPLANTS, MODULES, PLANTS, type ImplantDef, type ModuleDef, type PlantDef } from './items';
 import { PARLEYS, type ParleyDef, type ParleyId } from './parleys';
+import { STORIES } from './stories';
 import { PROPS } from './props';
 import { SET_PIECES, type SetPieceDef, type SetPieceId } from './setpieces';
 import { SKILLS } from './skills';
@@ -25,6 +27,7 @@ export * from './artifacts';
 export * from './setpieces';
 export * from './supplies';
 export * from './parleys';
+export * from './stories';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -272,6 +275,20 @@ function validateProgression(): string[] {
       if (o.desert && o.result === 'standDown') problems.push(`parley ${p.id}: deserting only matters before a fight`);
     }
   }
+  const disciplines: string[] = [...DISCIPLINES];
+  for (const c of CONTRACTS) {
+    const beats = STORIES[c.id] ?? [];
+    if (!beats.some((b) => b.trigger.on === 'arrive')) problems.push(`${c.id}: no arrival story beat`);
+    for (const b of beats) {
+      const t = b.trigger;
+      if ((t.on === 'see' || t.on === 'defeat') && !c.groups[t.group]) problems.push(`${c.id}: story beat for missing group ${t.group}`);
+      if (t.on === 'collect' && !c.objectives.some((o) => o.id === t.objective)) problems.push(`${c.id}: story beat for unknown objective ${t.objective}`);
+      const s = b.speaker;
+      const known = s === 'client' || s === 'lead' || disciplines.includes(s) || crewSeeds.has(s) || /^[A-Z]/.test(s);
+      if (!known) problems.push(`${c.id}: unknown story speaker ${s}`);
+    }
+  }
+  for (const id of Object.keys(STORIES)) if (!contracts.has(id)) problems.push(`stories: unknown contract ${id}`);
   for (const seed of CREW) {
     const recruitable = STARTING_ROSTER.includes(seed.id) || CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'recruit' && r.crew === seed.id)));
     if (!recruitable) problems.push(`crew ${seed.id}: never joins`);

@@ -1,6 +1,7 @@
 import {
   ambush,
   ambushBlocker,
+  arrivalBeats,
   chooseParley,
   DISCIPLINE_DEFS,
   getCrewSeed,
@@ -112,6 +113,10 @@ export class ExpeditionScreen implements Screen {
   private readonly toasts = h('div', { class: 'toasts' });
   private readonly hintBox = h('div', { class: 'hint hidden' });
   private readonly parleyBox = h('div', { class: 'parley hidden' });
+  /** Story lines over comms, one at a time. */
+  private readonly comms = h('div', { class: 'comms hidden', title: 'Click to skip' });
+  private commsQueue: Extract<ExploreEvent, { type: 'story' }>[] = [];
+  private commsTimer = 0;
   private readonly logEl = h('div', { class: 'combat-log' });
   private readonly contract: ContractDef;
   private hud: CombatHud | null = null;
@@ -162,7 +167,8 @@ export class ExpeditionScreen implements Screen {
 
     const canvas = this.world.canvas;
     canvas.className = 'world';
-    this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox);
+    this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox, this.comms);
+    this.comms.addEventListener('click', () => this.nextLine());
     canvas.addEventListener('mousemove', (ev) => this.handleHover(ev));
     canvas.addEventListener('mouseleave', () => {
       this.hoverTile = null;
@@ -211,12 +217,18 @@ export class ExpeditionScreen implements Screen {
       this.syncExplore(performance.now());
       this.renderExplore();
       this.hint('start');
+      const intro = arrivalBeats(exp);
+      if (intro.length > 0) {
+        this.app.persist();
+        this.say(intro);
+      }
     }
     this.frame = requestAnimationFrame(this.loop);
   }
 
   dispose(): void {
     this.disposed = true;
+    window.clearTimeout(this.commsTimer);
     cancelAnimationFrame(this.frame);
     this.resize.disconnect();
     window.removeEventListener('keydown', this.onKey);
@@ -589,6 +601,9 @@ export class ExpeditionScreen implements Screen {
         }
         return;
       }
+      case 'story':
+        this.say([e]);
+        return;
       case 'supplied': {
         const c = this.exp.crew.find((x) => x.id === e.crewId)!;
         const item = getSkill(e.item);
@@ -1071,6 +1086,37 @@ export class ExpeditionScreen implements Screen {
       h('button', { class: 'small', onclick: () => this.hintBox.classList.add('hidden') }, 'Got it'),
     ]);
     this.hintBox.classList.remove('hidden');
+  }
+
+  /** Queue story lines for the comms box. */
+  private say(events: ExploreEvent[]): void {
+    for (const e of events) if (e.type === 'story') this.commsQueue.push(e);
+    if (!this.commsTimer && this.commsQueue.length > 0) this.nextLine();
+  }
+
+  private nextLine(): void {
+    window.clearTimeout(this.commsTimer);
+    this.commsTimer = 0;
+    clear(this.comms);
+    const e = this.commsQueue.shift();
+    if (!e || this.disposed) {
+      this.comms.classList.add('hidden');
+      return;
+    }
+    const crew = e.crewId ? this.exp.crew.find((c) => c.id === e.crewId) : undefined;
+    const initials = e.speaker
+      .replace(/^The /, '')
+      .split(/\s+/)
+      .map((w) => w[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+    this.comms.className = `comms${crew ? ' crew' : ''}`;
+    this.comms.append(
+      crew ? spriteImg(crewSprite(crew.discipline), 3, 'px portrait') : h('div', { class: 'comms-badge' }, initials),
+      h('div', { class: 'comms-text' }, h('b', null, e.speaker), h('span', null, e.line)),
+    );
+    this.commsTimer = window.setTimeout(() => this.nextLine(), Math.max(4000, e.line.length * 60));
   }
 
   toast(text: string, kind: ToastKind, skillId?: SkillId, ms = 3500): void {

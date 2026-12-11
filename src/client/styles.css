@@ -463,3 +463,17 @@ canvas.world { display: block; }
 .parley-option:not(:disabled):hover { border-color: #fff; }
 .parley-option:disabled { opacity: 0.45; }
 .parley-option:disabled .parley-outcome { color: var(--warn); }
+
+/* Comms: story lines from clients, crew and named characters */
+.comms { position: absolute; left: 12px; top: 12px; z-index: 6; width: min(380px, 44%); display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.65rem; background: rgba(6, 10, 18, 0.95); border: 1px solid var(--line-2); border-left: 3px solid var(--elite); cursor: pointer; animation: toast-in 0.25s ease-out; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.comms.hidden { display: none; }
+.comms.crew { border-left-color: var(--accent); }
+.comms img { flex: none; display: block; }
+.comms-badge { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 0.85rem; color: #1a1406; background: var(--elite); }
+.comms-text { display: flex; flex-direction: column; gap: 2px; font-size: 0.84rem; line-height: 1.4; }
+.comms-text b { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--elite); }
+.comms.crew .comms-text b { color: var(--accent); }
+.comms-text span { color: #e6ecf5; }
+.epilogue { margin: 0.2rem auto 1rem; max-width: 560px; text-align: left; border-left: 3px solid var(--elite); padding: 0.3rem 0.8rem; background: rgba(255, 210, 74, 0.05); }
+.epilogue p { margin: 0.25rem 0; font-size: 0.9rem; line-height: 1.45; }
+.epilogue b { display: block; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--elite); }
