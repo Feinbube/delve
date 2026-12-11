@@ -4,13 +4,13 @@
 import { expireSurface } from '../combat/environment';
 import { applyCommand, createCombat, validateCommand } from '../combat/engine';
 import type { CombatEvent, CombatState, HuntTarget, UnitSpawn } from '../combat/state';
-import { getContract, getEnemy } from '../content';
+import { getContract, getEnemy, getParley } from '../content';
 import { octile, vecKey, type Vec } from '../geometry';
 import { floodFill, pathTo } from '../grid/path';
 import { forkSeed } from '../rng';
 import type { SkillId } from '../types';
-import type { ExpeditionState, ExploreEvent } from './state';
-import { hostileSees, JOIN_RADIUS, reveal, spotter, watchingHostiles } from './vision';
+import type { ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
+import { hostileSees, JOIN_RADIUS, liveHostiles, reveal, spotter, watchingHostiles } from './vision';
 
 /** XP for each threat point of hostiles defeated. */
 export const XP_PER_THREAT = 5;
@@ -22,7 +22,8 @@ export const NOISE_RANGE = 14;
  * member, and (repeatedly) any group within JOIN_RADIUS of a group already in.
  */
 export function involvedGroups(exp: ExpeditionState, seed: number[]): number[] {
-  const live = watchingHostiles(exp);
+  // Watching groups, plus the seed groups even if they had stood down (they are attacked).
+  const live = liveHostiles(exp).filter((h) => seed.includes(h.group) || !exp.groups[h.group]!.calm);
   const inFight = new Set(seed);
   for (const h of live) if (exp.crew.some((c) => hostileSees(exp, h, c.pos))) inFight.add(h.group);
   let grew = true;
@@ -39,7 +40,10 @@ export function involvedGroups(exp: ExpeditionState, seed: number[]): number[] {
   return [...inFight].sort((a, b) => a - b);
 }
 
-function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: string }): { state: CombatState; events: CombatEvent[] } {
+/**
+ * `ambush.surprised`: the groups that lose their first turn (default: all of them).
+ */
+function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: string; surprised?: number[] }): { state: CombatState; events: CombatEvent[] } {
   const units: UnitSpawn[] = exp.crew.map((c) => ({
     id: c.id,
     name: c.name,
@@ -89,7 +93,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     seed,
     archive: [...exp.known, ...exp.haul.patterns],
     hunts: openHunts(exp, hostiles.map((h) => h.id)),
-    ...(ambush ? { opener: ambush.opener, surprised: hostiles.map((h) => h.id) } : {}),
+    ...(ambush ? { opener: ambush.opener, surprised: hostiles.filter((h) => !ambush.surprised || ambush.surprised.includes(h.group)).map((h) => h.id) } : {}),
   });
   return combat;
 }
@@ -98,6 +102,9 @@ function commitFight(exp: ExpeditionState, groups: number[], combat: { state: Co
   forkSeed(exp.rng);
   const heard = raiseNoise(exp, groups);
   for (const h of exp.hostiles) if (groups.includes(h.group)) delete h.route;
+  // Attacking a group that stood down ends the truce.
+  for (const g of groups) delete exp.groups[g]!.calm;
+  exp.parley = null;
   exp.combat = combat.state;
   exp.fightGroups = groups;
   exp.phase = 'combat';
@@ -144,9 +151,40 @@ export function startFight(exp: ExpeditionState, seedGroups: number[]): ExploreE
   return commitFight(exp, groups, buildCombat(exp, groups), false);
 }
 
+/**
+ * A fight that opens out of a parley gone wrong for them: `group` is Surprised (others drawn
+ * in are not) and `opener` acts first.
+ */
+export function startParleyAmbush(exp: ExpeditionState, group: number, opener: string): ExploreEvent {
+  const groups = involvedGroups(exp, [group]);
+  return commitFight(exp, groups, buildCombat(exp, groups, { opener, surprised: [group] }), true);
+}
+
+/**
+ * A hostile spotted the crew. If its group talks first (a parley it hasn't had yet) and no
+ * other group is watching the crew, the expedition waits on the parley; otherwise the
+ * fight starts.
+ */
+export function engage(exp: ExpeditionState, seen: { hostile: ExpeditionHostile; crewId: string }): ExploreEvent[] {
+  const events: ExploreEvent[] = [{ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }];
+  const group = exp.groups[seen.hostile.group]!;
+  const parley = getContract(exp.contractId).groups[group.id]?.parley;
+  const othersWatching = watchingHostiles(exp).some((h) => h.group !== group.id && exp.crew.some((c) => hostileSees(exp, h, c.pos)));
+  if (parley && !group.talked && !othersWatching) {
+    getParley(parley);
+    group.talked = true;
+    exp.phase = 'parley';
+    exp.parley = { group: group.id, parley, crewId: seen.crewId, hostileId: seen.hostile.id };
+    events.push({ type: 'parley', group: group.id, parley, crewId: seen.crewId, hostileId: seen.hostile.id });
+    return events;
+  }
+  events.push(startFight(exp, [group.id]));
+  return events;
+}
+
 /** Groups an ambush on `target` would draw in: the target's group, or groups near the blast. */
 function ambushGroups(exp: ExpeditionState, target: Vec): number[] {
-  const live = watchingHostiles(exp);
+  const live = liveHostiles(exp);
   const hit = live.find((h) => h.pos.x === target.x && h.pos.y === target.y);
   if (hit) return [hit.group];
   return [...new Set(live.filter((h) => octile(h.pos, target) <= JOIN_RADIUS).map((h) => h.group))];
@@ -237,9 +275,9 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   events.push(...completeHunts(exp));
   reveal(exp);
 
-  // Anyone else watching starts the next fight right away.
+  // Anyone else watching starts the next fight (or parley) right away.
   const seen = spotter(exp, exp.crew);
-  if (seen) events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
+  if (seen) events.push(...engage(exp, seen));
   return events;
 }
 

@@ -58,8 +58,13 @@ export function isExplored(exp: ExpeditionState, p: Vec): boolean {
   return inBounds(exp.map, p) && exp.explored[idx(exp, p)] === 1;
 }
 
-/** Hostiles still out there (alive, not in a defeated group). */
+/** Hostiles watching for the crew (alive, not in a defeated group, not stood down). */
 export function watchingHostiles(exp: ExpeditionState): ExpeditionHostile[] {
+  return exp.hostiles.filter((h) => h.alive && !exp.groups[h.group]!.defeated && !exp.groups[h.group]!.calm);
+}
+
+/** Hostiles the crew can still attack: the watching ones and groups that stood down. */
+export function liveHostiles(exp: ExpeditionState): ExpeditionHostile[] {
   return exp.hostiles.filter((h) => h.alive && !exp.groups[h.group]!.defeated);
 }
 

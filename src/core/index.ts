@@ -26,5 +26,6 @@ export * from './expedition/mapgen';
 export * from './expedition/vision';
 export { ambush, ambushBlocker, completeHunts, finishFight, involvedGroups, NOISE_RANGE, raiseNoise, startFight, XP_PER_THREAT } from './expedition/fight';
 export * from './expedition/explore';
+export * from './expedition/parley';
 export * from './expedition/results';
 export * from './expedition/autopilot';

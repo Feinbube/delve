@@ -293,6 +293,25 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   groups within earshot leave their posts and come to look (they walk to spots near
   where the fight was). Clear a room fast, or expect company.
 
+### Parley: choices that skip or reshape fights ✅
+
+- Some groups **talk before they shoot**: scavenger gate crews, cult flocks, machines asking
+  for clearance, even a feeding xeno pack that hasn't made up its mind. When such a group is
+  the one that spots the crew (and nobody else is watching), the game pauses on its line and
+  a short list of options. It happens once per group.
+- Options can need a **class** ("[Engineer] Spoof a clinic staff ID"), a **skill on the bar**
+  (Intimidate) or a **named crew member** (Dutch knows the yard boss, Taro built the foundry
+  enforcers, Ves'tari and Sable know the cult's words). Some **cost** med-gel or belt items.
+  Every parley has at least one option anyone can pick.
+- Outcomes, shown on each option before you pick:
+  - **Fight:** the fight starts as usual.
+  - **Ambush:** the group is Surprised and the crew member who spoke acts first.
+  - **Stand down:** the group stays where it is and ignores the crew (no sight cone, no
+    noise, never joins a fight) until the crew attacks it. No fight means no XP from it.
+  - Extras: the **rank and file desert** before the fight (the leader stays), the **map is
+    revealed**, or they **hand over supplies**.
+- Groups with Hunt carriers never parley: a Hunt needs a fight.
+
 ## Maps ✅
 
 Sites are generated from a fixed seed per contract, from building blocks that read clearly:

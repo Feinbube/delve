@@ -72,6 +72,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | EXP-11 | Med-gel heals one crew member by half max HP out of combat. | Must | ✅ |
 | EXP-12 | The whole expedition, mid-fight included, is saved and restored on reload. | Must | ✅ |
 | EXP-13 | Stealth/sneak mode, noise, patrols and doors that block sight. | Should | ✅ |
+| EXP-14 | Parley: some groups talk when they spot the crew. Options gated by class, slotted skill or crew member, some with costs, lead to a fight, an ambush or a stand-down, and can thin the group, reveal the map or give supplies. | Should | ✅ |
 
 ## MAP: Site generation
 

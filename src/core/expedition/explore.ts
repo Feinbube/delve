@@ -12,7 +12,7 @@ import { contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression
 import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
-import { finishFight, startFight } from './fight';
+import { engage, finishFight } from './fight';
 import { generateSite } from './mapgen';
 import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
 import { reveal, spotter, watchingHostiles } from './vision';
@@ -157,12 +157,13 @@ function pathFor(exp: ExpeditionState, from: Vec, to: Vec): Vec[] | null {
   if (vecEq(from, to)) return [];
   const around = pathTo(floodFill(exp.map, from, { budget: Infinity, canPass: (p) => canWalk(exp, p) }), to);
   if (around) return around;
-  const still = (p: Vec) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && !h.route && vecEq(h.pos, p));
+  const still = (p: Vec) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && !h.route && !exp.groups[h.group]!.calm && vecEq(h.pos, p));
   return pathTo(floodFill(exp.map, from, { budget: Infinity, canPass: still }), to);
 }
 
+/** A hostile the crew can't walk past (a group that stood down lets the crew squeeze by). */
 function hostileOn(exp: ExpeditionState, p: Vec): boolean {
-  return exp.hostiles.some((h) => h.alive && vecEq(h.pos, p));
+  return exp.hostiles.some((h) => h.alive && !exp.groups[h.group]!.calm && vecEq(h.pos, p));
 }
 
 /** Hostile ticks per crew step: patrols get two steps while the crew sneaks. */
@@ -309,7 +310,7 @@ function checkSpotted(exp: ExpeditionState, events: ExploreEvent[]): boolean {
   if (!seen) return false;
   // Two crew may share a tile mid-walk; settle them before the fight.
   separate(exp);
-  events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
+  events.push(...engage(exp, seen));
   return true;
 }
 
@@ -425,6 +426,7 @@ export function useMedgel(exp: ExpeditionState, crewId: CrewId): ExploreEvent[] 
 
 /** Extraction needs a crew member at the airlock and no fight going on. */
 export function extractBlocker(exp: ExpeditionState): string | null {
+  if (exp.phase === 'parley') return 'Answer them first';
   if (exp.phase !== 'explore') return 'Not while fighting';
   if (!exp.crew.some((c) => chebyshev(c.pos, exp.airlock) <= 1)) return 'Get someone to the airlock';
   return null;

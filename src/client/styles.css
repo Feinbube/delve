@@ -443,3 +443,23 @@ canvas.world { display: block; }
   .insp-stats.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .screen.expedition { grid-template-columns: minmax(0, 1fr) 270px; }
 }
+
+/* Parley: a group talks before it shoots */
+.parley { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(640px, calc(100% - 32px)); background: rgba(6, 10, 18, 0.96); border: 1px solid var(--line-2); border-top: 2px solid var(--elite); padding: 0.7rem 0.85rem 0.8rem; z-index: 6; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
+.parley.hidden { display: none; }
+.parley-speaker { font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--elite); font-size: 0.8rem; }
+.parley-speaker small { display: inline; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.parley-line { margin: 0.35rem 0 0.6rem; font-size: 0.92rem; line-height: 1.45; color: #e6ecf5; }
+.parley-options { display: flex; flex-direction: column; gap: 4px; }
+.parley-option { display: grid; grid-template-columns: 18px 1fr; gap: 0 0.5rem; text-align: left; padding: 0.4rem 0.55rem; background: #0a1020; border: 1px solid var(--line-2); border-left: 3px solid var(--line-2); }
+.parley-option .key { grid-row: span 2; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); align-self: center; }
+.parley-say { font-size: 0.85rem; color: #e6ecf5; }
+.parley-say .tag { color: var(--utility); }
+.parley-say small { display: inline; color: var(--muted); }
+.parley-outcome { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+.parley-option.standDown { border-left-color: var(--heal); }
+.parley-option.ambush { border-left-color: var(--capture); }
+.parley-option.fight { border-left-color: var(--bad, #ff6b5a); }
+.parley-option:not(:disabled):hover { border-color: #fff; }
+.parley-option:disabled { opacity: 0.45; }
+.parley-option:disabled .parley-outcome { color: var(--warn); }

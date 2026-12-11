@@ -1,3 +1,4 @@
+import type { ParleyId } from './parleys';
 import type { SetPieceId } from './setpieces';
 import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
@@ -52,6 +53,8 @@ export interface GroupDef {
   patrol?: boolean;
   /** Stands on the set piece's guard marks (the target room must be a set piece). */
   piece?: boolean;
+  /** Talks before it shoots (content/parleys.ts). Never on a group with a Hunt carrier. */
+  parley?: ParleyId;
 }
 
 /** Everything a contract can pay. All of it is listed on the board before you go. */
@@ -183,7 +186,7 @@ export const CONTRACTS: ContractDef[] = [
     },
     site: { seed: 3313, rooms: 4, themes: ['cargo', 'barracks'], target: 'barracks' },
     groups: [
-      { at: 0.4, members: ['scav_rat', 'scav_rat'] },
+      { at: 0.4, members: ['scav_rat', 'scav_rat'], parley: 'rat_toll' },
       { at: 1, members: [named('scav_thug', 'knuckles', 'Knuckles'), 'scav_rat'] },
     ],
     objectives: [
@@ -230,7 +233,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 2,
     site: { seed: 5519, rooms: 5, themes: ['hydroponics', 'cargo', 'medbay'], target: 'medbay' },
     groups: [
-      { at: 0.3, members: ['rivet_drone', 'sentry_drone', 'rivet_drone'], patrol: true },
+      { at: 0.3, members: ['rivet_drone', 'sentry_drone', 'rivet_drone'], patrol: true, parley: 'drone_scan' },
       { at: 0.7, members: [named('sentry_drone', 'sentry'), 'rivet_drone', 'rivet_drone'] },
       { at: 1, members: ['sentry_drone', 'demolition_bot', 'rivet_drone'] },
     ],
@@ -252,7 +255,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor', piece: 'vault' },
     groups: [
-      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true },
+      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'heist_lockdown' },
       { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone'] },
       { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'], piece: true },
     ],
@@ -278,7 +281,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 7741, rooms: 7, themes: ['cargo', 'fuel_depot', 'breached', 'barracks'], target: 'barracks' },
     groups: [
-      { at: 0.25, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_rat'] },
+      { at: 0.25, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_rat'], parley: 'den_gate' },
       { at: 0.5, members: [named('scav_gunner', 'gunner'), 'scav_patcher', 'scav_rat'] },
       { at: 0.75, members: ['scav_firebug', 'scav_thug', 'scav_rat'], patrol: true },
       { at: 1, members: [named('scav_warlord', 'gorran', 'Gorran the Wall'), 'scav_thug', 'scav_rat', 'scav_rat'] },
@@ -325,7 +328,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 9967, rooms: 7, themes: ['barracks', 'cargo', 'medbay', 'chapel'], target: 'chapel', piece: 'chapel_altar' },
     groups: [
-      { at: 0.25, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall'] },
+      { at: 0.25, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall'], parley: 'chapel_flock' },
       { at: 0.5, members: [named('cult_zealot', 'zealot'), 'cult_thrall', 'cult_thrall'] },
       { at: 0.75, members: ['cult_acolyte', 'cult_zealot', 'cult_thrall'], patrol: true },
       { at: 1, members: ['cult_hierophant', 'cult_thrall', 'cult_acolyte', 'cult_thrall'], piece: true },
@@ -348,7 +351,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 10079, rooms: 6, themes: ['cargo', 'breached', 'barracks', 'medbay'], target: 'medbay' },
     groups: [
-      { at: 0.3, members: ['scav_rat', 'scav_gunner', 'scav_rat'], patrol: true },
+      { at: 0.3, members: ['scav_rat', 'scav_gunner', 'scav_rat'], patrol: true, parley: 'kaia_collectors' },
       { at: 0.6, members: [named('scav_patcher', 'patcher'), 'scav_thug', 'scav_rat'] },
       { at: 1, members: ['scav_gunner', 'scav_patcher', 'scav_thug', 'scav_firebug', 'scav_rat'] },
     ],
@@ -370,7 +373,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 4,
     site: { seed: 11083, rooms: 8, themes: ['foundry', 'cargo', 'fuel_depot', 'breached', 'foundry'], target: 'reactor' },
     groups: [
-      { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone'] },
+      { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone'], parley: 'foundry_work_order' },
       { at: 0.45, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone'] },
       { at: 0.7, members: ['demolition_bot', 'rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true },
       { at: 1, members: [named('warden_mech', 'warden'), 'sentry_drone', 'demolition_bot', 'rivet_drone'] },
@@ -399,7 +402,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 12097, rooms: 11, themes: ['cargo', 'breached', 'fuel_depot', 'barracks', 'medbay', 'cargo'], target: 'bridge', piece: 'scrap_throne' },
     groups: [
       { at: 0.15, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_rat', 'scav_thug'] },
-      { at: 0.35, members: ['scav_firebug', 'scav_thug', 'scav_rat', 'scav_rat', 'scav_thug'] },
+      { at: 0.35, members: ['scav_firebug', 'scav_thug', 'scav_rat', 'scav_rat', 'scav_thug'], parley: 'baron_tithe' },
       { at: 0.55, members: ['scav_gunner', 'scav_patcher', 'scav_thug', 'scav_rat', 'scav_thug'], patrol: true },
       { at: 0.75, members: ['scav_warlord', 'scav_rat', 'scav_rat', 'scav_rat', 'scav_thug'] },
       { at: 1, members: [named('scrap_baron', 'baron'), 'scav_gunner', 'scav_patcher', 'scav_rat', 'scav_thug'], piece: true },
@@ -423,7 +426,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 5,
     site: { seed: 13109, rooms: 11, themes: ['hive', 'hydroponics', 'breached', 'hive', 'cargo'], target: 'hive', piece: 'hive_nest' },
     groups: [
-      { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
+      { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'], parley: 'brood_pickets' },
       { at: 0.35, members: [named('xeno_skitter', 'skitter'), 'xeno_stalker', 'xeno_spitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 0.75, members: ['xeno_stalker', 'xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_spitter'], patrol: true },
@@ -473,7 +476,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 15161, rooms: 12, themes: ['barracks', 'chapel', 'breached', 'medbay', 'cargo', 'chapel'], target: 'chapel', piece: 'chapel_altar' },
     groups: [
       { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall', 'cult_acolyte'] },
-      { at: 0.35, members: ['cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'] },
+      { at: 0.35, members: ['cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'], parley: 'voice_zealots' },
       { at: 0.55, members: [named('cult_hierophant', 'hiero'), 'cult_thrall', 'cult_thrall', 'cult_acolyte'] },
       { at: 0.75, members: ['cult_zealot', 'cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_acolyte'], patrol: true },
       { at: 1, members: ['voice_of_the_signal', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'], piece: true },
@@ -500,7 +503,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 2,
     site: { seed: 16183, rooms: 5, themes: ['cargo', 'fuel_depot', 'barracks'], target: 'barracks' },
     groups: [
-      { at: 0.3, members: ['scav_rat', 'scav_cutter'], patrol: true },
+      { at: 0.3, members: ['scav_rat', 'scav_cutter'], patrol: true, parley: 'chop_shop_closed' },
       { at: 0.65, members: [named('scav_cutter', 'slice', 'Slice'), 'scav_rat'] },
       { at: 1, members: ['scav_chemist', 'scav_rat', 'scav_cutter'] },
     ],
@@ -522,7 +525,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 2,
     site: { seed: 17191, rooms: 5, themes: ['reactor', 'cargo', 'foundry'], target: 'reactor' },
     groups: [
-      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'tesla_drone'], patrol: true },
+      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'tesla_drone'], patrol: true, parley: 'relay_maintenance' },
       { at: 0.65, members: [named('repair_drone', 'mender', 'Mender Unit'), 'rivet_drone', 'rivet_drone'] },
       { at: 1, members: ['tesla_drone', 'repair_drone', 'rivet_drone'] },
     ],
@@ -566,7 +569,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 19231, rooms: 7, themes: ['cargo', 'barracks', 'fuel_depot', 'cargo'], target: 'bridge' },
     groups: [
-      { at: 0.25, members: ['scav_rat', 'scav_gunslinger', 'scav_rat'], patrol: true },
+      { at: 0.25, members: ['scav_rat', 'scav_gunslinger', 'scav_rat'], patrol: true, parley: 'rustbucket_regulars' },
       { at: 0.5, members: [named('scav_sniper', 'longshot', 'Longshot'), 'scav_thug', 'scav_rat'] },
       { at: 0.75, members: [named('scav_houndmaster', 'kennel', 'Kennelmaster Pell'), 'scav_gunslinger', 'scav_rat'] },
       { at: 1, members: [named('scav_gunslinger', 'jo', 'Silver Jo'), 'scav_sniper', 'scav_thug', 'scav_rat'] },
@@ -591,7 +594,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 20249, rooms: 7, themes: ['medbay', 'cargo', 'fuel_depot', 'medbay'], target: 'medbay' },
     groups: [
-      { at: 0.25, members: ['scav_rat', 'scav_cutter', 'scav_rat'] },
+      { at: 0.25, members: ['scav_rat', 'scav_cutter', 'scav_rat'], parley: 'cookhouse_inspector' },
       { at: 0.5, members: ['scav_chemist', 'scav_patcher', 'scav_rat'], patrol: true },
       { at: 0.75, members: [named('scav_chemist', 'mixer', 'The Mixer'), 'scav_cutter', 'scav_thug'] },
       { at: 1, members: [named('scav_chemist', 'cook', 'Head Cook Varn'), 'scav_patcher', 'scav_cutter', 'scav_rat'] },
@@ -614,7 +617,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 21269, rooms: 7, themes: ['barracks', 'cargo', 'reactor', 'barracks'], target: 'bridge' },
     groups: [
-      { at: 0.25, members: ['rivet_drone', 'riot_android', 'rivet_drone'] },
+      { at: 0.25, members: ['rivet_drone', 'riot_android', 'rivet_drone'], parley: 'lockdown_headcount' },
       { at: 0.5, members: [named('riot_android', 'guard', 'Guard Unit 7'), 'sentry_drone', 'rivet_drone'] },
       { at: 0.75, members: ['repair_drone', 'riot_android', 'rivet_drone', 'rivet_drone'], patrol: true },
       { at: 1, members: [named('bastion_frame', 'bastion', 'Warden Bastion'), 'repair_drone', 'rivet_drone', 'rivet_drone'] },
@@ -662,7 +665,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 23293, rooms: 7, themes: ['hive', 'breached', 'hive', 'cargo'], target: 'hive' },
     groups: [
-      { at: 0.25, members: ['xeno_skitter', 'xeno_stinger', 'xeno_skitter'] },
+      { at: 0.25, members: ['xeno_skitter', 'xeno_stinger', 'xeno_skitter'], parley: 'burrow_feeders' },
       { at: 0.5, members: [named('xeno_stinger', 'digger', 'Digger'), 'xeno_sporecaster', 'xeno_skitter'] },
       { at: 0.75, members: ['xeno_stalker', 'xeno_sporecaster', 'xeno_skitter'], patrol: true },
       { at: 1, members: [named('xeno_ravager', 'ravager', 'The Unseen'), 'xeno_stinger', 'xeno_skitter', 'xeno_skitter'] },
@@ -686,7 +689,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 24317, rooms: 7, themes: ['cargo', 'chapel', 'medbay', 'cargo'], target: 'chapel' },
     groups: [
-      { at: 0.25, members: ['cult_thrall', 'cult_mindbreaker', 'cult_thrall'], patrol: true },
+      { at: 0.25, members: ['cult_thrall', 'cult_mindbreaker', 'cult_thrall'], patrol: true, parley: 'market_whisperer' },
       { at: 0.5, members: [named('cult_gravitist', 'bender', 'The Bender'), 'cult_thrall', 'cult_thrall'] },
       { at: 0.75, members: [named('cult_mindbreaker', 'whisper', 'Whisper'), 'cult_blood_priest', 'cult_thrall'] },
       { at: 1, members: ['cult_blood_priest', 'cult_gravitist', 'cult_thrall', 'cult_thrall'] },
@@ -709,7 +712,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 5,
     site: { seed: 25339, rooms: 10, themes: ['cargo', 'fuel_depot', 'barracks', 'breached', 'medbay'], target: 'barracks' },
     groups: [
-      { at: 0.2, members: ['scav_rat', 'scav_cutter', 'scav_rat', 'scav_gunslinger'] },
+      { at: 0.2, members: ['scav_rat', 'scav_cutter', 'scav_rat', 'scav_gunslinger'], parley: 'yard_boss' },
       { at: 0.4, members: [named('scav_sniper', 'eye', 'Hawkeye'), 'scav_thug', 'scav_rat', 'scav_cutter'] },
       { at: 0.6, members: ['scav_chemist', 'scav_cutter', 'scav_houndmaster', 'scav_rat'], patrol: true },
       { at: 0.8, members: ['scav_sniper', 'scav_thug', 'scav_patcher', 'scav_rat', 'scav_cutter'] },
@@ -784,7 +787,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 5,
     site: { seed: 28387, rooms: 10, themes: ['chapel', 'barracks', 'medbay', 'chapel', 'cargo'], target: 'chapel' },
     groups: [
-      { at: 0.2, members: ['cult_thrall', 'cult_mindbreaker', 'cult_thrall', 'cult_acolyte'] },
+      { at: 0.2, members: ['cult_thrall', 'cult_mindbreaker', 'cult_thrall', 'cult_acolyte'], parley: 'choir_novices' },
       { at: 0.4, members: [named('cult_blood_priest', 'cantor', 'The Cantor'), 'cult_zealot', 'cult_thrall', 'cult_thrall'] },
       { at: 0.6, members: ['cult_gravitist', 'cult_mindbreaker', 'cult_thrall', 'cult_thrall'], patrol: true },
       { at: 0.8, members: ['cult_blood_priest', 'cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_thrall'] },
@@ -863,7 +866,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 5,
     site: { seed: 41231, rooms: 9, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'cargo'], target: 'chapel', piece: 'null_well' },
     groups: [
-      { at: 0.2, members: ['hollow_husk', 'cult_thrall', 'cult_thrall', 'hollow_drifter'] },
+      { at: 0.2, members: ['hollow_husk', 'cult_thrall', 'cult_thrall', 'hollow_drifter'], parley: 'cathedral_penitents' },
       { at: 0.4, members: ['hollow_mender', 'cult_mindbreaker', 'hollow_husk', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_warden', 'hollow_engine', 'cult_thrall', 'cult_thrall'], patrol: true },
       { at: 0.8, members: ['cult_zealot', 'hollow_drifter', 'hollow_mender', 'hollow_husk'] },
@@ -990,7 +993,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 41857, rooms: 11, themes: ['cargo', 'barracks', 'fuel_depot', 'cargo', 'reactor'], target: 'bridge' },
     groups: [
       { at: 0.2, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_thug', 'scav_houndmaster'] },
-      { at: 0.4, members: ['scav_cutter', 'scav_chemist', 'scav_gunslinger', 'scav_patcher'] },
+      { at: 0.4, members: ['scav_cutter', 'scav_chemist', 'scav_gunslinger', 'scav_patcher'], parley: 'armada_bosun' },
       { at: 0.6, members: ['scav_firebug', 'scav_sniper', 'scav_thug', 'scav_rat', 'scav_rat'], patrol: true },
       { at: 0.8, members: ['scav_butcher', 'scav_houndmaster', 'scav_patcher', 'scav_gunner'] },
       { at: 1, members: ['scav_warlord', 'scav_warlord', 'scav_patcher', 'scav_sniper', 'scav_gunslinger', 'scav_rat'] },
@@ -1014,7 +1017,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 41981, rooms: 11, themes: ['foundry', 'reactor', 'cargo', 'foundry', 'barracks'], target: 'foundry' },
     groups: [
       { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone'] },
-      { at: 0.4, members: ['riot_android', 'riot_android', 'demolition_bot', 'repair_drone'] },
+      { at: 0.4, members: ['riot_android', 'riot_android', 'demolition_bot', 'repair_drone'], parley: 'foundry_enforcers' },
       { at: 0.6, members: ['artillery_walker', 'sentry_drone', 'tesla_drone', 'rivet_drone', 'rivet_drone'], patrol: true },
       { at: 0.8, members: ['bastion_frame', 'warden_mech', 'repair_drone', 'tesla_drone'] },
       { at: 1, members: ['foundry_mind', 'bastion_frame', 'repair_drone', 'riot_android', 'sentry_drone'] },
@@ -1061,7 +1064,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 6,
     site: { seed: 42239, rooms: 11, themes: ['chapel', 'barracks', 'chapel', 'reactor', 'medbay'], target: 'chapel' },
     groups: [
-      { at: 0.2, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_zealot', 'cult_thrall'] },
+      { at: 0.2, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_zealot', 'cult_thrall'], parley: 'source_wardens' },
       { at: 0.4, members: ['cult_mindbreaker', 'cult_gravitist', 'cult_thrall', 'cult_thrall'] },
       { at: 0.6, members: ['cult_blood_priest', 'cult_hierophant', 'cult_zealot', 'cult_thrall'], patrol: true },
       { at: 0.8, members: ['cult_harbinger', 'cult_mindbreaker', 'cult_acolyte', 'cult_thrall', 'cult_thrall'] },

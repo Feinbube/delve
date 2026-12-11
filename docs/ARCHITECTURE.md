@@ -257,6 +257,22 @@ charges back. `results.ts#returnedSupplies` adds `RESTOCK` to whatever is left a
 are picked up in `explore.ts#collect`. A new item also needs a glyph in
 `client/art/icons.ts#SKILL_GLYPH`.
 
+### Add a parley
+
+Write a `ParleyDef` in `content/parleys.ts` (speaker, opening line, options) and put its id
+on a contract group (`GroupDef.parley`). `validateContent()` wants: the group holds no Hunt
+carrier, every parley is used, each has an option with no requirement and no cost, and
+`desert` only on options that end in a fight or ambush.
+
+Flow: `fight.ts#engage` runs whenever a hostile spots the crew (also right after a fight).
+If its group has a parley it hasn't had and no other group is watching, it sets
+`exp.phase = 'parley'` and `exp.parley`, and emits a `parley` event; otherwise it starts the
+fight. `expedition/parley.ts#chooseParley` pays costs, applies extras and then calls
+`startFight`, `startParleyAmbush` or marks the group `calm`. `vision.ts#watchingHostiles`
+skips calm groups (so they neither spot, hear nor join); `liveHostiles` still includes
+them for ambushes, and `commitFight` clears `calm` on every group in a fight. The
+autopilot answers with `autopilot.ts#preferredParley`.
+
 ### Add a tree node
 
 `content/trees.ts`: a node has an id, branch, parent, cost (skill points), what it grants

@@ -4,6 +4,7 @@ import { CONTRACTS, type ContractDef, type ContractId, type Reward } from './con
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
 import { IMPLANTS, MODULES, PLANTS, type ImplantDef, type ModuleDef, type PlantDef } from './items';
+import { PARLEYS, type ParleyDef, type ParleyId } from './parleys';
 import { PROPS } from './props';
 import { SET_PIECES, type SetPieceDef, type SetPieceId } from './setpieces';
 import { SKILLS } from './skills';
@@ -23,6 +24,7 @@ export * from './contracts';
 export * from './artifacts';
 export * from './setpieces';
 export * from './supplies';
+export * from './parleys';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -46,6 +48,7 @@ const modules = indexById(MODULES, 'module');
 const contracts = indexById(CONTRACTS, 'contract');
 const artifacts = indexById(ARTIFACTS, 'artifact');
 const setPieces = indexById(SET_PIECES, 'set piece');
+const parleys = indexById(PARLEYS, 'parley');
 const nodes = indexById(
   TREES.flatMap((t) => t.nodes),
   'tree node',
@@ -72,6 +75,7 @@ export const getModule = (id: string): ModuleDef => lookup(modules, id, 'module'
 export const getContract = (id: ContractId): ContractDef => lookup(contracts, id, 'contract');
 export const getArtifact = (id: string): ArtifactDef => lookup(artifacts, id, 'artifact');
 export const getSetPiece = (id: SetPieceId): SetPieceDef => lookup(setPieces, id, 'set piece');
+export const getParley = (id: ParleyId): ParleyDef => lookup(parleys, id, 'parley');
 export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
 export const getTree = (discipline: Discipline): ClassTree => TREES.find((t) => t.discipline === discipline)!;
 
@@ -231,6 +235,11 @@ function validateProgression(): string[] {
         else if (getEnemy(template).faction !== c.faction && getEnemy(template).faction !== c.mixed) problems.push(`${c.id}: ${template} is not ${c.faction}`);
         if (typeof m !== 'string' && m.key) keys.add(m.key);
       }
+      if (g.parley) {
+        if (!parleys.has(g.parley)) problems.push(`${c.id}: unknown parley ${g.parley}`);
+        // A group that can stand down never holds a Hunt carrier: hunts need a fight.
+        if (g.members.some((m) => typeof m !== 'string' && m.key)) problems.push(`${c.id}: parley group ${g.parley} holds a named foe`);
+      }
     }
     if (c.objectives.filter((o) => o.primary).length !== 1) problems.push(`${c.id}: needs exactly one primary objective`);
     for (const o of c.objectives) {
@@ -250,6 +259,18 @@ function validateProgression(): string[] {
     }
     for (const req of c.requires.contracts) if (!contracts.has(req)) problems.push(`${c.id}: requires unknown contract ${req}`);
     if (c.requires.core < c.tier) problems.push(`${c.id}: tier ${c.tier} contracts need core ${c.tier}`);
+  }
+  for (const p of PARLEYS) {
+    if (!CONTRACTS.some((c) => c.groups.some((g) => g.parley === p.id))) problems.push(`parley ${p.id}: no group uses it`);
+    if (!p.options.some((o) => !o.requires && !o.cost)) problems.push(`parley ${p.id}: needs an option anyone can pick`);
+    for (const o of p.options) {
+      const r = o.requires;
+      if (r?.skill && !skills.has(r.skill)) problems.push(`parley ${p.id}: unknown skill ${r.skill}`);
+      if (r?.crew && !crewSeeds.has(r.crew)) problems.push(`parley ${p.id}: unknown crew ${r.crew}`);
+      for (const item of [o.cost?.item, o.gift?.item]) if (item && skills.get(item)?.slot !== 'item') problems.push(`parley ${p.id}: ${item} is not an item`);
+      if (o.cost?.item && !(o.cost.count && o.cost.count > 0)) problems.push(`parley ${p.id}: item cost needs a count`);
+      if (o.desert && o.result === 'standDown') problems.push(`parley ${p.id}: deserting only matters before a fight`);
+    }
   }
   for (const seed of CREW) {
     const recruitable = STARTING_ROSTER.includes(seed.id) || CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'recruit' && r.crew === seed.id)));

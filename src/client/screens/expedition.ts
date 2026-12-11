@@ -1,6 +1,13 @@
 import {
   ambush,
   ambushBlocker,
+  chooseParley,
+  DISCIPLINE_DEFS,
+  getCrewSeed,
+  getParley,
+  parleyBlocker,
+  parleySpeaker,
+  pendingParley,
   endFight,
   extract,
   extractBlocker,
@@ -32,6 +39,7 @@ import {
   type ExpeditionState,
   type ExploreEvent,
   type HintTrigger,
+  type ParleyOption,
   type MovePlan,
   type SiteRoom,
   type SkillId,
@@ -54,6 +62,28 @@ const STEP_MS = 95;
 const HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 /** A room's label: a set piece's own name, or its theme. */
+/** The requirement tag shown before a parley option: a class, a skill or a crew member. */
+function parleyTag(o: ParleyOption): string | null {
+  const r = o.requires;
+  if (!r) return null;
+  if (r.crew) return getCrewSeed(r.crew).name;
+  if (r.discipline) return DISCIPLINE_DEFS[r.discipline].name;
+  if (r.skill) return getSkill(r.skill).name;
+  return null;
+}
+
+/** What picking a parley option does, in a few words. */
+function parleyOutcome(o: ParleyOption): string {
+  const parts: string[] = [];
+  if (o.cost?.medgel) parts.push(`costs ${o.cost.medgel} med-gel`);
+  if (o.cost?.item) parts.push(`costs ${o.cost.count ?? 1} ${getSkill(o.cost.item).name}`);
+  if (o.desert) parts.push('most of them walk off');
+  if (o.reveal) parts.push('map revealed');
+  if (o.gift) parts.push(`+${o.gift.count} ${getSkill(o.gift.item).name}`);
+  parts.push(o.result === 'standDown' ? 'no fight' : o.result === 'ambush' ? 'ambush: they lose a turn' : 'fight');
+  return parts.join(' · ');
+}
+
 function roomName(room: SiteRoom): string {
   return room.piece ? getSetPiece(room.piece).name : THEME_NAMES[room.theme];
 }
@@ -81,6 +111,7 @@ export class ExpeditionScreen implements Screen {
   private readonly foot = h('div', { class: 'exp-foot' });
   private readonly toasts = h('div', { class: 'toasts' });
   private readonly hintBox = h('div', { class: 'hint hidden' });
+  private readonly parleyBox = h('div', { class: 'parley hidden' });
   private readonly logEl = h('div', { class: 'combat-log' });
   private readonly contract: ContractDef;
   private hud: CombatHud | null = null;
@@ -131,7 +162,7 @@ export class ExpeditionScreen implements Screen {
 
     const canvas = this.world.canvas;
     canvas.className = 'world';
-    this.viewport.append(canvas, this.toasts, this.hintBox);
+    this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox);
     canvas.addEventListener('mousemove', (ev) => this.handleHover(ev));
     canvas.addEventListener('mouseleave', () => {
       this.hoverTile = null;
@@ -373,7 +404,7 @@ export class ExpeditionScreen implements Screen {
   // -------------------------------------------------------------------------
 
   private get busy(): boolean {
-    return this.playback.length > 0 || this.stepUntil > 0 || this.pendingFight !== null || this.director.busy;
+    return this.playback.length > 0 || this.stepUntil > 0 || this.pendingFight !== null || this.director.busy || this.exp.phase === 'parley';
   }
 
   /** Snap the view to the expedition: fog, visible hostiles, sight cones. */
@@ -528,6 +559,36 @@ export class ExpeditionScreen implements Screen {
         this.fx.float(`+${e.amount}`, '#7dff9a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 900);
         return;
       }
+      case 'parley': {
+        const hst = this.exp.hostiles.find((x) => x.id === e.hostileId);
+        if (hst) this.fx.float('?', '#ffd24a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 6 }, 1100, 10);
+        return;
+      }
+      case 'parleyed': {
+        const id = this.contract.groups[e.group]?.parley;
+        const option = id ? getParley(id).options[e.option] : undefined;
+        if (id && option) this.toast(`${getParley(id).speaker}: “${option.reply}”`, e.result === 'standDown' ? 'info' : 'warn', undefined, 6000);
+        for (const hid of e.fled) {
+          const hst = this.exp.hostiles.find((x) => x.id === hid)!;
+          this.fx.float('LEAVES', '#8a96a8', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE }, 1100, 9);
+          this.vm.units.delete(hid);
+        }
+        if (e.revealed) {
+          this.syncExplore(performance.now());
+          this.toast('They share the layout: the whole site is on your map.', 'info');
+        }
+        if (e.gift) {
+          const c = this.exp.crew.find((x) => x.id === e.gift!.crewId)!;
+          this.fx.float(`+${e.gift.count} ${getSkill(e.gift.item).name.toUpperCase()}`, '#f0a04a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 1100, 10);
+        }
+        if (e.result === 'standDown') {
+          for (const hst of this.exp.hostiles.filter((x) => x.alive && x.group === e.group)) {
+            this.fx.float('STANDS DOWN', '#7dff9a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 4 }, 1200, 8);
+            break;
+          }
+        }
+        return;
+      }
       case 'supplied': {
         const c = this.exp.crew.find((x) => x.id === e.crewId)!;
         const item = getSkill(e.item);
@@ -602,6 +663,12 @@ export class ExpeditionScreen implements Screen {
     }
     if (this.hud) {
       this.hud.key(ev);
+      return;
+    }
+    if (this.exp.phase === 'parley') {
+      const i = Number(key) - 1;
+      const def = pendingParley(this.exp);
+      if (def && i >= 0 && i < def.options.length && !this.animating()) this.answerParley(i);
       return;
     }
     if (key === 'escape') this.setMode({ kind: 'move' });
@@ -738,9 +805,14 @@ export class ExpeditionScreen implements Screen {
       const known = new Set([...exp.known, ...exp.haul.patterns]);
       const fresh = hostile.skills.filter((id) => getSkill(id).capturable && !known.has(id));
       if (fresh.length) lines.push(['capture', `◆ Carries new patterns: ${fresh.map((id) => getSkill(id).name).join(', ')}`]);
-      if (hostile.route?.kind === 'patrol') lines.push(['sub', 'On patrol: walks its beat while you move or wait.']);
-      if (hostile.route?.kind === 'investigate') lines.push(['bad', 'Heard the fighting: coming to look.']);
-      lines.push(['sub', 'The red floor is what it watches. Step in and the fight starts.']);
+      if (exp.groups[hostile.group]!.calm) {
+        lines.push(['capture', 'Stood down: leaves you alone unless you attack it. An ambush ends the truce.']);
+      } else {
+        if (hostile.route?.kind === 'patrol') lines.push(['sub', 'On patrol: walks its beat while you move or wait.']);
+        if (hostile.route?.kind === 'investigate') lines.push(['bad', 'Heard the fighting: coming to look.']);
+        const talks = this.contract.groups[hostile.group]?.parley && !exp.groups[hostile.group]!.talked;
+        lines.push(['sub', talks ? 'The red floor is what it watches. Step in and they will talk first.' : 'The red floor is what it watches. Step in and the fight starts.']);
+      }
     } else if (crew) {
       lines.push(['head', `${crew.name}  ${crew.hp}/${crew.stats.maxHp} HP`], ['sub', 'Click to lead with them. Shift-click a tile to move them alone.']);
     }
@@ -792,6 +864,63 @@ export class ExpeditionScreen implements Screen {
     this.renderTop();
     this.renderSide();
     this.renderFoot();
+    this.renderParley();
+  }
+
+  /** Playback or a fight opening still on screen. */
+  private animating(): boolean {
+    return this.playback.length > 0 || this.stepUntil > 0 || this.pendingFight !== null || this.director.busy;
+  }
+
+  /** The parley panel: who talks, what they say, and the crew's options with their costs and outcomes. */
+  private renderParley(): void {
+    const box = this.parleyBox;
+    clear(box);
+    const def = pendingParley(this.exp);
+    const pending = this.exp.parley;
+    if (!def || !pending || this.animating()) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const hostile = this.exp.hostiles.find((x) => x.id === pending.hostileId);
+    if (hostile) this.focus(hostile.pos);
+    box.append(
+      h('div', { class: 'parley-speaker' }, def.speaker, h('small', null, hostile ? ` · ${hostile.name}` : '')),
+      h('p', { class: 'parley-line' }, `“${def.opening}”`),
+      h(
+        'div',
+        { class: 'parley-options' },
+        ...def.options.map((o, i) => {
+          const blocked = parleyBlocker(this.exp, o);
+          const speaker = blocked ? null : parleySpeaker(this.exp, o);
+          return h(
+            'button',
+            { class: `parley-option ${o.result}`, disabled: !!blocked, onclick: () => this.answerParley(i) },
+            h('span', { class: 'key' }, String(i + 1)),
+            h(
+              'span',
+              { class: 'parley-say' },
+              parleyTag(o) ? h('b', { class: 'tag' }, `[${parleyTag(o)}] `) : null,
+              o.say,
+              speaker && o.requires ? h('small', null, ` (${speaker.name})`) : null,
+            ),
+            h('span', { class: 'parley-outcome' }, blocked ?? parleyOutcome(o)),
+          );
+        }),
+      ),
+    );
+  }
+
+  private answerParley(index: number): void {
+    const def = pendingParley(this.exp);
+    if (!def || parleyBlocker(this.exp, def.options[index]!)) return;
+    this.snapshotHostiles();
+    const events = chooseParley(this.exp, index);
+    this.app.persist();
+    this.playback = events;
+    this.renderParley();
+    this.renderSide();
   }
 
   private renderTop(): void {

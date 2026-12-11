@@ -1,5 +1,5 @@
 import type { CombatEvent, CombatState } from '../combat/state';
-import type { ContractId, RoomTheme } from '../content';
+import type { ContractId, ParleyId, ParleyResult, RoomTheme } from '../content';
 import type { Vec } from '../geometry';
 import type { GridMap } from '../grid/map';
 import type { RngState } from '../rng';
@@ -59,6 +59,8 @@ export interface ExpeditionHostile {
   charges?: Record<SkillId, number>;
   alive: boolean;
   route?: HostileRoute;
+  /** Walked away after a parley (no XP, never fights). */
+  fled?: boolean;
 }
 
 /** A stash of supplies on the site: whoever walks onto it takes it onto their belt. */
@@ -73,6 +75,20 @@ export interface ExpeditionGroup {
   id: number;
   room: number;
   defeated: boolean;
+  /** Stood down after a parley: ignores the crew until attacked. */
+  calm?: boolean;
+  /** Its parley has come up (it happens once). */
+  talked?: boolean;
+}
+
+/** A parley waiting for the player's choice. */
+export interface PendingParley {
+  group: number;
+  parley: ParleyId;
+  /** The crew member who was spotted (does the talking unless an option needs someone else). */
+  crewId: CrewId;
+  /** The hostile who spotted them. */
+  hostileId: string;
 }
 
 export interface ExpeditionObjective {
@@ -82,7 +98,7 @@ export interface ExpeditionObjective {
   done: boolean;
 }
 
-export type ExpeditionPhase = 'explore' | 'combat' | 'extracted' | 'wiped';
+export type ExpeditionPhase = 'explore' | 'parley' | 'combat' | 'extracted' | 'wiped';
 
 export interface ExpeditionState {
   contractId: ContractId;
@@ -121,6 +137,8 @@ export interface ExpeditionState {
   clock?: number;
   /** Sneaking: hostiles notice the crew only up close, but patrols move twice per step. */
   sneaking?: boolean;
+  /** Set while phase is 'parley'. */
+  parley?: PendingParley | null;
 }
 
 /** What happened while exploring (clients animate these). */
@@ -132,6 +150,13 @@ export type ExploreEvent =
   | { type: 'collected'; objectiveId: string; by: CrewId | null }
   | { type: 'supplied'; crewId: CrewId; item: SkillId; count: number }
   | { type: 'spotted'; hostileId: string; crewId: CrewId }
+  /** A group that talks spotted the crew: the expedition waits for a choice. */
+  | { type: 'parley'; group: number; parley: ParleyId; crewId: CrewId; hostileId: string }
+  /**
+   * The choice was made. `fled`: hostiles that walked away; `revealed`: the map was shared;
+   * `gift`: supplies handed over. A fight or ambush follows as a fightStarted event.
+   */
+  | { type: 'parleyed'; group: number; option: number; result: ParleyResult; speaker: CrewId; fled: string[]; revealed: boolean; gift?: { crewId: CrewId; item: SkillId; count: number } }
   /** `heard`: groups too far to join that heard the fight and are coming to look. */
   | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[]; heard?: number[] }
   | { type: 'fightEnded'; outcome: 'victory' | 'defeat'; xp: number }

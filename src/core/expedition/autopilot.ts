@@ -11,6 +11,7 @@ import { chebyshev, DIRS8, octile, vecKey, type Vec } from '../geometry';
 import { isWalkable } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { endFight, extract, extractBlocker, moveParty, useMedgel, wait } from './explore';
+import { chooseParley, parleyBlocker, pendingParley } from './parley';
 import type { ExpeditionState } from './state';
 
 export interface AutopilotOptions {
@@ -50,8 +51,36 @@ function nextGoal(exp: ExpeditionState, primaryOnly: boolean): Vec | null {
   return pool.reduce((best, g) => (octile(leader.pos, g) < octile(leader.pos, best) ? g : best));
 }
 
+/**
+ * What the autopilot says in a parley: strike first if it can, else talk its way past
+ * (spending med-gel only when it has plenty), else thin the group out, else fight.
+ */
+export function preferredParley(exp: ExpeditionState): number {
+  const def = pendingParley(exp);
+  if (!def) return -1;
+  let best = -1;
+  let bestScore = -Infinity;
+  def.options.forEach((o, i) => {
+    if (parleyBlocker(exp, o)) return;
+    let score = o.result === 'ambush' ? 4 : o.result === 'standDown' ? 3 : o.desert ? 2 : 0;
+    if (o.cost?.medgel && exp.medgel - o.cost.medgel < 1) score -= 3;
+    if (o.cost?.item) score -= 0.5;
+    if (o.reveal || o.gift) score += 0.5;
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  });
+  return best;
+}
+
 function fightIfNeeded(exp: ExpeditionState, opts: AutopilotOptions): void {
-  for (let guard = 0; guard < 20 && exp.phase === 'combat' && exp.combat; guard++) {
+  for (let guard = 0; guard < 40 && (exp.phase === 'combat' || exp.phase === 'parley'); guard++) {
+    if (exp.phase === 'parley') {
+      chooseParley(exp, preferredParley(exp));
+      continue;
+    }
+    if (!exp.combat) return;
     const events = autoResolve(exp.combat);
     opts.onCombatEvents?.(events);
     if (exp.combat.outcome === 'ongoing') {
