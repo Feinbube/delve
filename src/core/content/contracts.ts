@@ -398,7 +398,7 @@ export const CONTRACTS: ContractDef[] = [
       'The Scrap Baron rules a city of welded hulls. Nobody survives his deadeye shot twice. Take it from him. Our old diver Dutch went in last month and never came out.',
     faction: 'scavengers',
     tier: 3,
-    threat: 5,
+    threat: 6,
     site: { seed: 12097, rooms: 11, themes: ['cargo', 'breached', 'fuel_depot', 'barracks', 'medbay', 'cargo'], target: 'bridge', piece: 'scrap_throne' },
     groups: [
       { at: 0.15, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_rat', 'scav_thug', 'scav_rat'] },
@@ -423,7 +423,7 @@ export const CONTRACTS: ContractDef[] = [
       'The hive ship had a queen. Her brutes shriek loud enough to rattle a mind loose. Capture the shriek and burn the nest on the way out.',
     faction: 'xenos',
     tier: 3,
-    threat: 5,
+    threat: 6,
     site: { seed: 13109, rooms: 11, themes: ['hive', 'hydroponics', 'breached', 'hive', 'cargo'], target: 'hive', piece: 'hive_nest' },
     groups: [
       { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter', 'xeno_skitter'], parley: 'brood_pickets' },
@@ -448,7 +448,7 @@ export const CONTRACTS: ContractDef[] = [
       'The intelligence behind the drone foundries hides in a core ship ringed by turrets. Its nanite cloud rebuilds anything that serves it. Capture the cloud.',
     faction: 'synthetics',
     tier: 3,
-    threat: 5,
+    threat: 6,
     site: { seed: 14143, rooms: 10, themes: ['foundry', 'reactor', 'cargo', 'fuel_depot', 'breached'], target: 'foundry', piece: 'reactor_core' },
     groups: [
       { at: 0.15, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone'] },
@@ -472,7 +472,7 @@ export const CONTRACTS: ContractDef[] = [
       'The cult\'s prophet broadcasts from a cathedral ship. Its hierophants fold space into a singularity. End the broadcast and take that power for ourselves.',
     faction: 'cult',
     tier: 3,
-    threat: 5,
+    threat: 6,
     site: { seed: 15161, rooms: 12, themes: ['barracks', 'chapel', 'breached', 'medbay', 'cargo', 'chapel'], target: 'chapel', piece: 'chapel_altar' },
     groups: [
       { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall', 'cult_acolyte', 'cult_thrall'] },
@@ -500,12 +500,12 @@ export const CONTRACTS: ContractDef[] = [
       'A scav crew strips stolen ships in a hollowed-out ore hauler. Their cutters bleed you with chainblades; their chemist keeps them standing. A power fist schematic sits in the foreman\'s locker.',
     faction: 'scavengers',
     tier: 1,
-    threat: 4,
+    threat: 3,
     site: { seed: 16183, rooms: 5, themes: ['cargo', 'fuel_depot', 'barracks'], target: 'barracks' },
     groups: [
-      { at: 0.3, members: ['scav_rat', 'scav_cutter', 'scav_rat'], patrol: true, parley: 'chop_shop_closed' },
-      { at: 0.65, members: [named('scav_cutter', 'slice', 'Slice'), 'scav_rat', 'scav_rat'] },
-      { at: 1, members: ['scav_chemist', 'scav_rat', 'scav_cutter', 'scav_chemist'] },
+      { at: 0.3, members: ['scav_rat', 'scav_cutter', 'scav_rat', 'scav_rat'], patrol: true, parley: 'chop_shop_closed' },
+      { at: 0.65, members: [named('scav_cutter', 'slice', 'Slice'), 'scav_rat', 'scav_rat', 'scav_rat'] },
+      { at: 1, members: ['scav_chemist', 'scav_rat', 'scav_cutter', 'scav_chemist', 'scav_chemist'] },
     ],
     objectives: [
       { id: 'fist', kind: 'retrieve', primary: true, label: 'Take the power fist schematic', item: 'Power Fist schematic', at: 1, xp: 120, rewards: [{ kind: 'schematic', skill: 'power_fist' }, { kind: 'artifact', artifact: 'executioners_coin' }] },
@@ -522,12 +522,12 @@ export const CONTRACTS: ContractDef[] = [
       'A comms relay went dark and its maintenance drones turned on the techs. Tesla drones strip shields; repair drones keep the swarm patched. The relay vault holds a gauss driver schematic.',
     faction: 'synthetics',
     tier: 1,
-    threat: 5,
+    threat: 4,
     site: { seed: 17191, rooms: 5, themes: ['reactor', 'cargo', 'foundry'], target: 'reactor' },
     groups: [
-      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'tesla_drone', 'rivet_drone'], patrol: true, parley: 'relay_maintenance' },
-      { at: 0.65, members: [named('repair_drone', 'mender', 'Mender Unit'), 'rivet_drone', 'rivet_drone', 'rivet_drone'] },
-      { at: 1, members: ['tesla_drone', 'repair_drone', 'rivet_drone', 'tesla_drone'] },
+      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'tesla_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'relay_maintenance' },
+      { at: 0.65, members: [named('repair_drone', 'mender', 'Mender Unit'), 'rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'] },
+      { at: 1, members: ['tesla_drone', 'repair_drone', 'rivet_drone', 'tesla_drone', 'tesla_drone'] },
     ],
     objectives: [
       { id: 'gauss', kind: 'retrieve', primary: true, label: 'Pull the gauss driver schematic', item: 'Gauss Driver schematic', at: 1, xp: 120, rewards: [{ kind: 'schematic', skill: 'gauss_driver' }, { kind: 'artifact', artifact: 'arc_coil' }] },
@@ -544,12 +544,12 @@ export const CONTRACTS: ContractDef[] = [
       'A seed vault ship went quiet. Something blooms in the grow rooms now: sporecasters that blind and drug, stingers that tunnel under the plates. A medic\'s sedative rifle schematic was left in the lab.',
     faction: 'xenos',
     tier: 1,
-    threat: 5,
+    threat: 4,
     site: { seed: 18211, rooms: 5, themes: ['hydroponics', 'hive', 'medbay'], target: 'hydroponics' },
     groups: [
-      { at: 0.3, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'], patrol: true },
-      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_skitter', 'xeno_skitter'] },
-      { at: 1, members: [named('xeno_sporecaster', 'bloom', 'Bloom'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.3, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'], patrol: true },
+      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 1, members: [named('xeno_sporecaster', 'bloom', 'Bloom'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
     ],
     objectives: [
       { id: 'rifle', kind: 'retrieve', primary: true, label: 'Take the sedative rifle schematic', item: 'Sedative Rifle schematic', at: 0.65, xp: 120, rewards: [{ kind: 'schematic', skill: 'sedative_rifle' }, { kind: 'artifact', artifact: 'venom_gland' }] },

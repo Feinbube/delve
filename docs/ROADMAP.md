@@ -90,14 +90,40 @@ nothing alike, and every contract brings home something you want.
    now 97% / 92% / 73% / 82% by tier, with the Hollow King at 25%. Tiers 1–3 are still
    above the targets: carried into M3 (DESIGN.md, Balance).
 
-## M3: World depth 🔭
+## M3: World depth ✅
 
-- Balance (carried from M2): AI success on tiers 1–3 down to the targets, e.g. bigger
-  tier-2 groups, fewer capture hints to the crew AI, a weaker auto-battle.
-- Hand-made set pieces inside generated sites (MAP-7).
-- Doors that block sight, patrols, sneaking and noise (EXP-13).
-- Throwables and consumables; dialogue or choices that skip or reshape fights.
-- Story beats per contract; named characters with lines.
+Goal: sites that feel like places, and more ways through them than shooting everyone.
+
+1. **3a Stealth** ✅ (EXP-13): exploration runs in ticks (Wait with Z). Blast doors at room
+   mouths block sight until someone walks in. About one group per site patrols a beat, and
+   the move preview simulates it. Sneaking (C) shrinks notice range from 6 to 3 tiles, but
+   patrols move twice per step. A fight is heard 14 walking tiles away, and groups in
+   earshot come to look.
+2. **3b Set pieces** ✅ (MAP-7): eight hand-made rooms (throne hall, reactor core, high
+   altar, brood chamber, Null Well, breached bridge, gun line, core vault) stamped into the
+   generated site as the target room of ten contracts, with groups and objectives on
+   their marks.
+3. **3c Supplies** ✅ (CMB-14): six items (hand, stun and EMP grenades, stim shot, smoke
+   bomb, shield cell), all skills with the item slot and spent by charges. Each crew member
+   packs a two-kind belt from the ship's stores. Supply caches sit in side rooms. Five
+   enemies carry items under the same rules.
+4. **3d Parley** ✅ (EXP-14): 23 groups talk when they spot the crew. Options can need a
+   class, a skill or a named crew member, or cost med-gel or items. Each ends in a fight,
+   an ambush or a stand-down, and can make the rank and file desert, reveal the map or
+   hand over supplies.
+5. **3e Story** ✅ (CON-13): 4–6 story beats for each of the 39 contracts (arrival,
+   sightings, objectives, bosses falling, extraction), spoken over comms by the client,
+   crew members or named characters. An epilogue in the debrief when the primary
+   objective came home.
+6. **3f Balance** ✅: patrols no longer walk into other groups' rooms (the first fight at
+   Gate Station Kestrel used to pull in three groups, and 80% of tries wiped); a group that
+   stands down walks back to its post; the sim's autopilot skips a blocked goal instead of
+   leaving. One more rank-and-file member per group in tier 1 past the tutorials, tier 2
+   and tier 3, and higher threat where the AI still won every time. AI first-try success by
+   tier is now 89% / 82% / 45% / 85% over 12 campaigns (was 97% / 97% / 63% / 82%); tier 1
+   past the tutorials 82%; every campaign finishes, in 59–70 expeditions. A crew AI that
+   ignores wind-ups was tried and dropped: it only turned the tier-4 bosses into walls
+   (DESIGN.md, Balance).
 
 ## M4: Presentation 🔭
 

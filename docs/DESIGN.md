@@ -479,40 +479,67 @@ the tether.
 ## Balance targets
 
 `npm run sim` plays whole campaigns with the AI controlling the crew (`--trace <contract>`
-prints each try of one contract). Targets for M1:
+prints each try of one contract, `--stop-tier 2` stops a campaign once every contract up to
+that tier was tried, `--seed` and `--max` set the start seed and the expedition limit).
+Targets:
 
 - Normal fights last **4–6 rounds**; elite and boss fights longer.
-- With the AI playing the crew, tier-1 contracts succeed roughly **70–85%** of the time and
-  tier-3 contracts well under half. A thinking player should do better than the AI.
+- With the AI playing the crew, tier-1 contracts past the four tutorials succeed roughly
+  **70–85%** of the time on the first try, and tier-3 contracts under half. A thinking
+  player should do better than the AI. The tutorials stay near 100% on purpose: they teach.
+- Every campaign can still be finished: a contract the AI fails is one it can win on a
+  later try.
 - Captures happen when the player sets them up, not as a side effect of fighting.
 
 Levers: contract threat (hostile HP, power, accuracy, defense and saves, see Contracts),
-the XP curve (see Crew), group sizes (tier-2 groups have 3–4 members, tier-3 groups 4–5,
-against parties of 4 and 5), the difficulty setting, and the first four contracts stay
-small because they teach. `npm run sim -- --difficulty veteran` plays at another setting.
+group sizes, the XP curve (see Crew), the difficulty setting. Group sizes now: tutorials
+2–3 members, the rest of tier 1 4–5 (against a party of 3–4), tier 2 4–6 (party of 4),
+tier 3 3–6 (party of 5), tier 4 4–6 (party of 6); set-piece groups keep the size their
+room was drawn for.
+`npm run sim -- --difficulty veteran` plays at another setting.
 
-**Where it stands** (after M2 phase 2g, 4 campaigns, seed 1, standard difficulty): every
-campaign finishes all 39 contracts, in about 47 expeditions. Fights average 2.9–8.7 rounds
-per contract (most 4–6; tier-4 fights 5–9). Crews are about level 6 at the start of tier 2,
-9 in tier 3 and 9.5–10 in tier 4. First-try success with the AI by tier: **97% / 92% / 73% /
-82%**. The Hollow King (threat 7) is the hardest fight in the game: 25% first try, 43% of
-tries wipe. Tier 3 fails on Hunts more than on wipes (Apex, The Foundry Mind and The Voice
-of the Signal lose their carrier); tier 4 fails on wipes.
+**Where it stands** (after M3, 12 campaigns: seeds 1–3 × 4, standard difficulty): every
+campaign finishes all 39 contracts, in 59–70 expeditions. Fights average 3–10 rounds per
+contract (most 4–8). First-try success with the AI by tier: **89% / 82% / 45% / 85%**; tier 1
+without the tutorials **82%**. Tier 3 fails on hunts (the Scrap Baron's Throne and Apex, 17%
+first try each) and on wipes (40–48% of tries at the Butcher's Yard and Gate Station
+Kestrel); tier 4 on the Hollow King and the Scrap Armada (43–46% of tries wipe). Seeds
+differ a lot: tier 1 past the tutorials goes 65%, 85% and 95% across the three seeds, and
+12 campaigns still leave about ±10 points of noise on a tier.
+
+What M3 changed:
+
+- **Patrols kept merging fights.** A patrol walked its beat into the next group's room, so
+  the first contact at Gate Station Kestrel pulled three groups into one fight and 80% of
+  tries wiped. Beats now stop 8 tiles short of other groups (see Stealth).
+- **A stand-down could park a patrol on an objective.** It now walks home first.
+- **Bigger groups:** one more rank-and-file member per group in tier 1 past the tutorials,
+  tier 2 and tier 3. This was the lever that moved tier 2.
+- **Threat:** raised where the AI still won every time. The tier-1 side contracts (Chop
+  Shop 3, Dead Relay 4, Spore Garden 4, each with a second extra member) are reached with a
+  party of four already at level 5, so their rating says what they are by then. In tier 3
+  everything but the Butcher's Yard and Apex (already the hardest) went from 5 to 6.
+- **Tried and dropped:** a crew AI that ignores wind-ups (no dodging, no going out of its
+  way to interrupt), the "weaker auto-battle". It left tiers 1–3 where they were and turned
+  the tier-4 bosses into walls: one campaign in four could not finish. A +1 threat bump
+  alone barely moved tier 1 or 2 either; bigger groups did.
+
+Tier 1 as a whole sits at 89%: the four tutorials stay near 100%, and pulling the whole
+tier to 85% would make the other five harder than tier 2 (tried: the side contracts fell to
+42–67%, below tier 2's 81%).
+
+Before M3 (after 3e, 4 campaigns): 97% / 97% / 63% / 82%, the first Gate Station fight a
+three-group brawl. After M2 phase 2g (4 campaigns): about 47 expeditions, 97% / 92% / 73% /
+82%, the Hollow King at 25% first try.
+
+On **Veteran** (+1 threat; measured after 2g) the same AI finished one campaign in four
+within 70 expeditions: 94% / 84% / 53% / 67% by tier.
 
 What 2g changed: a crew used to reach level 10 halfway through tier 2 and played everything
 after it at the cap; the curve now tops out at 12 000 XP instead of 4 050. Rank-and-file
 hostiles gain more HP with threat (×(1 + 0.25 × threat) instead of ×(1.2 + 0.15 × threat))
 and from threat 3 up also defense and saves. The sim's autopilot no longer gives up on an
-objective that its guards wall in (it used to extract from Lacuna Drift Station every time).
-
-On **Veteran** (+1 threat) the same AI finishes only one campaign in four within 70
-expeditions: first-try success 94% / 84% / 53% / 67% by tier, and the Hollow King wins 9
-tries in 10. That is the setting's job: a hard campaign for a player who plans fights.
-
-Still above target on Standard: tiers 1 and 2 (the AI wins almost everything there) and
-tier 3 (about three in four, not under half). Next levers: bigger tier-2 groups, fewer hints to the crew
-AI about captures, or a weaker auto-battle; Veteran is the setting for players who want the
-early game harder now.
+objective that its guards wall in.
 
 Before 2g (4 campaigns): about 46 expeditions, first-try success 97% / 87% / 80% / 93%, the
 crew at level 10 from mid tier 2 on. After the Arsenal expansion (2a, 28 contracts): about

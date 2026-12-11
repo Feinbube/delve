@@ -14,7 +14,15 @@ and **Baldur's Gate 3** (explore a place, pick how the fight starts, use the roo
   tree and fills an 8-slot skill bar (one elite). The best tree nodes need a key you brought
   home: a captured pattern, a schematic, a void rune or psi points.
 - **Exploration:** walk your party through a site under fog of war. Enemies have sight
-  ranges; slip past them or open with an ambush.
+  ranges; slip past them or open with an ambush. Blast doors block sight, patrols walk
+  their beats, sneaking shrinks how far you're noticed, and a fight is heard down the
+  corridors.
+- **Talk first:** some groups speak up when they spot you. Bribe, bluff, call in an old
+  favour or answer with a grenade: a fight, an ambush, or no fight at all.
+- **Supplies:** grenades, stims, smoke and shield cells on a belt, packed from the ship's
+  stores and topped up from caches on site.
+- **Story beats:** every contract has its client, named foes and crew who talk over comms,
+  and an epilogue if you bring the job home.
 - **Tactical fights in place:** action / bonus action / movement / reaction, d20 attacks,
   cover, high ground, saves, shields, statuses, surfaces, opportunity attacks. Elite
   attacks are telegraphed a turn ahead and can be interrupted.
@@ -48,7 +56,9 @@ npm run build      # typecheck + production build into dist/
    one crew member alone. Drag or `WASD` to pan, the mouse wheel to zoom. Red areas are
    enemy sight ranges (`V` toggles them); a path that would be seen turns red. Step into
    one and the fight starts. Use a skill (`1`–`8`) on an unaware enemy, or the fuel cell
-   next to it, to ambush: they lose their first turn.
+   next to it, to ambush: they lose their first turn. Time only moves when you do: `Z`
+   waits a tick for a patrol to pass, `C` toggles sneaking. When a group talks, pick an
+   answer (click or press its number); each one shows what it costs and how it ends.
 4. **Fight:** click a highlighted tile to move. Press `1`–`8` (or click) to pick a skill,
    then a target. Hover for hit chances, save odds and what a shot sets off. `E` ends the
    turn, `Esc` cancels, `Space` skips animations. Red floor markings are telegraphed

@@ -100,7 +100,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-7 | A siphon lets the player choose which of the target's capturable skills to take; the caster gains it as an echo for the fight. | Must | ✅ |
 | CMB-8 | A Surprised status makes a unit skip its next turn without the other effects of Stun. | Must | ✅ |
 | CMB-9 | Combat supports large maps (up to about 70×50) and a subset of the units on the map. | Must | ✅ |
-| CMB-10 | Normal fights last 4–6 rounds on average (sim: 2.9–8.7 by contract, most 4–6; tier-4 fights 5–9, Distress Beacon about 10). | Should | ✅ |
+| CMB-10 | Normal fights last 4–6 rounds on average (sim after M3: 2.8–9.9 by contract, most 4–8; tier-4 fights 5–9, Distress Beacon about 10). | Should | ✅ |
 | CMB-11 | Summons: skills that call units (turrets, drones, brood, thralls, phantoms) onto the field for a few turns, for crew and hostiles alike. They collapse when their caster goes down and never decide a fight. | Could | ✅ |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
 | CMB-13 | Skill mechanics beyond damage and statuses: conditional damage (status, wounded, winding up, shielded), consuming a status, drain, swap, strip, and self-damage costs. Shared by crew and hostiles. | Must | ✅ |
@@ -148,6 +148,6 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | TEC-3 | Combat changes only through `applyCommand`; exploration only through expedition functions in core. | Must | ✅ |
 | TEC-4 | Saves carry a version; an old-version save is replaced by a fresh one with a notice (no migration for the prototype). | Must | ✅ |
 | TEC-5 | `npm test` covers progression rules, tree unlocking, contracts, map generation invariants, exploration, wind-ups, siphon conditions and full simulated contracts. | Must | ✅ |
-| TEC-6 | `npm run sim` plays contracts and reports success rate, fight length and captures per contract. | Must | ✅ |
+| TEC-6 | `npm run sim` plays contracts and reports success rate, fight length and captures per contract, first-try success by tier, and parleys, noise and items used. | Must | ✅ |
 | TEC-7 | `src/client` holds no game rules; numbers shown come from core queries. | Must | ✅ |
 | TEC-8 | Content validation: every key a node needs is obtainable from some contract; every capturable skill is carried by an enemy; contract maps generate without errors. | Must | ✅ |
