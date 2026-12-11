@@ -66,7 +66,7 @@ interface ContractStats {
   captures: number;
 }
 const perContract = new Map<string, ContractStats>(CONTRACTS.map((c) => [c.id, { attempts: 0, successes: 0, wipes: 0, firstTry: 0, firstTotal: 0, fights: 0, rounds: 0, level: 0, xp: 0, captures: 0 }]));
-const counters = { siphons: 0, interrupts: 0, windups: 0, reactions: 0, props: 0, falls: 0, ambushes: 0 };
+const counters = { siphons: 0, interrupts: 0, windups: 0, reactions: 0, props: 0, falls: 0, ambushes: 0, parleys: 0, standDowns: 0, heard: 0, itemsUsed: 0 };
 let finished = 0;
 let expeditionsToFinish = 0;
 const finalLevels: number[] = [];
@@ -79,6 +79,7 @@ function countEvents(events: CombatEvent[]): void {
     else if (e.type === 'surfaceReaction') counters.reactions++;
     else if (e.type === 'propDestroyed') counters.props++;
     else if (e.type === 'fell' && !e.survived) counters.falls++;
+    if (e.type === 'skillUsed' && getSkill(e.skillId).slot === 'item') counters.itemsUsed++;
   }
 }
 
@@ -165,6 +166,18 @@ for (let run = 0; run < runs; run++) {
     const fates: string[] = [];
     const carriers = new Set(exp.hostiles.filter((h) => h.key && contract.objectives.some((o) => o.kind === 'hunt' && o.carrier === h.key)).map((h) => h.id));
     autopilot(exp, {
+      onExploreEvents: (events) => {
+        for (const e of events) {
+          if (e.type === 'parleyed') {
+            counters.parleys++;
+            if (e.result === 'standDown') counters.standDowns++;
+          }
+          if (e.type === 'fightStarted') counters.heard += e.heard?.length ?? 0;
+          if (contract.id !== trace) continue;
+          if (e.type === 'fightStarted') fates.push(`fight g${e.groups.join('+')}${e.ambush ? ' (ambush)' : ''}${e.heard ? `, heard by g${e.heard.join('+')}` : ''}`);
+          if (e.type === 'parleyed') fates.push(`parley g${e.group}: ${e.result}`);
+        }
+      },
       onCombatEvents: (events) => {
         countEvents(events);
         if (contract.id !== trace) return;
@@ -220,7 +233,21 @@ console.log(
   `finished ${pct(finished, runs)} | expeditions to finish ${avg(expeditionsToFinish, finished)} | final crew level ${avg(finalLevels.reduce((a, b) => a + b, 0), finalLevels.length)}`,
 );
 console.log(
-  `siphons ${counters.siphons} | interrupts ${counters.interrupts} of ${counters.windups} wind-ups | reactions ${counters.reactions} | props destroyed ${counters.props} | foes lost to the void ${counters.falls}\n`,
+  `siphons ${counters.siphons} | interrupts ${counters.interrupts} of ${counters.windups} wind-ups | reactions ${counters.reactions} | props destroyed ${counters.props} | foes lost to the void ${counters.falls}`,
+);
+console.log(
+  `ambushes ${counters.ambushes} | parleys ${counters.parleys} (${counters.standDowns} stood down) | groups drawn by noise ${counters.heard} | items used ${counters.itemsUsed}`,
+);
+const tierLine = (pick: (c: (typeof CONTRACTS)[number]) => boolean) => {
+  const picked = CONTRACTS.filter(pick).map((c) => perContract.get(c.id)!);
+  return pct(
+    picked.reduce((a, s) => a + s.firstTry, 0),
+    picked.reduce((a, s) => a + s.firstTotal, 0),
+  ).trim();
+};
+const tiers = [...new Set(CONTRACTS.map((c) => c.tier))].sort();
+console.log(
+  `first try by tier: ${tiers.map((t) => `T${t} ${tierLine((c) => c.tier === t)}`).join(' / ')} | tier 1 without tutorials ${tierLine((c) => c.tier === 1 && !c.tutorial)}\n`,
 );
 console.log('contract              tier  tries  success  first-try  wipes  fights  rounds/fight  party lvl  party xp  patterns');
 for (const c of CONTRACTS) {

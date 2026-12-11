@@ -683,20 +683,27 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     }
   }
 
-  // Patrols walk to the next room towards the airlock (never into the airlock room) and back.
+  // Patrols walk to the nearest room no other group holds (never the airlock room) and
+  // back. A beat stops short of other groups: a patrol must not drag its neighbours into
+  // every fight (JOIN_RADIUS), so it turns before it gets within reach of them.
+  const held = new Set(groups.map((g) => g.room));
   for (const g of groups) {
     if (!contract.groups[g.id]!.patrol) continue;
     const home = rooms[g.room]!;
-    const dest = byRank[home.rank - 1 >= 1 ? home.rank - 1 : Math.min(home.rank + 1, byRank.length - 1)]!;
-    if (dest.id === home.id) continue;
+    const dest = byRank.filter((r) => r.rank >= 1 && !held.has(r.id)).sort((a, b) => octile(a.center, home.center) - octile(b.center, home.center))[0];
+    if (!dest) continue;
+    const others = groups.filter((o) => o.id !== g.id).flatMap((o) => o.members.map((m) => m.pos));
+    const tooClose = (p: Vec) => others.some((o) => octile(o, p) <= PATROL_CLEARANCE);
     const ends = freeTiles(dest.id).sort((a, b) => octile(a, dest.center) - octile(b, dest.center));
     const routes: Vec[][] = [];
     for (const m of g.members) {
       const end = ends.shift();
-      const path = end ? pathTo(floodFill(map, m.pos, { budget: Infinity }), end) : null;
-      routes.push(path ? [m.pos, ...path] : [m.pos]);
+      const path = end ? (pathTo(floodFill(map, m.pos, { budget: Infinity }), end) ?? []) : [];
+      const cut = path.findIndex(tooClose);
+      const beat = cut >= 0 ? path.slice(0, cut) : path;
+      routes.push(beat.length >= 3 ? [m.pos, ...beat] : [m.pos]);
     }
-    g.routes = routes;
+    if (routes.some((r) => r.length > 1)) g.routes = routes;
   }
 
   placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
@@ -716,6 +723,9 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
   }
   return crop({ map, rooms, zone, airlock, spawn, groups, objectives, caches });
 }
+
+/** How close (octile) a patrol's beat may come to another group: past the fight join radius. */
+const PATROL_CLEARANCE = 8;
 
 /** Stamp a set piece's tiles, props, surfaces and doors; its walkable cells join the room. */
 function stampPiece(map: GridMap, zone: number[], plan: RoomPlan, room: number): void {

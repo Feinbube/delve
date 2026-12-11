@@ -299,9 +299,11 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   sight both ways. Walking into one opens it (a double door opens as one) and the walk
   stops right there, so you see the room before you commit. Hostiles open doors too.
   In combat a unit stepping into a closed door opens it.
-- **Patrols:** one group per site walks a beat from its room to a neighbouring one, one
-  tile per tick, turning at the ends. The move preview simulates the patrol and warns
-  where you would be spotted. A patrol in a corridor walks on; the crew stops short of it.
+- **Patrols:** about one group per site walks a beat from its room toward the nearest room
+  no other group holds, one tile per tick, turning at the ends. A beat turns back before it
+  comes within 8 tiles of another group, so meeting a patrol is one fight, not three. The
+  move preview simulates the patrol and warns where you would be spotted. A patrol in a
+  corridor walks on; the crew stops short of it.
 - **Sneaking** (C): hostiles notice the crew only within 3 tiles instead of 6, but
   patrols move two tiles per crew step. Good for slipping past a guard, bad for outrunning
   a beat.

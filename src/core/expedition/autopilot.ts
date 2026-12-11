@@ -12,7 +12,7 @@ import { isWalkable } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { endFight, extract, extractBlocker, moveParty, useMedgel, wait } from './explore';
 import { chooseParley, parleyBlocker, pendingParley } from './parley';
-import type { ExpeditionState } from './state';
+import type { ExpeditionState, ExploreEvent } from './state';
 
 export interface AutopilotOptions {
   /** Stop after this many moves (safety valve). */
@@ -21,6 +21,8 @@ export interface AutopilotOptions {
   primaryOnly?: boolean;
   /** Sees every fight's combat events (the sim counts reactions, siphons, falls). */
   onCombatEvents?: (events: CombatEvent[]) => void;
+  /** Sees every exploration event (fights starting, parleys, groups heard). */
+  onExploreEvents?: (events: ExploreEvent[]) => void;
 }
 
 /** Where the crew wants to go next: the nearest open objective or Hunt carrier. */
@@ -74,10 +76,15 @@ export function preferredParley(exp: ExpeditionState): number {
   return best;
 }
 
+/** Pass exploration events on. The action runs whether or not anyone listens. */
+function report(opts: AutopilotOptions, events: ExploreEvent[]): void {
+  opts.onExploreEvents?.(events);
+}
+
 function fightIfNeeded(exp: ExpeditionState, opts: AutopilotOptions): void {
   for (let guard = 0; guard < 40 && (exp.phase === 'combat' || exp.phase === 'parley'); guard++) {
     if (exp.phase === 'parley') {
-      chooseParley(exp, preferredParley(exp));
+      report(opts, chooseParley(exp, preferredParley(exp)));
       continue;
     }
     if (!exp.combat) return;
@@ -87,7 +94,7 @@ function fightIfNeeded(exp: ExpeditionState, opts: AutopilotOptions): void {
       // Stalemate guard: call it a loss rather than spin forever.
       exp.combat.outcome = 'defeat';
     }
-    endFight(exp);
+    report(opts, endFight(exp));
   }
 }
 
@@ -137,21 +144,21 @@ export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): Ex
       return exp.phase;
     }
     const before = vecKey(leader.pos);
-    moveParty(exp, leader.id, goal);
+    report(opts, moveParty(exp, leader.id, goal));
     if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
       // Hostiles wall the goal in (a guard on the vault): walk as close as we can get.
       const near = approach(exp, goal);
-      if (near) moveParty(exp, leader.id, near);
+      if (near) report(opts, moveParty(exp, leader.id, near));
     }
     if (exp.phase === 'explore' && vecKey(leader.pos) === before && exp.hostiles.some((h) => h.alive && h.route) && waited < 12) {
       // A patrol stands in the way: let it walk on.
       waited++;
-      wait(exp, 3);
+      report(opts, wait(exp, 3));
       continue;
     }
     if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
       // Stuck: give up on this goal by heading home.
-      moveParty(exp, leader.id, exp.airlock);
+      report(opts, moveParty(exp, leader.id, exp.airlock));
       if (extractBlocker(exp) === null) {
         extract(exp);
         return exp.phase;
