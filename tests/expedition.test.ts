@@ -33,13 +33,32 @@ import {
   vecKey,
   VISION_RANGE,
   watchingHostiles,
+  invalidateSightCache,
   type ExpeditionState,
+  type ExploreEvent,
   type Vec,
 } from '../src/core';
 
 function launch(contractId: string, seed = 0): ExpeditionState {
   const meta = createNewMeta();
   return startExpedition(meta, contractId, meta.roster.map((m) => m.id), seed);
+}
+
+/** Open every door (tests about sight without doors in the way). */
+function openDoors(exp: ExpeditionState): void {
+  for (const d of Object.values(exp.map.doors ?? {})) d.open = true;
+  invalidateSightCache(exp.map);
+}
+
+/** Keep walking towards `to` (doors stop a walk) until there, in a fight, or stuck. */
+function walk(exp: ExpeditionState, id: string, to: Vec): ExploreEvent[] {
+  const events: ExploreEvent[] = [];
+  for (let i = 0; i < 20 && exp.phase === 'explore'; i++) {
+    const step = moveParty(exp, id, to);
+    events.push(...step);
+    if (step.length === 0 || vecKey(exp.crew.find((c) => c.id === id)!.pos) === vecKey(to)) break;
+  }
+  return events;
 }
 
 /** Remove every hostile, so the crew can walk anywhere in peace. */
@@ -107,6 +126,7 @@ describe('exploring', () => {
 
   it('warns before a move that walks into sight, and starts the fight there', () => {
     const exp = launch('shakedown');
+    openDoors(exp);
     const target = exp.hostiles[0]!;
     const near = [...floodFill(exp.map, target.pos, { budget: 2 }).values()].find((n) => n.cost > 0 && !exp.hostiles.some((h) => vecKey(h.pos) === vecKey(n.pos)))!.pos;
     const plan = planMove(exp, exp.crew[0]!.id, near);
@@ -129,7 +149,7 @@ describe('exploring', () => {
     const exp = launch('shakedown');
     clearSite(exp);
     const nav = exp.objectives[0]!;
-    const events = moveParty(exp, 'rook', nav.pos!);
+    const events = walk(exp, 'rook', nav.pos!);
     expect(events).toContainEqual({ type: 'collected', objectiveId: nav.id, by: 'rook' });
     expect(nav.done).toBe(true);
     expect(exp.haul.objectives).toEqual([nav.id]);

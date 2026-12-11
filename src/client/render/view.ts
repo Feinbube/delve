@@ -3,7 +3,7 @@
  * plays events back, then snaps to it (sync) once the show is over, so the picture
  * always ends up exactly where the rules are.
  */
-import { vecKey, type CombatState, type CombatUnit, type ExpeditionState, type Faction, type GridMap, type UnitState } from '../../core';
+import { vecKey, type CombatState, type CombatUnit, type ExpeditionHostile, type ExpeditionState, type Faction, type GridMap, type UnitState, type Vec } from '../../core';
 import type { SurfaceView } from '../art/surfaces';
 
 export interface UnitView {
@@ -59,6 +59,32 @@ function unitView(u: CombatUnit, prev: UnitView | undefined): UnitView {
   };
 }
 
+function hostileView(h: ExpeditionHostile, pos: Vec, prev: Pick<UnitView, 'facing'> | undefined): UnitView {
+  return {
+    id: h.id,
+    faction: 'hostile',
+    sourceId: h.template,
+    glyph: h.glyph,
+    tier: h.tier,
+    x: pos.x,
+    y: pos.y,
+    hp: h.hp,
+    shield: 0,
+    maxHp: h.stats.maxHp,
+    maxShield: 0,
+    state: 'active',
+    facing: prev?.facing ?? -1,
+    alpha: 1,
+    flash: 0,
+    flashColor: '#ffffff',
+    ox: 0,
+    oy: 0,
+    scale: 1,
+    statuses: [],
+    gone: false,
+  };
+}
+
 export interface PropView {
   prop: string;
   hp: number | null;
@@ -66,10 +92,17 @@ export interface PropView {
   shake: number;
 }
 
+export interface DoorView {
+  open: boolean;
+  /** When it opened (for the slide), or -Infinity if it was open already. */
+  openedAt: number;
+}
+
 export class ViewModel {
   units = new Map<string, UnitView>();
   surfaces = new Map<string, SurfaceView>();
   props = new Map<string, PropView>();
+  doors = new Map<string, DoorView>();
   activeId: string | null = null;
 
   /** Snap to the rules state, keeping cosmetic fields (facing) where possible. */
@@ -121,30 +154,7 @@ export class ViewModel {
     }
     for (const h of exp.hostiles) {
       if (!h.alive || !shown(h.id)) continue;
-      const prev = base(h.id);
-      next.set(h.id, {
-        id: h.id,
-        faction: 'hostile',
-        sourceId: h.template,
-        glyph: h.glyph,
-        tier: h.tier,
-        x: h.pos.x,
-        y: h.pos.y,
-        hp: h.hp,
-        shield: 0,
-        maxHp: h.stats.maxHp,
-        maxShield: 0,
-        state: 'active',
-        facing: prev?.facing ?? -1,
-        alpha: 1,
-        flash: 0,
-        flashColor: '#ffffff',
-        ox: 0,
-        oy: 0,
-        scale: 1,
-        statuses: [],
-        gone: false,
-      });
+      next.set(h.id, hostileView(h, h.pos, base(h.id)));
     }
     this.units = next;
     this.syncMap(exp.map, now);
@@ -159,6 +169,33 @@ export class ViewModel {
     }
     this.surfaces = surfaces;
     this.props = new Map(Object.entries(map.props).map(([key, p]) => [key, { prop: p.prop, hp: p.hp, used: p.used ?? false, shake: 0 }]));
+    const doors = new Map<string, DoorView>();
+    for (const [key, d] of Object.entries(map.doors ?? {})) {
+      const prev = this.doors.get(key);
+      doors.set(key, { open: d.open, openedAt: d.open ? (prev?.open ? prev.openedAt : -Infinity) : 0 });
+    }
+    this.doors = doors;
+  }
+
+  /** Slide a door open mid-show (and its double), before the next sync. */
+  openDoor(key: string, now: number): void {
+    const queue = [key];
+    while (queue.length > 0) {
+      const k = queue.pop()!;
+      const d = this.doors.get(k);
+      if (!d || d.open) continue;
+      d.open = true;
+      d.openedAt = now;
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      queue.push(`${x + 1},${y}`, `${x - 1},${y}`, `${x},${y + 1}`, `${x},${y - 1}`);
+    }
+  }
+
+  /** Show a hostile mid-walk at its playback position, before the next sync. */
+  showHostile(h: ExpeditionHostile, pos: Vec): UnitView {
+    const view = hostileView(h, pos, this.units.get(h.id));
+    this.units.set(h.id, view);
+    return view;
   }
 
   /** Show a unit that joined mid-show (a summon), before the next sync. */

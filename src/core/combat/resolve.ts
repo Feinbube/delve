@@ -6,7 +6,7 @@ import { getSkill, getStatus, getSummon, getSurface, type ArtifactEffect } from 
 import { rollD20, rollDice } from '../dice';
 import { chebyshev, DIRS8, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
-import { isWalkable, surfaceAt } from '../grid/map';
+import { isWalkable, openDoor, surfaceAt } from '../grid/map';
 import type { DamageType, EffectDef, SkillDef, SkillId, StatusId } from '../types';
 import { applyElement, damageProp, elementOf, fall, operateProp, paintSurface } from './environment';
 import {
@@ -268,8 +268,12 @@ function swapPlaces(state: CombatState, caster: CombatUnit, target: CombatUnit, 
   applySurfaceAt(state, target, events);
 }
 
-/** Apply the surface under `unit` (on entering a tile or starting a turn there). */
+/**
+ * Entering a tile (or starting a turn there): a closed door on it opens, and the surface
+ * under `unit` applies.
+ */
 export function applySurfaceAt(state: CombatState, unit: CombatUnit, events: Events): void {
+  if (openDoor(state.map, unit.pos)) events.push({ type: 'doorOpened', pos: { ...unit.pos } });
   const surface = surfaceAt(state.map, unit.pos);
   if (!surface) return;
   const def = getSurface(surface.surface);

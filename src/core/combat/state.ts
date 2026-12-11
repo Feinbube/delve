@@ -208,6 +208,8 @@ export type CombatEvent =
   | { type: 'fell'; unitId: UnitId; at: Vec; survived: boolean }
   | { type: 'propDamaged'; pos: Vec; propId: PropId; amount: number; hpLeft: number }
   | { type: 'propDestroyed'; pos: Vec; propId: PropId }
+  /** A unit walked (or was moved) into a closed door: it is open from now on. */
+  | { type: 'doorOpened'; pos: Vec }
   | { type: 'burst'; pos: Vec; propId: PropId; tiles: Vec[]; element: Element | null }
   | { type: 'interacted'; unitId: UnitId; pos: Vec; propId: PropId; verb: string }
   | { type: 'surfaceReaction'; reaction: 'ignite' | 'electrify' | 'quench' | 'boil'; tiles: Vec[] }

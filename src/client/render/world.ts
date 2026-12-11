@@ -6,15 +6,15 @@
  * props and units -> smoke/steam -> effects -> lighting -> fog of war -> markers, labels
  * and floating text.
  */
-import { getProp, getTile, type GridMap, type Vec } from '../../core';
+import { doorAt, getProp, getTile, type GridMap, type Vec } from '../../core';
 import { textSprite, textWidth } from '../art/font';
-import { cached, canvas, ctx2d, hash2, silhouette } from '../art/pixels';
+import { cached, canvas, ctx2d, hash2, shade, silhouette } from '../art/pixels';
 import { coverSprite, hovers, propFlash, propSprite, unitFlash, unitSprite } from '../art/sprites';
 import { drawGas, drawSurfaces, surfaceLight } from '../art/surfaces';
 import { drawVoid, PLATFORM_LIFT, renderRoom, TILE, type RoomArt, type Theme } from '../art/terrain';
 import { statusColor } from './director';
 import type { Effects } from './fx';
-import type { UnitView, ViewModel } from './view';
+import type { DoorView, UnitView, ViewModel } from './view';
 
 export interface Overlay {
   reachable?: Set<string>;
@@ -75,6 +75,10 @@ export class FogLayer {
     }
     this.ctx.putImageData(img, 0, 0);
   }
+}
+
+function isDoorTile(map: GridMap, x: number, y: number): boolean {
+  return doorAt(map, { x, y }) !== undefined;
 }
 
 const PROP_LIGHT: Record<string, string> = { power_node: '#4fd8ff', fuel_cell: '#ff9b3d', toxic_vat: '#b6ff4a', coolant_tank: '#9fe8ff' };
@@ -145,6 +149,11 @@ export class WorldRenderer {
       if (!inView(tx * TILE, ty * TILE)) continue;
       actors.push({ y: ty + 0.2, draw: () => this.drawProp(now, tx, ty, p.prop, p.shake, p.used) });
       p.shake = Math.max(0, p.shake - 0.08);
+    }
+    for (const [key, d] of vm.doors) {
+      const [tx, ty] = key.split(',').map(Number) as [number, number];
+      if (!inView(tx * TILE, ty * TILE)) continue;
+      actors.push({ y: ty + 0.15, draw: () => this.drawDoor(now, tx, ty, d) });
     }
     for (const u of vm.units.values()) {
       if (u.gone) continue;
@@ -323,6 +332,72 @@ export class WorldRenderer {
       ctx.globalAlpha = 0.45;
       ctx.drawImage(cached(`prop:${propId}:used`, () => silhouette(sprite, '#000000')), X, Y);
       ctx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * A sliding blast door. Across a vertical corridor (walls left and right) it is a short
+   * wall slab; across a horizontal one it is a thin upright panel. Opening slides it into
+   * the floor.
+   */
+  private drawDoor(now: number, tx: number, ty: number, door: DoorView): void {
+    const ctx = this.ctx;
+    const map = this.map;
+    const solid = (x: number, y: number) => getTile(map, { x, y }) === 'wall' || isDoorTile(map, x, y);
+    const across = solid(tx - 1, ty) || solid(tx + 1, ty);
+    const X = tx * TILE;
+    const Y = ty * TILE;
+    const t = door.open ? Math.min(1, (now - door.openedAt) / 260) : 0;
+    const theme = this.theme;
+    const top = shade(theme.wallTop, 1.9);
+    const face = shade(theme.wallFace, 1.15);
+    const lamp = door.open ? '#5dff8a' : '#ff4a3d';
+    // Threshold groove (always there).
+    ctx.fillStyle = shade(theme.floor, 0.55);
+    if (across) ctx.fillRect(X, Y + TILE - 5, TILE, 2);
+    else ctx.fillRect(X + 6, Y, 4, TILE);
+    if (t >= 1) {
+      ctx.fillStyle = lamp;
+      if (across) ctx.fillRect(X + (solid(tx - 1, ty) ? 1 : TILE - 2), Y + TILE - 6, 1, 1);
+      return;
+    }
+    const height = Math.round((1 - t) * (TILE + 2));
+    if (across) {
+      // A slab like a low wall: top band, face with a hazard stripe, lamp.
+      const base = Y + TILE - 4;
+      const faceTop = base - height;
+      ctx.fillStyle = top;
+      ctx.fillRect(X, faceTop - 3, TILE, 3);
+      ctx.fillStyle = face;
+      ctx.fillRect(X, faceTop, TILE, height);
+      ctx.fillStyle = shade(face, 1.4);
+      ctx.fillRect(X, faceTop, TILE, 1);
+      if (height > 8) {
+        for (let i = 0; i < TILE; i += 4) {
+          ctx.fillStyle = (i / 4) % 2 === 0 ? theme.accent : '#15161c';
+          ctx.fillRect(X + i, faceTop + height - 5, 4, 2);
+        }
+        ctx.fillStyle = shade(face, 0.6);
+        ctx.fillRect(X + (solid(tx - 1, ty) ? TILE - 1 : 0), faceTop, 1, height);
+        ctx.fillStyle = lamp;
+        ctx.fillRect(X + 7, faceTop + 3, 2, 2);
+      }
+    } else {
+      // A thin upright panel seen edge-on.
+      const base = Y + TILE - 2;
+      const panelTop = base - height - 6;
+      ctx.fillStyle = top;
+      ctx.fillRect(X + 5, panelTop, 6, 3);
+      ctx.fillStyle = face;
+      ctx.fillRect(X + 5, panelTop + 3, 6, height + 3);
+      ctx.fillStyle = shade(face, 1.4);
+      ctx.fillRect(X + 5, panelTop + 3, 1, height + 3);
+      if (height > 8) {
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(X + 7, panelTop + 6, 2, height - 4);
+        ctx.fillStyle = lamp;
+        ctx.fillRect(X + 7, panelTop + 4, 2, 1);
+      }
     }
   }
 

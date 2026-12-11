@@ -1,15 +1,15 @@
 import { line, type Vec } from '../geometry';
-import { providesCover, tileInfo, type GridMap } from './map';
+import { isClosedDoor, providesCover, tileInfo, type GridMap } from './map';
 
 function clear(map: GridMap, path: Vec[]): boolean {
   // Endpoints never block their own line.
   for (let i = 1; i < path.length - 1; i++) {
-    if (tileInfo(map, path[i]!).blocksSight) return false;
+    if (tileInfo(map, path[i]!).blocksSight || isClosedDoor(map, path[i]!)) return false;
   }
   return true;
 }
 
-/** Per-map memo. Walls never change mid-fight (props don't block sight); setTile() clears it. */
+/** Per-map memo. setTile() and openDoor() clear it (props don't block sight). */
 const cache = new WeakMap<GridMap, Map<number, boolean>>();
 
 export function invalidateSightCache(map: GridMap): void {

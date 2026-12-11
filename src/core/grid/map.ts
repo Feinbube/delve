@@ -51,6 +51,11 @@ export interface PropInstance {
   used?: boolean;
 }
 
+/** A bulkhead door on a floor tile. Closed doors block sight; walking into one opens it. */
+export interface DoorState {
+  open: boolean;
+}
+
 export interface GridMap {
   width: number;
   height: number;
@@ -60,6 +65,8 @@ export interface GridMap {
   surfaces: Record<string, SurfaceInstance>;
   /** Keyed by vecKey. Props block movement and never share a tile with a unit or surface. */
   props: Record<string, PropInstance>;
+  /** Keyed by vecKey. Doors sit on floor tiles (missing on maps without doors). */
+  doors?: Record<string, DoorState>;
 }
 
 export function createMap(width: number, height: number, fill: TileKind = 'floor'): GridMap {
@@ -67,18 +74,54 @@ export function createMap(width: number, height: number, fill: TileKind = 'floor
 }
 
 /**
- * Build a map from ASCII rows: '.' floor, '#' wall, 'c' cover, '^' platform, '_' void.
- * Handy for tests.
+ * Build a map from ASCII rows: '.' floor, '#' wall, 'c' cover, '^' platform, '_' void,
+ * 'D' a closed door on floor. Handy for tests.
  */
 export function mapFromAscii(rows: string[]): GridMap {
   const height = rows.length;
   const width = Math.max(...rows.map((r) => r.length));
   const map = createMap(width, height);
-  const legend: Record<string, TileKind> = { '.': 'floor', '#': 'wall', c: 'cover', '^': 'platform', _: 'void' };
+  const legend: Record<string, TileKind> = { '.': 'floor', '#': 'wall', c: 'cover', '^': 'platform', _: 'void', D: 'floor' };
   rows.forEach((row, y) => {
-    for (let x = 0; x < width; x++) setTile(map, { x, y }, legend[row[x] ?? '#'] ?? 'floor');
+    for (let x = 0; x < width; x++) {
+      setTile(map, { x, y }, legend[row[x] ?? '#'] ?? 'floor');
+      if (row[x] === 'D') (map.doors ??= {})[`${x},${y}`] = { open: false };
+    }
   });
   return map;
+}
+
+export function doorAt(map: GridMap, p: Vec): DoorState | undefined {
+  return map.doors?.[vecKey(p)];
+}
+
+export function isClosedDoor(map: GridMap, p: Vec): boolean {
+  const door = map.doors?.[vecKey(p)];
+  return door !== undefined && !door.open;
+}
+
+/**
+ * Open the door on this tile, if there is a closed one, together with the closed door
+ * tiles next to it (a double door opens as one). Returns true if it opened.
+ */
+export function openDoor(map: GridMap, p: Vec): boolean {
+  const door = map.doors?.[vecKey(p)];
+  if (!door || door.open) return false;
+  const stack = [p];
+  door.open = true;
+  while (stack.length > 0) {
+    const q = stack.pop()!;
+    for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+      const n = { x: q.x + d.x, y: q.y + d.y };
+      const next = map.doors![vecKey(n)];
+      if (next && !next.open) {
+        next.open = true;
+        stack.push(n);
+      }
+    }
+  }
+  invalidateSightCache(map);
+  return true;
 }
 
 /** Place a prop at full HP on a walkable, empty tile. */

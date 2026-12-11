@@ -9,6 +9,8 @@ import type { ExpeditionHostile, ExpeditionState } from './state';
 
 export const VISION_RANGE = 8;
 export const SIGHT_RANGE = 6;
+/** How close a hostile must be to notice a sneaking crew. */
+export const SNEAK_SIGHT = 3;
 /** Groups this close to a fight join it. */
 export const JOIN_RADIUS = 6;
 
@@ -61,19 +63,33 @@ export function watchingHostiles(exp: ExpeditionState): ExpeditionHostile[] {
   return exp.hostiles.filter((h) => h.alive && !exp.groups[h.group]!.defeated);
 }
 
-export function hostileSees(exp: ExpeditionState, hostile: ExpeditionHostile, p: Vec): boolean {
-  return octile(hostile.pos, p) <= SIGHT_RANGE && hasLineOfSight(exp.map, hostile.pos, p);
+/** How far hostiles notice the crew: SIGHT_RANGE, or SNEAK_SIGHT while the crew sneaks. */
+export function detectRange(exp: ExpeditionState): number {
+  return exp.sneaking ? SNEAK_SIGHT : SIGHT_RANGE;
 }
 
-/** The floor a hostile watches (for the sight overlay). */
+/** Would `hostile` (standing at `from`, its own tile by default) notice a crew member at `p`? */
+export function hostileSees(exp: ExpeditionState, hostile: ExpeditionHostile, p: Vec, from: Vec = hostile.pos): boolean {
+  return octile(from, p) <= detectRange(exp) && hasLineOfSight(exp.map, from, p);
+}
+
+/** The floor a hostile watches (for the sight overlay): where the crew would be noticed. */
 export function hostileSight(exp: ExpeditionState, hostile: ExpeditionHostile): Vec[] {
-  return sightArea(exp, hostile.pos, SIGHT_RANGE).filter((p) => !tileInfo(exp.map, p).blocksSight);
+  return sightArea(exp, hostile.pos, detectRange(exp)).filter((p) => !tileInfo(exp.map, p).blocksSight);
 }
 
-/** The first hostile that can see one of these positions, and whom it sees. */
-export function spotter(exp: ExpeditionState, positions: { id: string; pos: Vec }[]): { hostile: ExpeditionHostile; crewId: string } | null {
+/**
+ * The first hostile that can see one of these positions, and whom it sees. `at` overrides
+ * where hostiles stand (a move plan looks ahead along patrol routes).
+ */
+export function spotter(
+  exp: ExpeditionState,
+  positions: { id: string; pos: Vec }[],
+  at?: Map<string, Vec>,
+): { hostile: ExpeditionHostile; crewId: string } | null {
   for (const h of watchingHostiles(exp)) {
-    for (const c of positions) if (hostileSees(exp, h, c.pos)) return { hostile: h, crewId: c.id };
+    const from = at?.get(h.id) ?? h.pos;
+    for (const c of positions) if (hostileSees(exp, h, c.pos, from)) return { hostile: h, crewId: c.id };
   }
   return null;
 }

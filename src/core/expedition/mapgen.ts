@@ -11,7 +11,7 @@ import { getEnemy, type ContractDef, type GroupMember, type RoomTheme, type Site
 import { DIRS8, octile, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
 import { createMap, getTile, isWalkable, placeProp, setTile, type GridMap, type TileKind } from '../grid/map';
-import { floodFill } from '../grid/path';
+import { floodFill, pathTo } from '../grid/path';
 import { chance, createRng, nextInt, pick, shuffle, type RngState } from '../rng';
 import type { PropId, SurfaceId, TemplateId } from '../types';
 
@@ -41,6 +41,8 @@ export interface SiteGroup {
   id: number;
   room: number;
   members: SiteGroupMember[];
+  /** Patrols: each member's route (its start tile first). */
+  routes?: Vec[][];
 }
 
 export interface SiteObjective {
@@ -611,7 +613,79 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     }
   }
 
+  // Patrols walk to the next room towards the airlock (never into the airlock room) and back.
+  for (const g of groups) {
+    if (!contract.groups[g.id]!.patrol) continue;
+    const home = rooms[g.room]!;
+    const dest = byRank[home.rank - 1 >= 1 ? home.rank - 1 : Math.min(home.rank + 1, byRank.length - 1)]!;
+    if (dest.id === home.id) continue;
+    const ends = freeTiles(dest.id).sort((a, b) => octile(a, dest.center) - octile(b, dest.center));
+    const routes: Vec[][] = [];
+    for (const m of g.members) {
+      const end = ends.shift();
+      const path = end ? pathTo(floodFill(map, m.pos, { budget: Infinity }), end) : null;
+      routes.push(path ? [m.pos, ...path] : [m.pos]);
+    }
+    g.routes = routes;
+  }
+
+  placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
   return crop({ map, rooms, zone, airlock, spawn, groups, objectives });
+}
+
+/**
+ * Bulkhead doors where a straight two-wide corridor meets a room (not the airlock room):
+ * both corridor tiles touching the room, walled at either end. A closed door blocks sight,
+ * so you cannot see into a room until someone opens it. Uses its own RNG stream so adding
+ * doors left every site's layout as it was.
+ */
+function placeDoors(map: GridMap, zone: number[], rooms: SiteRoom[], keepClear: Set<string>, rng: RngState): void {
+  const { width } = map;
+  const zoneAt = (p: Vec) => (p.x < 0 || p.y < 0 || p.x >= width || p.y >= map.height ? -2 : zone[p.y * width + p.x]!);
+  const doors: Record<string, { open: boolean }> = {};
+  for (const room of rooms) {
+    if (room.rank === 0) continue;
+    // Corridor floor touching this room.
+    const mouth = new Set<string>();
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = { x, y };
+        if (zone[y * width + x] !== -1 || getTile(map, p) !== 'floor') continue;
+        if (DIRS8.some((d) => zoneAt({ x: x + d.x, y: y + d.y }) === room.id)) mouth.add(vecKey(p));
+      }
+    }
+    // Split into openings (8-connected) and keep the clean two-tile ones.
+    const seen = new Set<string>();
+    for (const key of [...mouth].sort()) {
+      if (seen.has(key)) continue;
+      const comp: Vec[] = [];
+      const stack = [key];
+      seen.add(key);
+      while (stack.length) {
+        const k = stack.pop()!;
+        const [x, y] = k.split(',').map(Number) as [number, number];
+        comp.push({ x, y });
+        for (const d of DIRS8) {
+          const n = `${x + d.x},${y + d.y}`;
+          if (mouth.has(n) && !seen.has(n)) {
+            seen.add(n);
+            stack.push(n);
+          }
+        }
+      }
+      if (comp.length !== 2) continue;
+      const [a, b] = comp.sort((p, q) => p.x - q.x || p.y - q.y) as [Vec, Vec];
+      const across = a.y === b.y && b.x === a.x + 1 ? { x: 1, y: 0 } : a.x === b.x && b.y === a.y + 1 ? { x: 0, y: 1 } : null;
+      if (!across) continue;
+      const before = { x: a.x - across.x, y: a.y - across.y };
+      const after = { x: b.x + across.x, y: b.y + across.y };
+      if (getTile(map, before) !== 'wall' || getTile(map, after) !== 'wall') continue;
+      if (comp.some((p) => keepClear.has(vecKey(p)) || map.props[vecKey(p)])) continue;
+      if (!chance(rng, 0.75)) continue;
+      for (const p of comp) doors[vecKey(p)] = { open: false };
+    }
+  }
+  if (Object.keys(doors).length > 0) map.doors = doors;
 }
 
 /** Trim empty space around the hull (keeping a border of stars). */
@@ -655,12 +729,16 @@ function crop(site: Site): Site {
     }
   }
   return {
-    map: { width, height, tiles, surfaces: shiftKeys(map.surfaces), props: shiftKeys(map.props) },
+    map: { width, height, tiles, surfaces: shiftKeys(map.surfaces), props: shiftKeys(map.props), ...(map.doors ? { doors: shiftKeys(map.doors) } : {}) },
     rooms: site.rooms.map((r) => ({ ...r, center: shift(r.center) })),
     zone,
     airlock: shift(site.airlock),
     spawn: site.spawn.map(shift),
-    groups: site.groups.map((g) => ({ ...g, members: g.members.map((m) => ({ ...m, pos: shift(m.pos) })) })),
+    groups: site.groups.map((g) => ({
+      ...g,
+      members: g.members.map((m) => ({ ...m, pos: shift(m.pos) })),
+      ...(g.routes ? { routes: g.routes.map((r) => r.map(shift)) } : {}),
+    })),
     objectives: site.objectives.map((o) => ({ ...o, pos: o.pos ? shift(o.pos) : null })),
   };
 }

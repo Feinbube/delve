@@ -311,6 +311,13 @@ export class Director {
         });
         this.advance(60);
         return;
+      case 'doorOpened':
+        this.at(0, (now) => {
+          vm.openDoor(`${e.pos.x},${e.pos.y}`, now);
+          fx.burst(center(e.pos), ['#8a96a8', '#c9d3e0'], 5, 40, { life: 300 });
+        });
+        this.advance(120);
+        return;
       case 'propDestroyed':
         this.at(0, () => {
           vm.props.delete(`${e.pos.x},${e.pos.y}`);

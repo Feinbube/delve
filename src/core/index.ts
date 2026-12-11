@@ -24,7 +24,7 @@ export * from './progression/ship';
 export * from './expedition/state';
 export * from './expedition/mapgen';
 export * from './expedition/vision';
-export { ambush, ambushBlocker, completeHunts, finishFight, involvedGroups, startFight, XP_PER_THREAT } from './expedition/fight';
+export { ambush, ambushBlocker, completeHunts, finishFight, involvedGroups, NOISE_RANGE, raiseNoise, startFight, XP_PER_THREAT } from './expedition/fight';
 export * from './expedition/explore';
 export * from './expedition/results';
 export * from './expedition/autopilot';

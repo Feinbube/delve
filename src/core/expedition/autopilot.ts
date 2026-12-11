@@ -9,8 +9,8 @@ import type { CombatEvent } from '../combat/state';
 import { getContract } from '../content';
 import { chebyshev, DIRS8, octile, vecKey, type Vec } from '../geometry';
 import { isWalkable } from '../grid/map';
-import { floodFill } from '../grid/path';
-import { endFight, extract, extractBlocker, moveParty, useMedgel } from './explore';
+import { floodFill, pathTo } from '../grid/path';
+import { endFight, extract, extractBlocker, moveParty, useMedgel, wait } from './explore';
 import type { ExpeditionState } from './state';
 
 export interface AutopilotOptions {
@@ -69,11 +69,14 @@ function patchUp(exp: ExpeditionState): void {
   }
 }
 
-/** The tile the leader can walk to (past no hostile) that is closest to `goal`, if it gets closer. */
+/**
+ * The tile the leader can walk to (past no hostile) that is closest to `goal`, if it gets
+ * closer; failing that, the tile just short of the first hostile standing in the way.
+ */
 function approach(exp: ExpeditionState, goal: Vec): Vec | null {
   const leader = exp.crew[0]!;
-  const free = (p: Vec) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && h.pos.x === p.x && h.pos.y === p.y);
-  const field = floodFill(exp.map, leader.pos, { budget: Infinity, canPass: free });
+  const hostileAt = (p: Vec) => exp.hostiles.some((h) => h.alive && h.pos.x === p.x && h.pos.y === p.y);
+  const field = floodFill(exp.map, leader.pos, { budget: Infinity, canPass: (p) => isWalkable(exp.map, p) && !hostileAt(p) });
   let best: Vec | null = null;
   let bestDist = octile(leader.pos, goal);
   for (const node of field.values()) {
@@ -83,13 +86,17 @@ function approach(exp: ExpeditionState, goal: Vec): Vec | null {
       bestDist = d;
     }
   }
-  return best;
+  if (best) return best;
+  const raw = pathTo(floodFill(exp.map, leader.pos, { budget: Infinity }), goal) ?? [];
+  const blockedAt = raw.findIndex(hostileAt);
+  return blockedAt > 0 ? raw[blockedAt - 1]! : null;
 }
 
 /** Play the contract to the end. Returns the final phase. */
 export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): ExpeditionState['phase'] {
-  const maxMoves = opts.maxMoves ?? 60;
+  const maxMoves = opts.maxMoves ?? 200;
   const primaryOnly = opts.primaryOnly ?? false;
+  let waited = 0;
   for (let move = 0; move < maxMoves; move++) {
     fightIfNeeded(exp, opts);
     if (exp.phase !== 'explore') return exp.phase;
@@ -106,6 +113,12 @@ export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): Ex
       // Hostiles wall the goal in (a guard on the vault): walk as close as we can get.
       const near = approach(exp, goal);
       if (near) moveParty(exp, leader.id, near);
+    }
+    if (exp.phase === 'explore' && vecKey(leader.pos) === before && exp.hostiles.some((h) => h.alive && h.route) && waited < 12) {
+      // A patrol stands in the way: let it walk on.
+      waited++;
+      wait(exp, 3);
+      continue;
     }
     if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
       // Stuck: give up on this goal by heading home.

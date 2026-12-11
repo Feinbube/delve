@@ -8,8 +8,13 @@ import {
   getEnemy,
   getSkill,
   hostileSight,
+  doorAt,
   moveParty,
   planMove,
+  setSneaking,
+  wait,
+  SIGHT_RANGE,
+  SNEAK_SIGHT,
   rewardLabel,
   sightArea,
   THEME_NAMES,
@@ -82,6 +87,10 @@ export class ExpeditionScreen implements Screen {
   private playback: ExploreEvent[] = [];
   private stepUntil = 0;
   private stepFrom = new Map<string, Vec>();
+  /** Where each hostile stands in the playback (the rules state is already at the end). */
+  private hostileAt = new Map<string, Vec>();
+  /** Hostiles already announced with a toast. */
+  private announced = new Set<string>();
   private pendingFight: { opening: ExploreEvent | null; extra: CombatEvent[] } | null = null;
   private showSight = true;
   // Camera (map pixels) and zoom.
@@ -383,9 +392,8 @@ export class ExpeditionScreen implements Screen {
       const p = Math.min(1, 1 - (this.stepUntil - now) / STEP_MS);
       for (const [id, from] of this.stepFrom) {
         const u = this.vm.unit(id);
-        const c = this.exp.crew.find((x) => x.id === id);
-        if (!u || !c) continue;
-        const to = this.stepTargets.get(id) ?? c.pos;
+        const to = this.stepTargets.get(id);
+        if (!u || !to) continue;
         u.x = from.x + (to.x - from.x) * p;
         u.y = from.y + (to.y - from.y) * p;
         u.oy = -Math.sin(p * Math.PI) * 1.2;
@@ -406,7 +414,8 @@ export class ExpeditionScreen implements Screen {
       if (e.type === 'stepped') {
         this.stepFrom = new Map();
         this.stepTargets = new Map();
-        for (const m of e.moves) {
+        for (const m of [...e.moves, ...(e.hostiles ?? [])]) {
+          if (this.hostileAt.has(m.id)) this.hostileAt.set(m.id, m.to);
           const u = this.vm.unit(m.id);
           if (!u) continue;
           this.stepFrom.set(m.id, { x: u.x, y: u.y });
@@ -416,12 +425,17 @@ export class ExpeditionScreen implements Screen {
         this.revealAround(e.moves.map((m) => m.to));
         const lead = e.moves.find((m) => m.id === this.selected) ?? e.moves[0];
         if (lead) this.focus(lead.to);
-        this.stepUntil = now + STEP_MS;
-        return;
+        // Hostiles walking out of sight need no time on screen.
+        if (this.stepFrom.size > 0) {
+          this.stepUntil = now + STEP_MS;
+          return;
+        }
+        continue;
       }
       this.exploreEvent(e);
     }
     // Done: snap to the rules state.
+    this.hostileAt.clear();
     if (!this.pendingFight) {
       this.syncExplore(now);
       this.renderExplore();
@@ -430,7 +444,12 @@ export class ExpeditionScreen implements Screen {
 
   private stepTargets = new Map<string, Vec>();
 
-  /** Reveal fog around positions mid-walk, and show hostiles that come into view. */
+  /** Remember where every hostile stands before a move, so playback can walk them. */
+  private snapshotHostiles(): void {
+    this.hostileAt = new Map(this.exp.hostiles.filter((x) => x.alive).map((x) => [x.id, { ...x.pos }]));
+  }
+
+  /** Reveal fog around positions mid-walk, and show or hide hostiles as they come and go. */
   private revealAround(positions: Vec[]): void {
     const exp = this.exp;
     const seen = new Set<number>();
@@ -440,18 +459,21 @@ export class ExpeditionScreen implements Screen {
     this.visible = seen;
     this.fog.update(this.explored, seen);
     for (const hst of exp.hostiles) {
-      if (!hst.alive || this.vm.unit(hst.id)) continue;
-      if (!seen.has(hst.pos.y * exp.map.width + hst.pos.x)) continue;
-      this.vm.syncExplore(exp, (id) => this.vm.unit(id) !== undefined || id === hst.id, performance.now());
-      // syncExplore snapped the crew to their final positions: put the walkers back.
-      for (const [id, from] of this.stepFrom) {
-        const u = this.vm.unit(id);
-        if (u) {
-          u.x = from.x;
-          u.y = from.y;
-        }
+      if (!hst.alive) continue;
+      const at = this.hostileAt.get(hst.id) ?? hst.pos;
+      const inSight = seen.has(at.y * exp.map.width + at.x);
+      const view = this.vm.unit(hst.id);
+      if (!inSight) {
+        // Out of sight: drop it once its step (if any) is over.
+        if (view && !this.stepTargets.has(hst.id)) this.vm.units.delete(hst.id);
+        continue;
       }
-      this.toast(`${hst.name} ahead.`, 'info');
+      if (view) continue;
+      this.vm.showHostile(hst, at);
+      if (!this.announced.has(hst.id)) {
+        this.announced.add(hst.id);
+        this.toast(`${hst.name} ahead.`, 'info');
+      }
     }
     const objectiveSeen = exp.objectives.some((o) => o.pos && !o.done && seen.has(o.pos.y * exp.map.width + o.pos.x));
     if (objectiveSeen) this.hint('objective');
@@ -481,7 +503,14 @@ export class ExpeditionScreen implements Screen {
       }
       case 'fightStarted':
         this.pendingFight = { opening: e, extra: [] };
+        if (e.heard && e.heard.length > 0) this.toast(`The noise carries: ${e.heard.length === 1 ? 'another group is' : `${e.heard.length} more groups are`} coming to look.`, 'warn', undefined, 5000);
         return;
+      case 'doorOpened': {
+        this.vm.openDoor(vecKey(e.pos), performance.now());
+        const i = e.pos.y * this.exp.map.width + e.pos.x;
+        if (this.exp.hostiles.some((x) => x.id === e.by) && this.visible.has(i)) this.toast('A door slides open.', 'warn');
+        return;
+      }
       case 'fightEnded':
         if (e.xp > 0) this.toast(`+${e.xp} XP for the crew`, 'info');
         return;
@@ -560,6 +589,8 @@ export class ExpeditionScreen implements Screen {
     }
     if (key === 'escape') this.setMode({ kind: 'move' });
     else if (key === 'v') this.showSight = !this.showSight;
+    else if (key === 'c') this.toggleSneak();
+    else if (key === 'z') this.waitTicks();
     else if (key === 'tab') {
       ev.preventDefault();
       const i = this.exp.crew.findIndex((c) => c.id === this.selected);
@@ -570,6 +601,25 @@ export class ExpeditionScreen implements Screen {
       const skillId = i >= 0 ? crew.skills[i] : undefined;
       if (skillId) this.pickAmbushSkill(skillId);
     }
+  }
+
+  private toggleSneak(): void {
+    if (this.busy) return;
+    setSneaking(this.exp, !this.exp.sneaking);
+    this.app.persist();
+    this.syncExplore(performance.now());
+    this.toast(this.exp.sneaking ? `Sneaking: hostiles notice you only within ${SNEAK_SIGHT} tiles, but patrols move twice per step.` : 'Walking again.', 'info');
+    this.renderExplore();
+  }
+
+  /** Hold still for a moment: patrols walk on. */
+  private waitTicks(): void {
+    if (this.busy) return;
+    this.snapshotHostiles();
+    this.playback = wait(this.exp, 2);
+    this.app.persist();
+    this.plan = null;
+    this.renderSide();
   }
 
   private crew(): ExpeditionCrew {
@@ -625,6 +675,7 @@ export class ExpeditionScreen implements Screen {
       this.toast("Can't get there.", 'warn');
       return;
     }
+    this.snapshotHostiles();
     const events = moveParty(this.exp, this.selected, tile, shift);
     this.app.persist();
     this.playback = events;
@@ -670,10 +721,14 @@ export class ExpeditionScreen implements Screen {
       const known = new Set([...exp.known, ...exp.haul.patterns]);
       const fresh = hostile.skills.filter((id) => getSkill(id).capturable && !known.has(id));
       if (fresh.length) lines.push(['capture', `◆ Carries new patterns: ${fresh.map((id) => getSkill(id).name).join(', ')}`]);
+      if (hostile.route?.kind === 'patrol') lines.push(['sub', 'On patrol: walks its beat while you move or wait.']);
+      if (hostile.route?.kind === 'investigate') lines.push(['bad', 'Heard the fighting: coming to look.']);
       lines.push(['sub', 'The red floor is what it watches. Step in and the fight starts.']);
     } else if (crew) {
       lines.push(['head', `${crew.name}  ${crew.hp}/${crew.stats.maxHp} HP`], ['sub', 'Click to lead with them. Shift-click a tile to move them alone.']);
     }
+    const door = doorAt(exp.map, tile);
+    if (door) lines.push(['head', door.open ? 'Blast door (open)' : 'Blast door'], ['sub', door.open ? 'Sight passes through now.' : 'Blocks sight. Walking in opens it, and the walk stops there.']);
     if (vecEq(tile, exp.airlock)) lines.push(['head', 'Airlock'], ['sub', 'Extract from here (anyone within 1 tile).']);
     for (const o of exp.objectives) {
       if (o.pos && vecEq(o.pos, tile) && !o.done) {
@@ -694,6 +749,8 @@ export class ExpeditionScreen implements Screen {
         const steps = plan.paths[this.selected]?.length ?? 0;
         lines.unshift(['head', `Move ${steps} step${steps === 1 ? '' : 's'}`]);
         if (plan.spottedAt !== null) lines.push(['bad', `Spotted after ${plan.spottedAt + 1} step${plan.spottedAt === 0 ? '' : 's'}: the fight starts there.`]);
+        else if (plan.doorAt !== null) lines.push(['sub', `Opens a door after ${plan.doorAt + 1} step${plan.doorAt === 0 ? '' : 's'}: the walk stops there.`]);
+        if (exp.sneaking) lines.push(['sub', 'Sneaking: patrols move two steps per step.']);
       } else if (this.explored[i] === 1) lines.unshift(['sub', "Can't get there"]);
     }
     return lines;
@@ -723,8 +780,18 @@ export class ExpeditionScreen implements Screen {
     const c = this.contract;
     this.top.append(
       h('div', { class: 'where' }, h('span', { class: 'room-kind' }, c.name), h('span', { class: 'muted' }, `${c.client} · Tier ${c.tier}`)),
-      h('div', { class: 'exp-help muted' }, 'Click to move · Shift-click: move alone · 1-8: ambush skill · V: sight cones · drag / WASD: pan · wheel: zoom'),
-      h('div', { class: 'top-controls' }, h('button', { class: `small${this.showSight ? ' on' : ''}`, onclick: () => ((this.showSight = !this.showSight), this.renderTop()) }, 'Sight cones')),
+      h('div', { class: 'exp-help muted' }, 'Click to move · Shift-click: move alone · C: sneak · Z: wait · 1-8: ambush skill · V: sight cones · drag / WASD: pan · wheel: zoom'),
+      h(
+        'div',
+        { class: 'top-controls' },
+        h(
+          'button',
+          { class: `small${this.exp.sneaking ? ' on' : ''}`, title: `Sneak (C): hostiles notice you within ${SNEAK_SIGHT} tiles instead of ${SIGHT_RANGE}, but patrols move twice per step.`, onclick: () => this.toggleSneak() },
+          this.exp.sneaking ? 'Sneaking' : 'Sneak',
+        ),
+        h('button', { class: 'small', title: 'Wait (Z): stand still while patrols walk on.', onclick: () => this.waitTicks() }, 'Wait'),
+        h('button', { class: `small${this.showSight ? ' on' : ''}`, onclick: () => ((this.showSight = !this.showSight), this.renderTop()) }, 'Sight cones'),
+      ),
     );
   }
 

@@ -27,6 +27,19 @@ export interface ExpeditionPerkState {
   summonTurns: number;
 }
 
+/**
+ * A hostile on the move between fights: one tile per tick of exploration time.
+ * Patrols walk their route back and forth; investigators walk to a noise and stop there.
+ */
+export interface HostileRoute {
+  kind: 'patrol' | 'investigate';
+  /** The tiles to walk, the start included. */
+  tiles: Vec[];
+  /** Index of the tile the hostile stands on. */
+  at: number;
+  dir: 1 | -1;
+}
+
 export interface ExpeditionHostile {
   id: string;
   template: TemplateId;
@@ -41,6 +54,7 @@ export interface ExpeditionHostile {
   stats: UnitStats;
   skills: SkillId[];
   alive: boolean;
+  route?: HostileRoute;
 }
 
 export interface ExpeditionGroup {
@@ -89,15 +103,22 @@ export interface ExpeditionState {
   fightGroups: number[];
   rng: RngState;
   stats: { fights: number; rounds: number; ambushes: number };
+  /** Exploration ticks so far (one per step; patrols move on ticks). Missing on old saves. */
+  clock?: number;
+  /** Sneaking: hostiles notice the crew only up close, but patrols move twice per step. */
+  sneaking?: boolean;
 }
 
 /** What happened while exploring (clients animate these). */
 export type ExploreEvent =
-  /** One tick of movement: everyone who moved and where to. */
-  | { type: 'stepped'; moves: { id: CrewId; to: Vec }[] }
+  /** One tick of movement: everyone who moved and where to (hostiles on the move too). */
+  | { type: 'stepped'; moves: { id: CrewId; to: Vec }[]; hostiles?: { id: string; to: Vec }[] }
+  /** A closed door slid open (crew or hostile walked into it). */
+  | { type: 'doorOpened'; pos: Vec; by: string }
   | { type: 'collected'; objectiveId: string; by: CrewId | null }
   | { type: 'spotted'; hostileId: string; crewId: CrewId }
-  | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[] }
+  /** `heard`: groups too far to join that heard the fight and are coming to look. */
+  | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[]; heard?: number[] }
   | { type: 'fightEnded'; outcome: 'victory' | 'defeat'; xp: number }
   | { type: 'healed'; crewId: CrewId; amount: number }
   | { type: 'extracted' };

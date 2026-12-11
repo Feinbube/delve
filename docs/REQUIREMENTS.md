@@ -71,7 +71,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | EXP-10 | A wipe (all crew downed) ends the contract with nothing gained. | Must | ✅ |
 | EXP-11 | Med-gel heals one crew member by half max HP out of combat. | Must | ✅ |
 | EXP-12 | The whole expedition, mid-fight included, is saved and restored on reload. | Must | ✅ |
-| EXP-13 | Stealth/sneak mode, noise, patrols and doors that block sight. | Should | 🔭 |
+| EXP-13 | Stealth/sneak mode, noise, patrols and doors that block sight. | Should | ✅ |
 
 ## MAP: Site generation
 

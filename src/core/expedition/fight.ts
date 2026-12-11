@@ -5,7 +5,8 @@ import { expireSurface } from '../combat/environment';
 import { applyCommand, createCombat, validateCommand } from '../combat/engine';
 import type { CombatEvent, CombatState, HuntTarget, UnitSpawn } from '../combat/state';
 import { getContract, getEnemy } from '../content';
-import { octile, type Vec } from '../geometry';
+import { octile, vecKey, type Vec } from '../geometry';
+import { floodFill, pathTo } from '../grid/path';
 import { forkSeed } from '../rng';
 import type { SkillId } from '../types';
 import type { ExpeditionState, ExploreEvent } from './state';
@@ -13,6 +14,8 @@ import { hostileSees, JOIN_RADIUS, reveal, spotter, watchingHostiles } from './v
 
 /** XP for each threat point of hostiles defeated. */
 export const XP_PER_THREAT = 5;
+/** Groups within this walking distance of a fight hear it and come to look. */
+export const NOISE_RANGE = 14;
 
 /**
  * Groups drawn into a fight: the ones that started it, every group that can see a crew
@@ -52,7 +55,16 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     ...(exp.perks?.summonTurns ? { summonTurns: exp.perks.summonTurns } : {}),
   }));
   const hostiles = exp.hostiles.filter((h) => h.alive && groups.includes(h.group));
+  // Hostiles on the move can end up sharing a tile: spread them out for the fight.
+  const taken = new Set(exp.crew.map((c) => vecKey(c.pos)));
+  const spotFor = (p: Vec): Vec => {
+    if (!taken.has(vecKey(p))) return p;
+    const free = [...floodFill(exp.map, p, { budget: 4 }).values()].sort((a, b) => a.cost - b.cost).find((n) => !taken.has(vecKey(n.pos)));
+    return free ? free.pos : p;
+  };
   for (const h of hostiles) {
+    const pos = spotFor(h.pos);
+    taken.add(vecKey(pos));
     units.push({
       id: h.id,
       name: h.name,
@@ -60,7 +72,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
       sourceId: h.template,
       tier: h.tier,
       glyph: h.glyph,
-      pos: { ...h.pos },
+      pos: { ...pos },
       stats: structuredClone(h.stats),
       skills: [...h.skills],
       hp: h.hp,
@@ -82,12 +94,46 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
 
 function commitFight(exp: ExpeditionState, groups: number[], combat: { state: CombatState; events: CombatEvent[] }, ambush: boolean): ExploreEvent {
   forkSeed(exp.rng);
+  const heard = raiseNoise(exp, groups);
+  for (const h of exp.hostiles) if (groups.includes(h.group)) delete h.route;
   exp.combat = combat.state;
   exp.fightGroups = groups;
   exp.phase = 'combat';
   exp.stats.fights += 1;
   if (ambush) exp.stats.ambushes += 1;
-  return { type: 'fightStarted', groups, ambush, events: combat.events };
+  return { type: 'fightStarted', groups, ambush, events: combat.events, ...(heard.length ? { heard } : {}) };
+}
+
+/**
+ * A fight is loud. Groups not in it but within NOISE_RANGE walking distance of the crew
+ * leave their posts (or their patrol) and walk to where it happened, one tile per tick;
+ * they stop there and keep watch. Returns those groups.
+ */
+export function raiseNoise(exp: ExpeditionState, fighting: number[]): number[] {
+  const origin = exp.crew[0]!.pos;
+  // The noise carries from everyone in the fight.
+  const sources = [origin, ...exp.hostiles.filter((h) => h.alive && fighting.includes(h.group)).map((h) => h.pos)];
+  const earshot = new Set<string>();
+  for (const src of sources) for (const key of floodFill(exp.map, src, { budget: NOISE_RANGE }).keys()) earshot.add(key);
+  const heard = new Set<number>();
+  for (const h of watchingHostiles(exp)) {
+    if (fighting.includes(h.group) || !earshot.has(vecKey(h.pos))) continue;
+    heard.add(h.group);
+  }
+  if (heard.size === 0) return [];
+  // Spots around the noise: free floor nearest the crew, one per investigator.
+  const taken = new Set([...exp.crew.map((c) => vecKey(c.pos)), ...exp.hostiles.filter((h) => h.alive).map((h) => vecKey(h.pos))]);
+  const spots = [...floodFill(exp.map, origin, { budget: 5 }).values()].sort((a, b) => a.cost - b.cost).map((n) => n.pos);
+  for (const h of watchingHostiles(exp)) {
+    if (!heard.has(h.group)) continue;
+    const spot = spots.find((p) => !taken.has(vecKey(p)));
+    if (!spot) continue;
+    const path = pathTo(floodFill(exp.map, h.pos, { budget: Infinity }), spot);
+    if (!path || path.length === 0) continue;
+    taken.add(vecKey(spot));
+    h.route = { kind: 'investigate', tiles: [{ ...h.pos }, ...path], at: 0, dir: 1 };
+  }
+  return [...heard].sort((a, b) => a - b);
 }
 
 /** Start a fight because a group spotted the crew. */

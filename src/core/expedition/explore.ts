@@ -4,7 +4,7 @@
  */
 import { DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
-import { isWalkable } from '../grid/map';
+import { isClosedDoor, isWalkable, openDoor } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { createRng } from '../rng';
 import { addBonus, barSkills, crewStats } from '../progression/crew';
@@ -14,8 +14,8 @@ import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, UnitStats } from '../types';
 import { finishFight, startFight } from './fight';
 import { generateSite } from './mapgen';
-import type { ExpeditionState, ExploreEvent } from './state';
-import { reveal, spotter } from './vision';
+import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
+import { reveal, spotter, watchingHostiles } from './vision';
 
 /**
  * Contract scaling by threat (1-7). Rank-and-file hostiles are tougher on site than in
@@ -61,7 +61,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
   const seen = new Map<string, number>();
   let n = 0;
   const hostiles = site.groups.flatMap((g) =>
-    g.members.map((m) => {
+    g.members.map((m, i) => {
       const t = getEnemy(m.template);
       const k = (seen.get(t.id) ?? 0) + 1;
       seen.set(t.id, k);
@@ -80,6 +80,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
         stats,
         skills: [...t.skills],
         alive: true,
+        ...(g.routes && g.routes[i]!.length > 1 ? { route: { kind: 'patrol' as const, tiles: g.routes[i]!.map((p) => ({ ...p })), at: 0, dir: 1 as const } } : {}),
       };
     }),
   );
@@ -105,20 +106,28 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     fightGroups: [],
     rng: createRng(contract.site.seed * 7919 + seed),
     stats: { fights: 0, rounds: 0, ambushes: 0 },
+    clock: 0,
+    sneaking: false,
   };
   reveal(exp);
   return exp;
 }
 
 // ---------------------------------------------------------------------------
-// Moving
+// Moving and time
 // ---------------------------------------------------------------------------
 
+/**
+ * Exploration time passes in ticks: each step the crew takes is one tick (two while
+ * sneaking: careful steps are slow), and hostiles with a route take one step per tick.
+ */
 export interface MovePlan {
   /** Per crew member, the tiles to walk (excluding the start). */
   paths: Record<CrewId, Vec[]>;
   /** Tick (0-based) at which a hostile would spot the crew, or null. */
   spottedAt: number | null;
+  /** Tick at which someone walks into a closed door: the walk stops there. */
+  doorAt: number | null;
   /** Can the leader get there at all? */
   reachable: boolean;
 }
@@ -127,22 +136,93 @@ function canWalk(exp: ExpeditionState, p: Vec): boolean {
   return isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && vecEq(h.pos, p));
 }
 
+/**
+ * A path around hostiles; failing that, one through hostiles on the move (a patrol in a
+ * corridor walks on, so the walk stops beside it or gets spotted on the way).
+ */
 function pathFor(exp: ExpeditionState, from: Vec, to: Vec): Vec[] | null {
   if (vecEq(from, to)) return [];
-  const field = floodFill(exp.map, from, { budget: Infinity, canPass: (p) => canWalk(exp, p) });
-  return pathTo(field, to);
+  const around = pathTo(floodFill(exp.map, from, { budget: Infinity, canPass: (p) => canWalk(exp, p) }), to);
+  if (around) return around;
+  const still = (p: Vec) => isWalkable(exp.map, p) && !exp.hostiles.some((h) => h.alive && !h.route && vecEq(h.pos, p));
+  return pathTo(floodFill(exp.map, from, { budget: Infinity, canPass: still }), to);
+}
+
+function hostileOn(exp: ExpeditionState, p: Vec): boolean {
+  return exp.hostiles.some((h) => h.alive && vecEq(h.pos, p));
+}
+
+/** Hostile ticks per crew step: patrols get two steps while the crew sneaks. */
+function ticksPerStep(exp: ExpeditionState): number {
+  return exp.sneaking ? 2 : 1;
+}
+
+/**
+ * Where routed hostiles would step on the next tick: one tile along the route, turning at
+ * a patrol's ends, waiting while the crew stands in the way. Hostiles pass each other (a
+ * fight spreads them out). Works on `pos`/`route` copies so a move plan can look ahead
+ * without touching the expedition.
+ */
+interface Walker {
+  id: string;
+  pos: Vec;
+  route?: HostileRoute;
+}
+
+function stepWalkers(walkers: Walker[], blocked: (p: Vec) => boolean): { id: string; to: Vec }[] {
+  const moves: { id: string; to: Vec }[] = [];
+  for (const w of walkers) {
+    const r = w.route;
+    if (!r) continue;
+    let next = r.at + r.dir;
+    if (next < 0 || next >= r.tiles.length) {
+      if (r.kind === 'investigate') {
+        delete w.route;
+        continue;
+      }
+      r.dir = r.dir === 1 ? -1 : 1;
+      next = r.at + r.dir;
+      if (next < 0 || next >= r.tiles.length) continue;
+    }
+    const to = r.tiles[next]!;
+    if (blocked(to)) continue;
+    w.pos = { ...to };
+    r.at = next;
+    moves.push({ id: w.id, to: { ...to } });
+    if (r.kind === 'investigate' && r.at === r.tiles.length - 1) delete w.route;
+  }
+  return moves;
+}
+
+/** Copies of the hostiles that are on the move (for look-ahead). */
+function walkerCopies(exp: ExpeditionState): Walker[] {
+  return watchingHostiles(exp)
+    .filter((h) => h.route)
+    .map((h) => ({ id: h.id, pos: { ...h.pos }, route: structuredClone(h.route) }));
+}
+
+/** One tick for the hostiles on the move. Returns their steps; doors they walk into open. */
+function advanceHostiles(exp: ExpeditionState, crewAt: Vec[]): { moves: { id: string; to: Vec }[]; doors: ExploreEvent[] } {
+  const walkers = watchingHostiles(exp);
+  const crewKeys = new Set(crewAt.map(vecKey));
+  const moves = stepWalkers(walkers, (p) => crewKeys.has(vecKey(p)) || !isWalkable(exp.map, p));
+  const doors: ExploreEvent[] = [];
+  for (const m of moves) if (openDoor(exp.map, m.to)) doors.push({ type: 'doorOpened', pos: { ...m.to }, by: m.id });
+  return { moves, doors };
 }
 
 /**
  * Plan a move: the leader walks to `to`; unless `solo`, the others fan out on the
- * nearest free tiles around it. Also simulates the walk to find where the crew would
- * first be spotted (so the UI can warn before you commit).
+ * nearest free tiles around it. Also simulates the walk (hostiles on patrol included) to
+ * find where the crew would first be spotted, and where a door would stop it, so the UI
+ * can warn before you commit.
  */
 export function planMove(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo = false): MovePlan {
   const leader = exp.crew.find((c) => c.id === leaderId);
-  if (!leader || exp.phase !== 'explore') return { paths: {}, spottedAt: null, reachable: false };
+  const none: MovePlan = { paths: {}, spottedAt: null, doorAt: null, reachable: false };
+  if (!leader || exp.phase !== 'explore') return none;
   const leaderPath = canWalk(exp, to) ? pathFor(exp, leader.pos, to) : null;
-  if (!leaderPath) return { paths: {}, spottedAt: null, reachable: false };
+  if (!leaderPath) return none;
   const paths: Record<CrewId, Vec[]> = { [leader.id]: leaderPath };
   if (!solo) {
     const taken = new Set([vecKey(to)]);
@@ -159,17 +239,33 @@ export function planMove(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo =
       paths[f.id] = path;
     }
   }
-  return { paths, spottedAt: simulate(exp, paths).spottedAt, reachable: true };
+  return { paths, ...simulate(exp, paths), reachable: true };
 }
 
-function simulate(exp: ExpeditionState, paths: Record<CrewId, Vec[]>): { ticks: number; spottedAt: number | null } {
+function simulate(exp: ExpeditionState, paths: Record<CrewId, Vec[]>): { spottedAt: number | null; doorAt: number | null } {
   const ticks = Math.max(0, ...Object.values(paths).map((p) => p.length));
   const pos = new Map(exp.crew.map((c) => [c.id, c.pos]));
+  const walkers = walkerCopies(exp);
+  const at = new Map(walkers.map((w) => [w.id, w.pos]));
+  const crewNow = () => [...pos].map(([id, p]) => ({ id, pos: p }));
   for (let t = 0; t < ticks; t++) {
-    for (const [id, path] of Object.entries(paths)) if (path[t]) pos.set(id, path[t]!);
-    if (spotter(exp, [...pos].map(([id, p]) => ({ id, pos: p })))) return { ticks, spottedAt: t };
+    let door = false;
+    if (Object.values(paths).some((path) => path[t] && [...at.values()].some((h) => vecEq(h, path[t]!)))) break;
+    for (const [id, path] of Object.entries(paths)) {
+      const step = path[t];
+      if (!step) continue;
+      pos.set(id, step);
+      if (isClosedDoor(exp.map, step)) door = true;
+    }
+    if (spotter(exp, crewNow(), at)) return { spottedAt: t, doorAt: null };
+    for (let k = 0; k < ticksPerStep(exp); k++) {
+      const crewKeys = new Set([...pos.values()].map(vecKey));
+      for (const m of stepWalkers(walkers, (p) => crewKeys.has(vecKey(p)) || !isWalkable(exp.map, p))) at.set(m.id, m.to);
+      if (spotter(exp, crewNow(), at)) return { spottedAt: t, doorAt: null };
+    }
+    if (door) return { spottedAt: null, doorAt: t };
   }
-  return { ticks, spottedAt: null };
+  return { spottedAt: null, doorAt: null };
 }
 
 /** Pick up any objective a crew member stands on. */
@@ -186,9 +282,37 @@ function collect(exp: ExpeditionState): ExploreEvent[] {
   return events;
 }
 
+/** If a hostile sees the crew now, settle the crew and start the fight. */
+function checkSpotted(exp: ExpeditionState, events: ExploreEvent[]): boolean {
+  const seen = spotter(exp, exp.crew);
+  if (!seen) return false;
+  // Two crew may share a tile mid-walk; settle them before the fight.
+  separate(exp);
+  events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
+  return true;
+}
+
+/** Hostile ticks after a crew step (or while waiting). Returns true if a fight started. */
+function hostileTicks(exp: ExpeditionState, events: ExploreEvent[], crewMoves: { id: CrewId; to: Vec }[]): boolean {
+  for (let k = 0; k < ticksPerStep(exp); k++) {
+    const { moves, doors } = advanceHostiles(
+      exp,
+      exp.crew.map((c) => c.pos),
+    );
+    exp.clock = (exp.clock ?? 0) + 1;
+    if (k === 0 && crewMoves.length > 0) events.push({ type: 'stepped', moves: crewMoves, ...(moves.length ? { hostiles: moves } : {}) });
+    else if (moves.length > 0) events.push({ type: 'stepped', moves: [], hostiles: moves });
+    events.push(...doors);
+    if (doors.length > 0) reveal(exp);
+    if (checkSpotted(exp, events)) return true;
+  }
+  return false;
+}
+
 /**
  * Walk the party (or one crew member) to `to`, one tick at a time. Stops when a hostile
- * spots someone: a fight starts on the spot.
+ * spots someone (a fight starts on the spot) or right after someone opens a closed door,
+ * so you see the room before you walk in.
  */
 export function moveParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo = false): ExploreEvent[] {
   const plan = planMove(exp, leaderId, to, solo);
@@ -196,26 +320,50 @@ export function moveParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo 
   const events: ExploreEvent[] = [];
   const ticks = Math.max(0, ...Object.values(plan.paths).map((p) => p.length));
   for (let t = 0; t < ticks; t++) {
+    // A hostile still stands in the way: stop short of it.
+    if (exp.crew.some((c) => plan.paths[c.id]?.[t] && hostileOn(exp, plan.paths[c.id]![t]!))) break;
     const moves: { id: CrewId; to: Vec }[] = [];
+    const doors: ExploreEvent[] = [];
     for (const c of exp.crew) {
       const step = plan.paths[c.id]?.[t];
       if (!step) continue;
       c.pos = { ...step };
       moves.push({ id: c.id, to: { ...step } });
+      if (openDoor(exp.map, step)) doors.push({ type: 'doorOpened', pos: { ...step }, by: c.id });
     }
-    events.push({ type: 'stepped', moves });
     reveal(exp);
-    events.push(...collect(exp));
-    const seen = spotter(exp, exp.crew);
-    if (seen) {
-      // Two crew may share a tile mid-walk; settle them before the fight.
-      separate(exp);
-      events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
+    const picked = collect(exp);
+    if (spotter(exp, exp.crew)) {
+      events.push({ type: 'stepped', moves }, ...doors, ...picked);
+      checkSpotted(exp, events);
       return events;
     }
+    const before = events.length;
+    if (hostileTicks(exp, events, moves)) {
+      events.splice(before + 1, 0, ...doors, ...picked);
+      return events;
+    }
+    events.splice(before + 1, 0, ...doors, ...picked);
+    if (doors.length > 0) break;
   }
   separate(exp);
   return events;
+}
+
+/** Stand still for `ticks` ticks: hostiles on the move keep walking. */
+export function wait(exp: ExpeditionState, ticks = 1): ExploreEvent[] {
+  if (exp.phase !== 'explore') throw new Error('Not while fighting');
+  const events: ExploreEvent[] = [];
+  for (let t = 0; t < ticks; t++) {
+    if (hostileTicks(exp, events, [])) break;
+  }
+  return events;
+}
+
+/** Sneak or walk. Sneaking: hostiles notice the crew only within SNEAK_SIGHT, but patrols move twice per step. */
+export function setSneaking(exp: ExpeditionState, on: boolean): void {
+  if (exp.phase !== 'explore') throw new Error('Not while fighting');
+  exp.sneaking = on;
 }
 
 /** Move crew members who share a tile to the nearest free one. */

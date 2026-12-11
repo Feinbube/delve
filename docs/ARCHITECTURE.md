@@ -41,12 +41,15 @@ src/
                            expedition perks (vision, downed HP, summon turns)
     expedition/
       mapgen.ts            Site generation from a contract's fixed seed: room shapes,
-                           corridors, hull and space, themes, placement of groups and objectives
+                           corridors, hull and space, themes, doors at room mouths,
+                           placement of groups, patrol routes and objectives
       state.ts             ExpeditionState and ExploreEvent types
       vision.ts            Fog of war (what the crew has seen), who spots whom
-      explore.ts           Start (with threat scaling), party movement, detection,
-                           pickups, med-gel, extraction
-      fight.ts             Start a fight in place (detected or ambush), end it (carry-over)
+      explore.ts           Start (with threat scaling), party movement in ticks (patrols
+                           walk, doors stop the walk), wait, sneak, detection, pickups,
+                           med-gel, extraction
+      fight.ts             Start a fight in place (detected or ambush), noise that sends
+                           groups in earshot to look, end it (carry-over)
       results.ts           Apply an extraction or a wipe to the MetaState
       autopilot.ts         Plays a whole expedition with the AI (tests and the sim)
     index.ts               Public API barrel
@@ -148,6 +151,19 @@ MetaState ──(board.ts: available contracts)──► client picks contract +
 
 Saves carry a version number. On a version mismatch the client starts a new save and says
 so; the prototype does not migrate saves.
+
+### Time, doors and patrols
+
+Exploration runs in ticks: one per crew step (`moveParty`) or per `wait`, and two per
+step while `exp.sneaking`. After the crew steps, every hostile with a `route` (a patrol's
+beat, or an `investigate` walk after a fight was heard) takes one step; patrols turn at
+the ends, investigators stop and drop the route. `planMove` runs the same walk on copies
+to report `spottedAt` and `doorAt`, so the warning matches what happens. Doors live in
+`GridMap.doors` (`'x,y' → {open}`); `los.ts` treats a closed door as opaque, and
+`openDoor` (crew, hostiles, or any combat unit entering the tile) opens it and its
+double and clears the sight cache. The client replays `stepped` events (crew and hostile
+moves) from a snapshot of hostile positions, because the rules state is already at the
+end of the walk.
 
 ### Combat on the site map
 

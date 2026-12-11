@@ -261,6 +261,24 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
 - **Med-gel** heals one crew member by half their max HP, out of combat.
 - **Extraction:** return to the airlock and extract.
 
+### Stealth: doors, patrols, sneaking, noise ✅
+
+- **Time moves with the crew.** Each crew step is one tick; **Wait** (Z) lets ticks pass
+  while standing still. Nothing moves while you think.
+- **Blast doors** sit at room mouths (pairs across a corridor). A closed door blocks
+  sight both ways. Walking into one opens it (a double door opens as one) and the walk
+  stops right there, so you see the room before you commit. Hostiles open doors too.
+  In combat a unit stepping into a closed door opens it.
+- **Patrols:** one group per site walks a beat from its room to a neighbouring one, one
+  tile per tick, turning at the ends. The move preview simulates the patrol and warns
+  where you would be spotted. A patrol in a corridor walks on; the crew stops short of it.
+- **Sneaking** (C): hostiles notice the crew only within 3 tiles instead of 6, but
+  patrols move two tiles per crew step. Good for slipping past a guard, bad for outrunning
+  a beat.
+- **Noise:** a fight is heard up to 14 tiles of walking from anyone in it. Unengaged
+  groups within earshot leave their posts and come to look (they walk to spots near
+  where the fight was). Clear a room fast, or expect company.
+
 ## Maps ✅
 
 Sites are generated from a fixed seed per contract, from building blocks that read clearly:
@@ -278,8 +296,8 @@ Sites are generated from a fixed seed per contract, from building blocks that re
 - **Raised platforms** give high ground. ✅ Pillars block line of sight.
 - **Size grows with the power core tier:** about 3–4 rooms on small sites, 6–8 on medium,
   10–12 on large ones with side routes and optional objectives.
-- 🔭 Hand-made set pieces mixed into generated sites; doors that block sight; patrols;
-  stealth and noise.
+- **Doors** at room mouths block sight until opened (see Stealth). ✅
+- 🔭 Hand-made set pieces mixed into generated sites.
 
 ## Tactical combat ✅
 
