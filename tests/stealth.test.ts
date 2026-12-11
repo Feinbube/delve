@@ -150,10 +150,18 @@ describe('patrols', () => {
 
 describe('noise', () => {
   it('a fight draws groups within earshot to come and look', () => {
-    const exp = launch('baron_throne');
-    const started = startFight(exp, [2]);
-    expect(started.type).toBe('fightStarted');
-    const heard = started.type === 'fightStarted' ? started.heard ?? [] : [];
+    // The first contract and group whose fight someone else is close enough to hear.
+    let exp = launch('baron_throne');
+    let heard: number[] = [];
+    search: for (const id of ['baron_throne', 'warlords_den', 'broodmother', 'voice_signal', 'regent_hull']) {
+      for (let g = 1; g < 5; g++) {
+        exp = launch(id);
+        const started = startFight(exp, [g]);
+        expect(started.type).toBe('fightStarted');
+        heard = started.type === 'fightStarted' ? started.heard ?? [] : [];
+        if (heard.length > 0) break search;
+      }
+    }
     expect(NOISE_RANGE).toBeGreaterThan(SIGHT_RANGE);
     expect(heard.length).toBeGreaterThan(0);
     expect(heard.some((id) => exp.fightGroups.includes(id))).toBe(false);

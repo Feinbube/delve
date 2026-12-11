@@ -297,7 +297,12 @@ Sites are generated from a fixed seed per contract, from building blocks that re
 - **Size grows with the power core tier:** about 3–4 rooms on small sites, 6–8 on medium,
   10–12 on large ones with side routes and optional objectives.
 - **Doors** at room mouths block sight until opened (see Stealth). ✅
-- 🔭 Hand-made set pieces mixed into generated sites.
+- **Set pieces** ✅: ten contracts end in one of eight hand-made rooms instead of a generated one: the
+  Scrap Baron's throne hall behind barricades and fuel cells, a sealed reactor core, a
+  high altar with pews and braziers, a brood chamber, the Null Well (a shaft into
+  space in the middle of the nave), a breached bridge crossed by one gangway, a gun
+  line over a killing floor, and a core vault behind a double blast door. The guards
+  stand where the designer put them.
 
 ## Tactical combat ✅
 

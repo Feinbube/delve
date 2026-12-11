@@ -6,6 +6,7 @@ import {
   extractBlocker,
   getContract,
   getEnemy,
+  getSetPiece,
   getSkill,
   hostileSight,
   doorAt,
@@ -32,6 +33,7 @@ import {
   type ExploreEvent,
   type HintTrigger,
   type MovePlan,
+  type SiteRoom,
   type SkillId,
   type Vec,
 } from '../../core';
@@ -50,6 +52,11 @@ import { CombatHud, hpBar, icon, type Line, type ToastKind } from './combatHud';
 /** Milliseconds per exploration step on screen. */
 const STEP_MS = 95;
 const HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+/** A room's label: a set piece's own name, or its theme. */
+function roomName(room: SiteRoom): string {
+  return room.piece ? getSetPiece(room.piece).name : THEME_NAMES[room.theme];
+}
 
 type ExploreMode = { kind: 'move' } | { kind: 'ambush'; skillId: SkillId };
 
@@ -314,7 +321,7 @@ export class ExpeditionScreen implements Screen {
     const labels: Scene['labels'] = [];
     for (const room of exp.rooms) {
       if (exp.explored[room.center.y * exp.map.width + room.center.x] !== 1 && this.explored[room.center.y * exp.map.width + room.center.x] !== 1) continue;
-      labels.push({ x: room.center.x * TILE + TILE / 2, y: room.center.y * TILE - 2, text: THEME_NAMES[room.theme], color: '#8a96a8' });
+      labels.push({ x: room.center.x * TILE + TILE / 2, y: room.center.y * TILE - 2, text: roomName(room), color: '#8a96a8' });
     }
     const objectives: NonNullable<Scene['objectives']> = [{ pos: exp.airlock, kind: 'airlock' }];
     for (const o of exp.objectives) {
@@ -736,7 +743,7 @@ export class ExpeditionScreen implements Screen {
         lines.push(['head', def.label], ['capture', def.rewards.map(rewardLabel).join(', ')]);
       }
     }
-    if (room >= 0) lines.push(['sub', THEME_NAMES[exp.rooms[room]!.theme]]);
+    if (room >= 0) lines.push(['sub', roomName(exp.rooms[room]!)]);
     if (this.mode.kind === 'ambush') {
       const skill = getSkill(this.mode.skillId);
       const blocked = ambushBlocker(exp, this.selected, skill.id, tile);

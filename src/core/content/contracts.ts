@@ -1,3 +1,4 @@
+import type { SetPieceId } from './setpieces';
 import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
 import type { CoreTier, ImplantId, ModuleId, PlantId } from './items';
@@ -31,6 +32,8 @@ export interface SiteRecipe {
   themes: RoomTheme[];
   /** Theme of the target room, the one farthest from the airlock. */
   target: RoomTheme;
+  /** The target room is this hand-made set piece instead of a generated room. */
+  piece?: SetPieceId;
 }
 
 export interface GroupMember {
@@ -47,6 +50,8 @@ export interface GroupDef {
   members: (TemplateId | GroupMember)[];
   /** Walks back and forth between its room and the next room towards the airlock. */
   patrol?: boolean;
+  /** Stands on the set piece's guard marks (the target room must be a set piece). */
+  piece?: boolean;
 }
 
 /** Everything a contract can pay. All of it is listed on the board before you go. */
@@ -74,7 +79,7 @@ export type ObjectiveDef =
   /** Capture `skill` with a siphon (the named carrier has it). */
   | (ObjectiveBase & { kind: 'hunt'; skill: SkillId; carrier: string })
   /** Walk onto the item / the stranded crew member. */
-  | (ObjectiveBase & { kind: 'retrieve' | 'rescue'; at: number; item: string });
+  | (ObjectiveBase & { kind: 'retrieve' | 'rescue'; at: number; item: string; piece?: boolean });
 
 export type HintTrigger = 'start' | 'spotted' | 'fight' | 'prop' | 'hunt' | 'windup' | 'objective' | 'collected';
 
@@ -245,14 +250,14 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'synthetics',
     tier: 1,
     threat: 3,
-    site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor' },
+    site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor', piece: 'vault' },
     groups: [
       { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true },
       { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone'] },
-      { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'] },
+      { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'], piece: true },
     ],
     objectives: [
-      { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk II power core', item: 'Core Mk II', at: 1, xp: 150, rewards: [{ kind: 'core', tier: 2 }, { kind: 'artifact', artifact: 'capacitor_heart' }] },
+      { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk II power core', item: 'Core Mk II', at: 1, piece: true, xp: 150, rewards: [{ kind: 'core', tier: 2 }, { kind: 'artifact', artifact: 'capacitor_heart' }] },
       { id: 'incendiary', kind: 'hunt', label: 'Capture Incendiary Grenade', skill: 'incendiary_grenade', carrier: 'demo', xp: 60, rewards: [{ kind: 'pattern', skill: 'incendiary_grenade' }] },
       { id: 'psi', kind: 'retrieve', label: 'Grab the psi crystal', item: 'Psi crystal', at: 0.5, xp: 30, rewards: [{ kind: 'psi', count: 1 }] },
     ],
@@ -295,15 +300,15 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'xenos',
     tier: 2,
     threat: 3,
-    site: { seed: 8853, rooms: 7, themes: ['hive', 'breached', 'cargo', 'hive'], target: 'hydroponics' },
+    site: { seed: 8853, rooms: 7, themes: ['hive', 'breached', 'cargo', 'hive'], target: 'hydroponics', piece: 'hive_nest' },
     groups: [
       { at: 0.25, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter'], patrol: true },
       { at: 0.5, members: [named('xeno_stalker', 'stalker'), 'xeno_skitter', 'xeno_skitter'] },
       { at: 0.75, members: [named('xeno_spitter', 'spitter'), 'xeno_stalker', 'xeno_skitter'] },
-      { at: 1, members: ['xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 1, members: ['xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'], piece: true },
     ],
     objectives: [
-      { id: 'vine', kind: 'retrieve', primary: true, label: 'Cut a lumen vine', item: 'Lumen Vine', at: 1, xp: 180, rewards: [{ kind: 'plant', plant: 'lumen_vine' }, { kind: 'artifact', artifact: 'berserker_tooth' }] },
+      { id: 'vine', kind: 'retrieve', primary: true, label: 'Cut a lumen vine', item: 'Lumen Vine', at: 1, piece: true, xp: 180, rewards: [{ kind: 'plant', plant: 'lumen_vine' }, { kind: 'artifact', artifact: 'berserker_tooth' }] },
       { id: 'pounce', kind: 'hunt', label: 'Capture Pounce', skill: 'pounce', carrier: 'stalker', xp: 60, rewards: [{ kind: 'pattern', skill: 'pounce' }, { kind: 'plant', plant: 'ironroot' }] },
       { id: 'acid', kind: 'hunt', label: 'Capture Acid Spit', skill: 'acid_spit', carrier: 'spitter', xp: 60, rewards: [{ kind: 'pattern', skill: 'acid_spit' }] },
     ],
@@ -318,15 +323,15 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'cult',
     tier: 2,
     threat: 3,
-    site: { seed: 9967, rooms: 7, themes: ['barracks', 'cargo', 'medbay', 'chapel'], target: 'chapel' },
+    site: { seed: 9967, rooms: 7, themes: ['barracks', 'cargo', 'medbay', 'chapel'], target: 'chapel', piece: 'chapel_altar' },
     groups: [
       { at: 0.25, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall'] },
       { at: 0.5, members: [named('cult_zealot', 'zealot'), 'cult_thrall', 'cult_thrall'] },
       { at: 0.75, members: ['cult_acolyte', 'cult_zealot', 'cult_thrall'], patrol: true },
-      { at: 1, members: ['cult_hierophant', 'cult_thrall', 'cult_acolyte', 'cult_thrall'] },
+      { at: 1, members: ['cult_hierophant', 'cult_thrall', 'cult_acolyte', 'cult_thrall'], piece: true },
     ],
     objectives: [
-      { id: 'vestari', kind: 'rescue', primary: true, label: "Rescue Ves'tari", item: "Ves'tari", at: 1, xp: 200, rewards: [{ kind: 'recruit', crew: 'vestari' }, { kind: 'artifact', artifact: 'breaker_spike' }] },
+      { id: 'vestari', kind: 'rescue', primary: true, label: "Rescue Ves'tari", item: "Ves'tari", at: 1, piece: true, xp: 200, rewards: [{ kind: 'recruit', crew: 'vestari' }, { kind: 'artifact', artifact: 'breaker_spike' }] },
       { id: 'stasis', kind: 'hunt', label: 'Capture Stasis Lock', skill: 'stasis_lock', carrier: 'zealot', xp: 60, rewards: [{ kind: 'pattern', skill: 'stasis_lock' }, { kind: 'implant', implant: 'psi_damper' }] },
       { id: 'rune', kind: 'retrieve', label: 'Steal the void rune', item: 'Rune of Unmaking', at: 0.75, xp: 40, rewards: [{ kind: 'rune', name: 'Rune of Unmaking' }] },
     ],
@@ -391,13 +396,13 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'scavengers',
     tier: 3,
     threat: 5,
-    site: { seed: 12097, rooms: 11, themes: ['cargo', 'breached', 'fuel_depot', 'barracks', 'medbay', 'cargo'], target: 'bridge' },
+    site: { seed: 12097, rooms: 11, themes: ['cargo', 'breached', 'fuel_depot', 'barracks', 'medbay', 'cargo'], target: 'bridge', piece: 'scrap_throne' },
     groups: [
       { at: 0.15, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_rat', 'scav_thug'] },
       { at: 0.35, members: ['scav_firebug', 'scav_thug', 'scav_rat', 'scav_rat', 'scav_thug'] },
       { at: 0.55, members: ['scav_gunner', 'scav_patcher', 'scav_thug', 'scav_rat', 'scav_thug'], patrol: true },
       { at: 0.75, members: ['scav_warlord', 'scav_rat', 'scav_rat', 'scav_rat', 'scav_thug'] },
-      { at: 1, members: [named('scrap_baron', 'baron'), 'scav_gunner', 'scav_patcher', 'scav_rat', 'scav_thug'] },
+      { at: 1, members: [named('scrap_baron', 'baron'), 'scav_gunner', 'scav_patcher', 'scav_rat', 'scav_thug'], piece: true },
     ],
     objectives: [
       { id: 'deadeye', kind: 'hunt', primary: true, label: 'Capture Deadeye from the Scrap Baron', skill: 'deadeye', carrier: 'baron', xp: 350, rewards: [{ kind: 'pattern', skill: 'deadeye' }, { kind: 'artifact', artifact: 'trophy_chain' }] },
@@ -416,13 +421,13 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'xenos',
     tier: 3,
     threat: 5,
-    site: { seed: 13109, rooms: 11, themes: ['hive', 'hydroponics', 'breached', 'hive', 'cargo'], target: 'hive' },
+    site: { seed: 13109, rooms: 11, themes: ['hive', 'hydroponics', 'breached', 'hive', 'cargo'], target: 'hive', piece: 'hive_nest' },
     groups: [
       { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 0.35, members: [named('xeno_skitter', 'skitter'), 'xeno_stalker', 'xeno_spitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 0.75, members: ['xeno_stalker', 'xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_spitter'], patrol: true },
-      { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
+      { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'], piece: true },
     ],
     objectives: [
       { id: 'shriek', kind: 'hunt', primary: true, label: 'Capture Brood Shriek', skill: 'brood_shriek', carrier: 'brute', xp: 350, rewards: [{ kind: 'pattern', skill: 'brood_shriek' }, { kind: 'artifact', artifact: 'blood_idol' }] },
@@ -441,13 +446,13 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'synthetics',
     tier: 3,
     threat: 5,
-    site: { seed: 14143, rooms: 10, themes: ['foundry', 'reactor', 'cargo', 'fuel_depot', 'breached'], target: 'foundry' },
+    site: { seed: 14143, rooms: 10, themes: ['foundry', 'reactor', 'cargo', 'fuel_depot', 'breached'], target: 'foundry', piece: 'reactor_core' },
     groups: [
       { at: 0.15, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone', 'sentry_drone'] },
       { at: 0.35, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone', 'sentry_drone'] },
       { at: 0.55, members: ['warden_mech', 'rivet_drone', 'rivet_drone', 'sentry_drone'], patrol: true },
       { at: 0.75, members: ['demolition_bot', 'sentry_drone', 'sentry_drone', 'rivet_drone', 'sentry_drone'] },
-      { at: 1, members: [named('foundry_mind', 'mind', 'The Foundry Mind'), 'rivet_drone', 'rivet_drone', 'rivet_drone', 'sentry_drone'] },
+      { at: 1, members: [named('foundry_mind', 'mind', 'The Foundry Mind'), 'rivet_drone', 'rivet_drone', 'rivet_drone', 'sentry_drone'], piece: true },
     ],
     objectives: [
       { id: 'nanites', kind: 'hunt', primary: true, label: 'Capture Nanite Cloud', skill: 'nanite_cloud', carrier: 'mind', xp: 350, rewards: [{ kind: 'pattern', skill: 'nanite_cloud' }, { kind: 'artifact', artifact: 'phoenix_cell' }] },
@@ -465,13 +470,13 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'cult',
     tier: 3,
     threat: 5,
-    site: { seed: 15161, rooms: 12, themes: ['barracks', 'chapel', 'breached', 'medbay', 'cargo', 'chapel'], target: 'chapel' },
+    site: { seed: 15161, rooms: 12, themes: ['barracks', 'chapel', 'breached', 'medbay', 'cargo', 'chapel'], target: 'chapel', piece: 'chapel_altar' },
     groups: [
       { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall', 'cult_acolyte'] },
       { at: 0.35, members: ['cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'] },
       { at: 0.55, members: [named('cult_hierophant', 'hiero'), 'cult_thrall', 'cult_thrall', 'cult_acolyte'] },
       { at: 0.75, members: ['cult_zealot', 'cult_zealot', 'cult_acolyte', 'cult_thrall', 'cult_acolyte'], patrol: true },
-      { at: 1, members: ['voice_of_the_signal', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'] },
+      { at: 1, members: ['voice_of_the_signal', 'cult_acolyte', 'cult_thrall', 'cult_thrall', 'cult_acolyte'], piece: true },
     ],
     objectives: [
       { id: 'singularity', kind: 'hunt', primary: true, label: 'Capture Singularity', skill: 'singularity', carrier: 'hiero', xp: 350, rewards: [{ kind: 'pattern', skill: 'singularity' }, { kind: 'artifact', artifact: 'loaded_die' }] },
@@ -727,13 +732,13 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'synthetics',
     tier: 3,
     threat: 5,
-    site: { seed: 26357, rooms: 10, themes: ['cargo', 'reactor', 'barracks', 'foundry', 'breached'], target: 'reactor' },
+    site: { seed: 26357, rooms: 10, themes: ['cargo', 'reactor', 'barracks', 'foundry', 'breached'], target: 'reactor', piece: 'gun_line' },
     groups: [
       { at: 0.2, members: ['rivet_drone', 'riot_android', 'tesla_drone', 'rivet_drone'] },
       { at: 0.4, members: [named('bastion_frame', 'shield', 'Shieldwall'), 'rivet_drone', 'repair_drone', 'rivet_drone'] },
       { at: 0.6, members: ['warden_mech', 'tesla_drone', 'rivet_drone', 'rivet_drone'], patrol: true },
       { at: 0.8, members: ['riot_android', 'repair_drone', 'sentry_drone', 'rivet_drone', 'rivet_drone'] },
-      { at: 1, members: [named('artillery_walker', 'overseer', 'The Overseer'), 'riot_android', 'tesla_drone', 'rivet_drone', 'repair_drone'] },
+      { at: 1, members: [named('artillery_walker', 'overseer', 'The Overseer'), 'riot_android', 'tesla_drone', 'rivet_drone', 'repair_drone'], piece: true },
     ],
     objectives: [
       { id: 'lancer', kind: 'hunt', primary: true, label: 'Capture Lancer Beam from the Overseer', skill: 'lancer_beam', carrier: 'overseer', xp: 260, rewards: [{ kind: 'pattern', skill: 'lancer_beam' }] },
@@ -808,15 +813,15 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'hollow',
     tier: 2,
     threat: 3,
-    site: { seed: 41017, rooms: 7, themes: ['cargo', 'barracks', 'breached', 'medbay'], target: 'bridge' },
+    site: { seed: 41017, rooms: 7, themes: ['cargo', 'barracks', 'breached', 'medbay'], target: 'bridge', piece: 'breach_bridge' },
     groups: [
       { at: 0.25, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter'] },
       { at: 0.5, members: ['hollow_husk', 'hollow_mender', 'hollow_drifter'], patrol: true },
       { at: 0.75, members: ['hollow_warden', 'hollow_husk', 'hollow_husk'] },
-      { at: 1, members: [named('hollow_warden', 'mate', 'First Mate Orsolya'), 'hollow_mender', 'hollow_drifter', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_warden', 'mate', 'First Mate Orsolya'), 'hollow_mender', 'hollow_drifter', 'hollow_husk'], piece: true },
     ],
     objectives: [
-      { id: 'log', kind: 'retrieve', primary: true, label: 'Recover the gate log', item: 'Gate log', at: 1, xp: 200, rewards: [{ kind: 'rune', name: 'Rune of the Pale Wake' }, { kind: 'artifact', artifact: 'null_lens' }] },
+      { id: 'log', kind: 'retrieve', primary: true, label: 'Recover the gate log', item: 'Gate log', at: 1, piece: true, xp: 200, rewards: [{ kind: 'rune', name: 'Rune of the Pale Wake' }, { kind: 'artifact', artifact: 'null_lens' }] },
       { id: 'shard', kind: 'retrieve', label: 'Pry loose a gate shard', item: 'Gate shard', at: 0.6, xp: 50, rewards: [{ kind: 'artifact', artifact: 'gate_shard' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 40, rewards: [{ kind: 'psi', count: 1 }] },
     ],
@@ -856,16 +861,16 @@ export const CONTRACTS: ContractDef[] = [
     mixed: 'cult',
     tier: 3,
     threat: 5,
-    site: { seed: 41231, rooms: 9, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'cargo'], target: 'chapel' },
+    site: { seed: 41231, rooms: 9, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'cargo'], target: 'chapel', piece: 'null_well' },
     groups: [
       { at: 0.2, members: ['hollow_husk', 'cult_thrall', 'cult_thrall', 'hollow_drifter'] },
       { at: 0.4, members: ['hollow_mender', 'cult_mindbreaker', 'hollow_husk', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_warden', 'hollow_engine', 'cult_thrall', 'cult_thrall'], patrol: true },
       { at: 0.8, members: ['cult_zealot', 'hollow_drifter', 'hollow_mender', 'hollow_husk'] },
-      { at: 1, members: [named('hollow_seer', 'seer', 'The Altar Seer'), 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_seer', 'seer', 'The Altar Seer'), 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'], piece: true },
     ],
     objectives: [
-      { id: 'reliquary', kind: 'retrieve', primary: true, label: 'Take the null reliquary', item: 'Null reliquary', at: 1, xp: 260, rewards: [{ kind: 'rune', name: 'Rune of the Null Choir' }, { kind: 'artifact', artifact: 'void_tear' }] },
+      { id: 'reliquary', kind: 'retrieve', primary: true, label: 'Take the null reliquary', item: 'Null reliquary', at: 1, piece: true, xp: 260, rewards: [{ kind: 'rune', name: 'Rune of the Null Choir' }, { kind: 'artifact', artifact: 'void_tear' }] },
       { id: 'rune', kind: 'retrieve', label: 'Lift the void rune from the font', item: 'Rune of the Font', at: 0.6, xp: 50, rewards: [{ kind: 'rune', name: 'Rune of the Font' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
       { id: 'mindlance', kind: 'retrieve', label: 'Take the mind lance schematic', item: 'Mind Lance schematic', at: 0.8, xp: 50, rewards: [{ kind: 'schematic', skill: 'mind_lance' }] },

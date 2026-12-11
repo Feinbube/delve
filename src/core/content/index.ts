@@ -5,6 +5,7 @@ import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
 import { IMPLANTS, MODULES, PLANTS, type ImplantDef, type ModuleDef, type PlantDef } from './items';
 import { PROPS } from './props';
+import { SET_PIECES, type SetPieceDef, type SetPieceId } from './setpieces';
 import { SKILLS } from './skills';
 import { STATUSES, SURFACES } from './statuses';
 import { SUMMONS } from './summons';
@@ -20,6 +21,7 @@ export * from './items';
 export * from './trees';
 export * from './contracts';
 export * from './artifacts';
+export * from './setpieces';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -42,6 +44,7 @@ const plants = indexById(PLANTS, 'plant');
 const modules = indexById(MODULES, 'module');
 const contracts = indexById(CONTRACTS, 'contract');
 const artifacts = indexById(ARTIFACTS, 'artifact');
+const setPieces = indexById(SET_PIECES, 'set piece');
 const nodes = indexById(
   TREES.flatMap((t) => t.nodes),
   'tree node',
@@ -67,6 +70,7 @@ export const getPlant = (id: string): PlantDef => lookup(plants, id, 'plant');
 export const getModule = (id: string): ModuleDef => lookup(modules, id, 'module');
 export const getContract = (id: ContractId): ContractDef => lookup(contracts, id, 'contract');
 export const getArtifact = (id: string): ArtifactDef => lookup(artifacts, id, 'artifact');
+export const getSetPiece = (id: SetPieceId): SetPieceDef => lookup(setPieces, id, 'set piece');
 export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
 export const getTree = (discipline: Discipline): ClassTree => TREES.find((t) => t.discipline === discipline)!;
 

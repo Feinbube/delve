@@ -83,7 +83,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | MAP-4 | Room themes place props, cover, platforms, surfaces and pillars in recognisable setups (fuel depot, reactor, hydroponics, cargo bay, breached hall, faction lair). | Must | ✅ |
 | MAP-5 | Size by tier: about 3–4 rooms (tier 1), 6–8 (tier 2), 9–12 (tier 3 and 4). | Must | ✅ |
 | MAP-6 | Every room is reachable from the airlock; objectives and enemies sit on reachable tiles; the target room is the farthest from the airlock. | Must | ✅ |
-| MAP-7 | Hand-made ASCII set pieces can be inserted into generated sites. | Should | 🔭 |
+| MAP-7 | Hand-made ASCII set pieces can be inserted into generated sites. | Should | ✅ |
 
 ## CMB: Combat
 

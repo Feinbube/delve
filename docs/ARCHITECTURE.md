@@ -41,8 +41,8 @@ src/
                            expedition perks (vision, downed HP, summon turns)
     expedition/
       mapgen.ts            Site generation from a contract's fixed seed: room shapes,
-                           corridors, hull and space, themes, doors at room mouths,
-                           placement of groups, patrol routes and objectives
+                           corridors, hull and space, themes, set pieces, doors at
+                           room mouths, placement of groups, patrol routes and objectives
       state.ts             ExpeditionState and ExploreEvent types
       vision.ts            Fog of war (what the crew has seen), who spots whom
       explore.ts           Start (with threat scaling), party movement in ticks (patrols
@@ -269,7 +269,17 @@ implant, plant, module and artifact is paid by some contract.
 `content/contracts.ts`: name, briefing, faction, tier, threat, a site recipe (seed,
 room count, themes), enemy groups (templates, which room, optional name), objectives
 (kind, room, XP, rewards) and requirements. Check the map in the browser and run
-`npm run sim -- --contract <id>`.
+`npm run sim`.
+
+### Add a set piece
+
+`content/setpieces.ts`: an ASCII room (legend at the top of the file) with a floor ring
+on its edge, guard marks `1-9`/`A-I` and objective marks `o`/`O`. A contract uses it with
+`site.piece`; its target group gets `piece: true` (members stand on the marks in order)
+and so may target-room objectives. `mapgen.ts` places the piece on the far side from the
+airlock, stamps it over the corridors (`stampPiece`), retries until it ranks as the
+target room, and skips theme dressing there. `tests/setpieces.test.ts` checks the ring,
+that every walkable cell is reachable, enough marks, and the placement.
 
 ### Add a room theme
 

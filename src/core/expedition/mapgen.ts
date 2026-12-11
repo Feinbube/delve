@@ -5,9 +5,10 @@
  * Steps: place rooms of varied shapes -> connect them (spanning tree plus loops, some
  * corridors diagonal) -> wrap every floor tile in hull, leave the rest as open space ->
  * dress each room by its theme -> rank rooms by distance from the airlock -> place enemy
- * groups and objectives.
+ * groups and objectives. A contract may ask for a hand-made set piece as its target room:
+ * it is placed far from the airlock and stamped over whatever the corridors carved.
  */
-import { getEnemy, type ContractDef, type GroupMember, type RoomTheme, type SiteRecipe } from '../content';
+import { getEnemy, getSetPiece, parseSetPiece, type ContractDef, type GroupMember, type ParsedSetPiece, type RoomTheme, type SetPieceId, type SiteRecipe } from '../content';
 import { DIRS8, octile, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
 import { createMap, getTile, isWalkable, placeProp, setTile, type GridMap, type TileKind } from '../grid/map';
@@ -28,6 +29,8 @@ export interface SiteRoom {
   center: Vec;
   /** 0 = the airlock room; higher = farther along the path from the airlock. */
   rank: number;
+  /** A hand-made room. */
+  piece?: SetPieceId;
 }
 
 export interface SiteGroupMember {
@@ -85,6 +88,13 @@ interface RoomPlan {
   /** ell orientation. */
   flipX: boolean;
   flipY: boolean;
+  /** A set piece's top-left corner is center - (rx, ry). */
+  piece?: { id: SetPieceId; parsed: ParsedSetPiece };
+}
+
+/** Map position of a set piece cell. */
+function pieceAt(plan: RoomPlan, cell: Vec): Vec {
+  return { x: plan.center.x - plan.rx + cell.x, y: plan.center.y - plan.ry + cell.y };
 }
 
 /** Is the offset (dx, dy) from the centre inside the room? */
@@ -121,6 +131,16 @@ function inShape(plan: RoomPlan, dx: number, dy: number): boolean {
 
 function roomTiles(plan: RoomPlan): Vec[] {
   const out: Vec[] = [];
+  if (plan.piece) {
+    const { width, height, tiles } = plan.piece.parsed;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const t = tiles[y * width + x]!;
+        if (t !== 'wall' && t !== 'void') out.push(pieceAt(plan, { x, y }));
+      }
+    }
+    return out;
+  }
   for (let dy = -plan.ry; dy <= plan.ry; dy++) {
     for (let dx = -plan.rx; dx <= plan.rx; dx++) {
       if (inShape(plan, dx, dy)) out.push({ x: plan.center.x + dx, y: plan.center.y + dy });
@@ -131,7 +151,7 @@ function roomTiles(plan: RoomPlan): Vec[] {
 
 /** Ring rooms have a solid core: the tiles inside the inner ellipse. */
 function ringCore(plan: RoomPlan): Vec[] {
-  if (plan.shape !== 'ring') return [];
+  if (plan.shape !== 'ring' || plan.piece) return [];
   const out: Vec[] = [];
   for (let dy = -plan.ry; dy <= plan.ry; dy++) {
     for (let dx = -plan.rx; dx <= plan.rx; dx++) {
@@ -142,7 +162,7 @@ function ringCore(plan: RoomPlan): Vec[] {
   return out;
 }
 
-function placeRooms(rng: RngState, count: number, width: number, height: number): RoomPlan[] {
+function placeRooms(rng: RngState, count: number, width: number, height: number, pieceId?: SetPieceId): RoomPlan[] {
   const plans: RoomPlan[] = [];
   const margin = 3;
   const overlaps = (p: RoomPlan) =>
@@ -150,6 +170,22 @@ function placeRooms(rng: RngState, count: number, width: number, height: number)
   for (let i = 0; i < count; i++) {
     const airlock = i === 0;
     let placed: RoomPlan | null = null;
+    if (i === 1 && pieceId) {
+      // The set piece goes on the far side from the airlock (which hugs the left edge).
+      const parsed = parseSetPiece(getSetPiece(pieceId));
+      const rx = Math.floor(parsed.width / 2);
+      const ry = Math.floor(parsed.height / 2);
+      const hiX = width - margin - parsed.width + rx;
+      const hiY = height - margin - parsed.height + ry;
+      for (let attempt = 0; attempt < 200 && !placed; attempt++) {
+        const center = { x: nextInt(rng, Math.max(margin + rx, hiX - 6), hiX), y: nextInt(rng, margin + ry, hiY) };
+        const plan: RoomPlan = { shape: 'rect', center, rx, ry, flipX: false, flipY: false, piece: { id: pieceId, parsed } };
+        if (!overlaps(plan)) placed = plan;
+      }
+      if (!placed) return plans;
+      plans.push(placed);
+      continue;
+    }
     for (let attempt = 0; attempt < 400 && !placed; attempt++) {
       const shrink = Math.floor(attempt / 120);
       const shape: RoomShape = airlock ? pick(rng, ['rect', 'octagon'] as RoomShape[]) : pick(rng, SHAPES);
@@ -436,7 +472,7 @@ function allWalkable(map: GridMap): Vec[] {
 function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number): Site | null {
   const rng = createRng(recipe.seed * 31 + attempt);
   const { width, height } = siteSize(recipe.rooms);
-  const plans = placeRooms(rng, recipe.rooms, width, height);
+  const plans = placeRooms(rng, recipe.rooms, width, height, recipe.piece);
   if (plans.length < recipe.rooms) return null;
 
   // Floor: rooms, then corridors between room centres.
@@ -467,6 +503,10 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
   for (let i = 0; i < zone.length; i++) {
     if (zone[i]! >= 0 && map.tiles[i] !== 'floor') zone[i] = -1;
   }
+  // Set pieces win over anything the corridors carved through them.
+  plans.forEach((plan, room) => {
+    if (plan.piece) stampPiece(map, zone, plan, room);
+  });
 
   // The airlock: the room's floor tile farthest from the other rooms' centres.
   const airlockTiles = roomTiles(plans[0]!).filter((p) => getTile(map, p) === 'floor');
@@ -492,15 +532,27 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     .sort((a, b) => dists[a]! - dists[b]! || a - b);
   order.unshift(0);
   const rankOf = new Map(order.map((room, rank) => [room, rank]));
+  // The set piece must be the target room.
+  const pieceRoom = plans.findIndex((p) => p.piece);
+  if (pieceRoom >= 0 && order[order.length - 1] !== pieceRoom) return null;
 
   // Themes: the airlock, the target (farthest) room, and the recipe's list in between.
   const themeOf = (room: number): RoomTheme => {
+    const piece = plans[room]!.piece;
+    if (piece) return getSetPiece(piece.id).theme;
     const rank = rankOf.get(room)!;
     if (rank === 0) return 'airlock';
     if (rank === order.length - 1) return recipe.target;
     return recipe.themes[(rank - 1) % recipe.themes.length]!;
   };
-  const rooms: SiteRoom[] = plans.map((plan, i) => ({ id: i, shape: plan.shape, theme: themeOf(i), center: plan.center, rank: rankOf.get(i)! }));
+  const rooms: SiteRoom[] = plans.map((plan, i) => ({
+    id: i,
+    shape: plan.shape,
+    theme: themeOf(i),
+    center: plan.center,
+    rank: rankOf.get(i)!,
+    ...(plan.piece ? { piece: plan.piece.id } : {}),
+  }));
 
   // Doorways: room tiles that touch floor outside the room.
   const isRoomTile = (p: Vec, room: number) => zone[p.y * width + p.x] === room;
@@ -526,6 +578,7 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
 
   // Dress rooms; undo a room's dressing if it cut anything off.
   for (const room of rooms) {
+    if (room.piece) continue;
     const tiles: Vec[] = [];
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (zone[y * width + x] === room.id) tiles.push({ x, y });
     const interior = tiles.filter((p) => DIRS8.every((d) => isRoomTile({ x: p.x + d.x, y: p.y + d.y }, room.id)) && !nearDoor.has(vecKey(p)));
@@ -550,6 +603,11 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     return byRank[rank]!;
   };
   const taken = new Set<string>([vecKey(airlock)]);
+  // The set piece's marks are kept for the groups and objectives that ask for them.
+  const piecePlan = pieceRoom >= 0 ? plans[pieceRoom]! : null;
+  const guardMarks = piecePlan ? piecePlan.piece!.parsed.guards.map((c) => pieceAt(piecePlan, c)) : [];
+  const objectiveMarks = piecePlan ? piecePlan.piece!.parsed.objectives.map((c) => pieceAt(piecePlan, c)) : [];
+  for (const p of [...guardMarks, ...objectiveMarks]) taken.add(vecKey(p));
   const freeTiles = (room: number) => {
     const out: Vec[] = [];
     for (let y = 0; y < height; y++) {
@@ -566,12 +624,18 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
 
   const groups: SiteGroup[] = [];
   contract.groups.forEach((g, i) => {
-    const room = roomAt(g.at);
+    if (g.piece && !piecePlan) throw new Error(`${contract.id}: group ${i} stands on a set piece, but the site has none`);
+    const room = g.piece ? rooms[pieceRoom]! : roomAt(g.at);
     const spots = freeTiles(room.id).sort((a, b) => octile(a, room.center) - octile(b, room.center));
     const members: SiteGroupMember[] = [];
     for (const m of g.members) {
       const def: GroupMember = typeof m === 'string' ? { template: m } : m;
       getEnemy(def.template);
+      const mark = g.piece ? guardMarks.shift() : undefined;
+      if (mark) {
+        members.push({ ...def, pos: mark });
+        continue;
+      }
       // Spread out a little: skip tiles next to someone already placed.
       const spot = spots.find((p) => !members.some((o) => Math.max(Math.abs(o.pos.x - p.x), Math.abs(o.pos.y - p.y)) <= 1)) ?? spots[0];
       if (!spot) return;
@@ -589,10 +653,11 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
       objectives.push({ id: o.id, pos: null, room: null });
       continue;
     }
-    const room = roomAt(o.at);
+    if (o.piece && !piecePlan) throw new Error(`${contract.id}: objective ${o.id} lies in a set piece, but the site has none`);
+    const room = o.piece ? rooms[pieceRoom]! : roomAt(o.at);
     // Items sit away from the room centre (where the guards stand).
     const spots = freeTiles(room.id).sort((a, b) => octile(b, room.center) - octile(a, room.center));
-    const spot = spots[Math.min(spots.length - 1, 2)];
+    const spot = (o.piece ? objectiveMarks.shift() : undefined) ?? spots[Math.min(spots.length - 1, 2)];
     if (!spot) return null;
     taken.add(vecKey(spot));
     objectives.push({ id: o.id, pos: spot, room: room.id });
@@ -631,6 +696,22 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
 
   placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
   return crop({ map, rooms, zone, airlock, spawn, groups, objectives });
+}
+
+/** Stamp a set piece's tiles, props, surfaces and doors; its walkable cells join the room. */
+function stampPiece(map: GridMap, zone: number[], plan: RoomPlan, room: number): void {
+  const parsed = plan.piece!.parsed;
+  for (let y = 0; y < parsed.height; y++) {
+    for (let x = 0; x < parsed.width; x++) {
+      const p = pieceAt(plan, { x, y });
+      const tile = parsed.tiles[y * parsed.width + x]!;
+      setTile(map, p, tile);
+      zone[p.y * map.width + p.x] = tile === 'wall' || tile === 'void' ? -1 : room;
+    }
+  }
+  for (const s of parsed.surfaces) map.surfaces[vecKey(pieceAt(plan, s))] = { surface: s.surface, turnsLeft: null };
+  for (const d of parsed.doors) (map.doors ??= {})[vecKey(pieceAt(plan, d))] = { open: false };
+  for (const pr of parsed.props) placeProp(map, pieceAt(plan, pr), pr.prop);
 }
 
 /**
@@ -685,7 +766,7 @@ function placeDoors(map: GridMap, zone: number[], rooms: SiteRoom[], keepClear: 
       for (const p of comp) doors[vecKey(p)] = { open: false };
     }
   }
-  if (Object.keys(doors).length > 0) map.doors = doors;
+  if (Object.keys(doors).length > 0) map.doors = { ...map.doors, ...doors };
 }
 
 /** Trim empty space around the hull (keeping a border of stars). */
