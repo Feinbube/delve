@@ -1,5 +1,7 @@
 import {
   BAR_SIZE,
+  BELT_CHARGES,
+  BELT_SLOTS,
   crewStats,
   DISCIPLINES,
   DISCIPLINE_DEFS,
@@ -21,9 +23,11 @@ import {
   SECONDARY_LEVEL,
   secondaryBlocker,
   setBarSlot,
+  setBeltSlot,
   setSecondary,
   skillPoints,
   SOCKET_LEVELS,
+  SUPPLY_IDS,
   unlockedSkills,
   unlockNode,
   validateBar,
@@ -112,8 +116,58 @@ function detail(app: App, m: CrewMember): HTMLElement {
     tree(app, m, m.discipline),
     secondaryPicker(app, m),
     m.secondary ? tree(app, m, m.secondary) : null,
+    belt(app, m),
     implants(app, m),
     artifactSocket(app, m),
+  );
+}
+
+/** Belt: which supply kinds this crew member packs from the ship's stores at launch. */
+function belt(app: App, m: CrewMember): HTMLElement {
+  const meta = app.meta;
+  const stores = meta.inventory.supplies;
+  const cells = [];
+  for (let slot = 0; slot < BELT_SLOTS; slot++) {
+    const id = m.belt[slot] ?? null;
+    const skill = id ? getSkill(id) : null;
+    const pick = (item: SkillId | null) => {
+      setBeltSlot(meta, m.id, slot, item);
+      app.refresh();
+    };
+    cells.push(
+      h(
+        'div',
+        { class: `socket belt-slot${skill ? ' filled' : ' open'}` },
+        skill
+          ? h('div', { class: 'belt-pick' }, icon(skill.id, 2), h('div', null, h('b', null, skill.name), h('small', null, `${skillMeta(skill)} · ${skill.description}`)))
+          : h('div', null, h('b', null, 'Empty'), h('small', null, 'Pick a supply below')),
+        h(
+          'div',
+          { class: 'belt-options' },
+          ...SUPPLY_IDS.map((sid) =>
+            h(
+              'button',
+              {
+                class: `small belt-option${sid === id ? ' selected' : ''}${(stores[sid] ?? 0) === 0 ? ' dry' : ''}`,
+                title: `${getSkill(sid).name}: ${getSkill(sid).description} (${stores[sid] ?? 0} in stores)`,
+                onclick: () => pick(sid),
+              },
+              icon(sid, 2),
+              h('small', null, String(stores[sid] ?? 0)),
+            ),
+          ),
+          id ? h('button', { class: 'small belt-option', title: 'Leave this slot empty', onclick: () => pick(null) }, '✕') : null,
+        ),
+      ),
+    );
+  }
+  const stock = SUPPLY_IDS.filter((sid) => (stores[sid] ?? 0) > 0).map((sid) => `${getSkill(sid).name} ×${stores[sid]}`);
+  return h(
+    'div',
+    { class: 'implants belt-panel' },
+    h('h3', null, 'Belt'),
+    h('p', { class: 'muted' }, `Each slot packs up to ${BELT_CHARGES} of its kind from the ship's stores at launch. Leftovers come back on extraction; a wipe loses them. Stores: ${stock.length ? stock.join(', ') : 'empty'}.`),
+    h('div', { class: 'sockets' }, ...cells),
   );
 }
 

@@ -22,6 +22,7 @@ export * from './trees';
 export * from './contracts';
 export * from './artifacts';
 export * from './setpieces';
+export * from './supplies';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -135,6 +136,7 @@ export function validateContent(): string[] {
     if (skill.slot === 'universal' && skill.capturable) problems.push(`${skill.id}: universal skills cannot be capturable`);
     if (skill.targeting.kind !== 'self' && skill.range <= 0) problems.push(`${skill.id}: targeted skill needs range > 0`);
     if (skill.slot === 'elite' && !skill.windup) problems.push(`${skill.id}: elite skills must be telegraphed (windup)`);
+    if (skill.slot === 'item' && (skill.capturable || skill.cooldown > 0 || skill.windup)) problems.push(`${skill.id}: items are not capturable, have no cooldown and no wind-up`);
   }
   for (const surface of SURFACES) {
     if (surface.applies && !statuses.has(surface.applies.status)) {
@@ -156,9 +158,16 @@ export function validateContent(): string[] {
       const skill = skills.get(id);
       if (!skill) problems.push(`${enemy.id}: unknown skill ${id}`);
       else if (skill.slot === 'universal') problems.push(`${enemy.id}: universal skill ${id} listed explicitly`);
+      else if (skill.slot === 'item') problems.push(`${enemy.id}: item ${id} belongs in items, not skills`);
       else if (skill.slot === 'elite' && enemy.tier !== 'elite' && enemy.tier !== 'boss') {
         problems.push(`${enemy.id}: elite skill ${id} on a non-elite enemy`);
       }
+    }
+  }
+  for (const enemy of ENEMIES) {
+    for (const [id, charges] of Object.entries(enemy.items ?? {})) {
+      if (skills.get(id)?.slot !== 'item') problems.push(`${enemy.id}: ${id} is not an item`);
+      if (charges < 1) problems.push(`${enemy.id}: item ${id} needs charges`);
     }
   }
   for (const artifact of ARTIFACTS) {

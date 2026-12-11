@@ -229,6 +229,20 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   tool costs you a skill.
 - Bars are set on the ship and locked for the contract.
 
+### Supplies: throwables and consumables ✅
+- Six **items**: Hand Grenade (3×3 blast), Stun Grenade (daze), EMP Grenade (strips shields),
+  Stim Shot (heal and haste an adjacent ally), Smoke Bomb (a smoke cloud) and Shield Cell.
+  Items are ordinary skills with the *item* slot: they take no bar slot, have no cooldown
+  and are spent one charge per use.
+- Each crew member has a **belt of 2 kinds**, set on the crew screen. At launch each kind
+  packs up to **2 charges** from the ship's **stores**. Whatever is left on the belts goes
+  back to the stores on extraction, plus a small restock (a grenade and a stim). A wipe
+  loses everything on the belts.
+- **Supply caches** sit in side rooms. Whoever walks onto one takes it onto their belt,
+  even a third kind.
+- Hostiles carry items too (scavengers throw grenades and patch up with stims, zealots
+  and riot androids throw stun grenades), with the same rules.
+
 ## Collectibles ✅
 
 | Kind | Example | Where | Used for |

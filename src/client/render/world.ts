@@ -42,6 +42,8 @@ export interface Scene {
   view?: { x: number; y: number; w: number; h: number };
   labels?: { x: number; y: number; text: string; color: string }[];
   objectives?: { pos: Vec; kind: 'retrieve' | 'rescue' | 'airlock' }[];
+  /** Supply caches the crew has seen and not taken yet. */
+  caches?: Vec[];
   /** Floor watched by visible hostiles (faint red). */
   sight?: Set<string>;
   /** Tiles that telegraphed wind-ups will hit. */
@@ -134,6 +136,7 @@ export class WorldRenderer {
     if (scene.sight) this.drawSight(now, scene.sight);
     if (scene.telegraphs) this.drawTelegraphs(now, scene.telegraphs);
     this.drawOverlayTiles(now, overlay);
+    if (scene.caches) for (const c of scene.caches) this.drawCache(now, c);
     if (scene.objectives) for (const o of scene.objectives) this.drawObjective(now, o.pos, o.kind);
 
     // Y-sorted actors: cover crates, props, units.
@@ -218,6 +221,26 @@ export class WorldRenderer {
         ctx.fillRect(X + i, Y + TILE - 2, 2, 1);
       }
     }
+  }
+
+  /** A small supply crate with a blinking amber lamp. */
+  private drawCache(now: number, p: Vec): void {
+    const ctx = this.ctx;
+    const X = p.x * TILE + 3;
+    const Y = p.y * TILE + 6 - this.lift(p.x, p.y);
+    ctx.fillStyle = '#07090f';
+    ctx.fillRect(X - 1, Y - 1, 12, 10);
+    ctx.fillStyle = '#5a4a2a';
+    ctx.fillRect(X, Y, 10, 8);
+    ctx.fillStyle = '#8a7040';
+    ctx.fillRect(X, Y, 10, 2);
+    ctx.fillStyle = '#f0a04a';
+    for (let i = 0; i < 10; i += 3) ctx.fillRect(X + i, Y + 4, 2, 1);
+    ctx.fillStyle = '#2a2216';
+    ctx.fillRect(X + 4, Y + 2, 2, 6);
+    const on = Math.floor(now / 500) % 2 === 0;
+    ctx.fillStyle = on ? '#ffd24a' : '#7a5a20';
+    ctx.fillRect(X + 8, Y - 2, 2, 2);
   }
 
   private drawObjective(now: number, p: Vec, kind: 'retrieve' | 'rescue' | 'airlock'): void {

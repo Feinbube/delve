@@ -52,6 +52,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     skills: [...c.skills],
     hp: c.hp,
     ...(c.artifact ? { artifact: c.artifact } : {}),
+    ...(c.belt ? { items: { ...c.belt } } : {}),
     ...(exp.perks?.summonTurns ? { summonTurns: exp.perks.summonTurns } : {}),
   }));
   const hostiles = exp.hostiles.filter((h) => h.alive && groups.includes(h.group));
@@ -76,6 +77,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
       stats: structuredClone(h.stats),
       skills: [...h.skills],
       hp: h.hp,
+      ...(h.charges ? { items: { ...h.charges } } : {}),
     });
   }
   // Fork the seed from a copy so a rejected ambush leaves the expedition untouched.
@@ -206,6 +208,7 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
     const unit = combat.units.find((u) => u.id === c.id)!;
     c.pos = { ...unit.pos };
     c.hp = unit.state === 'active' ? unit.hp : Math.max(1, Math.floor(c.stats.maxHp * (exp.perks?.downedHp ?? 0)));
+    if (c.belt && unit.charges) c.belt = keptItems(unit.charges);
   }
   let xp = 0;
   for (const h of exp.hostiles) {
@@ -213,6 +216,7 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
     if (!unit) continue;
     h.pos = { ...unit.pos };
     h.hp = unit.hp;
+    if (h.charges && unit.charges) h.charges = keptItems(unit.charges);
     if (unit.state !== 'active' && h.alive) {
       h.alive = false;
       xp += getEnemy(h.template).threat * XP_PER_THREAT;
@@ -237,6 +241,11 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   const seen = spotter(exp, exp.crew);
   if (seen) events.push({ type: 'spotted', hostileId: seen.hostile.id, crewId: seen.crewId }, startFight(exp, [seen.hostile.group]));
   return events;
+}
+
+/** Items with charges left (used-up ones drop off the belt). */
+function keptItems(charges: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(charges).filter(([, n]) => n > 0));
 }
 
 /** Open Hunt objectives whose named carrier is among `ids`. */

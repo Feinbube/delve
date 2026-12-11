@@ -40,6 +40,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Heavy hitter who drags you into melee.',
     stats: stats({ maxHp: 20, maxShield: 4, defense: 13, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 0 } }),
     skills: ['shock_maul', 'mag_tether', 'gut_punch'],
+    items: { hand_grenade: 1 },
   },
   {
     id: 'scav_gunner',
@@ -51,6 +52,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Keeps your heads down from range.',
     stats: stats({ maxHp: 15, defense: 12, speed: 6, initiative: 2, accuracy: 4, power: 1, saves: { body: 0, reflex: 2, mind: 0 } }),
     skills: ['rail_rifle', 'quickdraw', 'suppressing_fire', 'concussive_shot'],
+    items: { smoke_bomb: 1 },
   },
   {
     id: 'scav_patcher',
@@ -62,6 +64,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Back-alley medic. Kill it first.',
     stats: stats({ maxHp: 14, defense: 12, speed: 6, accuracy: 3, power: 2, saves: { body: 0, reflex: 1, mind: 2 } }),
     skills: ['needle_pistol', 'triage', 'purge_protocol', 'transfusion'],
+    items: { stim_shot: 1 },
   },
   {
     id: 'scav_firebug',
@@ -84,6 +87,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Armoured gang boss. Carries a Seismic Slam rig.',
     stats: stats({ maxHp: 48, maxShield: 10, defense: 15, accuracy: 5, power: 3, saves: { body: 4, reflex: 1, mind: 1 } }),
     skills: ['breach_shotgun', 'shock_maul', 'bulwark', 'war_cry', 'rally', 'seismic_slam'],
+    items: { hand_grenade: 1, stim_shot: 1 },
   },
   {
     id: 'scrap_baron',
@@ -307,6 +311,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Throws people around with its mind.',
     stats: stats({ maxHp: 18, defense: 13, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 2 } }),
     skills: ['kinetic_wave', 'shock_maul', 'stasis_lock', 'berserker_serum'],
+    items: { stun_grenade: 1 },
   },
   {
     id: 'cult_hierophant',
@@ -420,6 +425,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Patches its friends and paints you for them.',
     stats: stats({ maxHp: 12, maxShield: 6, defense: 13, speed: 6, accuracy: 3, power: 1, saves: { body: 0, reflex: 2, mind: 4 } }),
     skills: ['arc_caster', 'repair_swarm', 'targeting_uplink', 'mending_field'],
+    items: { shield_cell: 1 },
   },
   {
     id: 'riot_android',
@@ -431,6 +437,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'Security frame with a shock baton and a riot shield. Holds the line.',
     stats: stats({ maxHp: 22, maxShield: 6, defense: 14, accuracy: 4, power: 2, saves: { body: 3, reflex: 0, mind: 4 } }),
     skills: ['shock_maul', 'stand_fast', 'shield_wall', 'concussive_shot', 'guardian_leap'],
+    items: { stun_grenade: 1 },
   },
   {
     id: 'tesla_drone',
@@ -579,6 +586,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'A boarding marine folded around a gravity knot. Drags you in and holds you there.',
     stats: stats({ maxHp: 24, maxShield: 6, defense: 14, speed: 4, accuracy: 4, power: 2, saves: { body: 3, reflex: 0, mind: 2 }, affinities: { psionic: 'resist', kinetic: 'resist' } }),
     skills: ['shock_maul', 'gravity_slam', 'void_aegis', 'event_horizon'],
+    items: { emp_grenade: 1 },
   },
   {
     id: 'hollow_mender',

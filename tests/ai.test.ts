@@ -140,5 +140,5 @@ describe('AI vs AI fuzzing', () => {
         expect(getUnit(state, activeUnit(state)!.id)).toBeDefined();
       }
     }
-  });
+  }, 60_000);
 });

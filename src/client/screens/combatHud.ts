@@ -70,6 +70,17 @@ const SPEEDS = [1, 2, 4];
 const SIPHON = 'siphon';
 
 export const icon = (skillId: string, factor = 3) => spriteImg(skillIcon(skillId), factor, 'px icon');
+
+/** A crew member's belt: one chip per item kind with its charges. */
+export function beltChips(belt: Record<SkillId, number> | undefined): HTMLElement {
+  const packed = Object.entries(belt ?? {}).filter(([, n]) => n > 0);
+  if (packed.length === 0) return h('div', { class: 'belt empty' }, 'belt empty');
+  return h(
+    'div',
+    { class: 'belt' },
+    ...packed.map(([id, n]) => h('span', { class: 'belt-chip', title: `${getSkill(id).name}: ${getSkill(id).description}` }, icon(id, 2), `×${n}`)),
+  );
+}
 const portrait = (u: CombatUnit, factor = 2) => spriteImg(unitSprite(u), factor, 'px portrait');
 
 /** What the combat HUD needs from the screen that hosts it. */
@@ -306,11 +317,13 @@ export class CombatHud {
     this.setMode({ kind: 'move' });
   }
 
-  /** Skill bar order: slotted, echo, universal (the siphon gets its own button). */
+  /** Skill bar order: slotted, echo, belt items, universal (the siphon gets its own button). */
   private barSkills(unit: CombatUnit): SkillId[] {
-    const slotted = unit.skills.filter((id) => getSkill(id).slot !== 'universal' && id !== unit.echo && id !== SIPHON);
-    const universal = unit.skills.filter((id) => getSkill(id).slot === 'universal');
-    return [...slotted, ...(unit.echo ? [unit.echo] : []), ...universal];
+    const slot = (id: SkillId) => getSkill(id).slot;
+    const slotted = unit.skills.filter((id) => slot(id) !== 'universal' && slot(id) !== 'item' && id !== unit.echo && id !== SIPHON);
+    const items = unit.skills.filter((id) => slot(id) === 'item');
+    const universal = unit.skills.filter((id) => slot(id) === 'universal');
+    return [...slotted, ...(unit.echo ? [unit.echo] : []), ...items, ...universal];
   }
 
   private setMode(mode: Mode): void {
@@ -709,6 +722,7 @@ export class CombatHud {
       const skill = getSkill(id);
       const blocked = skillBlocker(this.state, player, id);
       const cd = player.cooldowns[id] ?? 0;
+      const charges = skill.slot === 'item' ? (player.charges?.[id] ?? 0) : null;
       const selected = this.mode.kind === 'skill' && this.mode.skillId === id;
       const btn = h(
         'button',
@@ -720,10 +734,11 @@ export class CombatHud {
         icon(id, skill.slot === 'universal' ? 2 : 3),
         h('span', { class: 'key' }, HOTKEYS[i] ?? ''),
         cd > 0 ? h('span', { class: 'cd' }, String(cd)) : null,
+        charges !== null ? h('span', { class: 'charges' }, `×${charges}`) : null,
         h('span', { class: `cost ${skill.cost}` }),
         id === player.echo ? h('span', { class: 'echo-tag' }, 'ECHO') : null,
       );
-      this.skillTip(btn, skill, blocked);
+      this.skillTip(btn, skill, blocked, charges);
       skills.append(btn);
     });
     this.bar.append(skills);
@@ -757,13 +772,13 @@ export class CombatHud {
     );
   }
 
-  private skillTip(el: HTMLElement, skill: SkillDef, blocked: string | null): void {
+  private skillTip(el: HTMLElement, skill: SkillDef, blocked: string | null, charges: number | null = null): void {
     const tip = this.host.tooltip;
     el.addEventListener('mouseenter', () => {
       clear(tip);
       append(tip, [
         h('div', { class: 'head' }, skill.name),
-        h('div', { class: 'sub' }, `${skill.slot} · ${skill.discipline} · ${skillMeta(skill)}`),
+        h('div', { class: 'sub' }, charges !== null ? `Item · ${charges} left · ${skillMeta(skill)}` : `${skill.slot} · ${skill.discipline} · ${skillMeta(skill)}`),
         h('div', null, skill.description),
         blocked ? h('div', { class: 'bad' }, blocked) : null,
       ]);
@@ -839,7 +854,7 @@ export class CombatHud {
           'div',
           { class: 'insp-skill' },
           icon(sid, 2),
-          h('span', { class: 'insp-skill-name' }, skill.name, h('small', null, skillMeta(skill))),
+          h('span', { class: 'insp-skill-name' }, skill.name, h('small', null, skill.slot === 'item' ? `item ×${u.charges?.[sid] ?? 0} · ${skillMeta(skill)}` : skillMeta(skill))),
           sid === u.echo
             ? h('span', { class: 'badge echo' }, 'ECHO')
             : fresh.has(sid)

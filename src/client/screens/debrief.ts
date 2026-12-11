@@ -36,6 +36,14 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
                   ...result.patterns.map((p) => h('span', { class: `chip ${p.isNew ? 'huntable' : ''}` }, icon(p.skill, 2), getSkill(p.skill).name, p.isNew ? h('span', { class: 'badge new' }, 'NEW') : null)),
                 )
               : h('p', { class: 'muted' }, 'None siphoned.'),
+            h('h3', null, 'Supplies'),
+            Object.keys(result.supplies).length
+              ? h(
+                  'div',
+                  { class: 'archive-skills center' },
+                  ...Object.entries(result.supplies).map(([id, n]) => h('span', { class: 'chip' }, icon(id, 2), `${getSkill(id).name} ×${n}`)),
+                )
+              : h('p', { class: 'muted' }, 'Nothing came back to the stores.'),
             h('h3', null, 'Experience'),
             h('p', null, `+${result.xp} XP for every crew member on the contract.`),
             ...result.levelUps.map((l) => h('p', { class: 'levelup' }, `${getCrewSeed(l.crewId).name} reached level ${l.to}! A skill point waits in the crew screen.`)),

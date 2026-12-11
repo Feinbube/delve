@@ -97,6 +97,8 @@ const SKILL_GLYPH: Record<string, string> = {
   thunder_hammer: 'hammer', scattergun: 'shotgun', longshot_rifle: 'crosshair', arc_lance: 'beam', flak_launcher: 'bomb', bone_saw: 'blade',
   mind_lance: 'beam', mind_over_matter: 'shield', precog_shot: 'eye', psi_capacitor: 'bolt', empathic_surge: 'heart', thought_spear: 'brain',
   mind_fortress: 'shield',
+  // Supplies (items on the belt)
+  hand_grenade: 'grenade', stun_grenade: 'star', emp_grenade: 'bolt', stim_shot: 'syringe', smoke_bomb: 'cloud', shield_cell: 'shield',
 };
 
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {
@@ -111,6 +113,7 @@ export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {
 function plateColor(skill: SkillDef): string {
   if (skill.id === 'siphon') return '#7a2fb8';
   if (skill.slot === 'universal') return '#3a4352';
+  if (skill.slot === 'item') return '#8a5a1c';
   return DISCIPLINE_COLOR[skill.discipline];
 }
 

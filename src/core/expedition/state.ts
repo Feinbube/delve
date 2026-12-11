@@ -18,6 +18,8 @@ export interface ExpeditionCrew {
   skills: SkillId[];
   /** Socketed artifact, if any. */
   artifact?: string;
+  /** Items carried: item skill -> charges (content/supplies.ts). */
+  belt?: Record<SkillId, number>;
 }
 
 /** Ship perks an expedition carries (progression/ship.ts). Missing on older saves. */
@@ -53,8 +55,18 @@ export interface ExpeditionHostile {
   hp: number;
   stats: UnitStats;
   skills: SkillId[];
+  /** Items it still carries (item skill -> charges). */
+  charges?: Record<SkillId, number>;
   alive: boolean;
   route?: HostileRoute;
+}
+
+/** A stash of supplies on the site: whoever walks onto it takes it onto their belt. */
+export interface SupplyCache {
+  pos: Vec;
+  item: SkillId;
+  count: number;
+  taken: boolean;
 }
 
 export interface ExpeditionGroup {
@@ -84,6 +96,8 @@ export interface ExpeditionState {
   hostiles: ExpeditionHostile[];
   groups: ExpeditionGroup[];
   objectives: ExpeditionObjective[];
+  /** Supply caches (missing on older saves). */
+  caches?: SupplyCache[];
   /** 1 = explored, per tile (row-major). */
   explored: number[];
   /** Patterns the ship knew when the contract started. */
@@ -116,6 +130,7 @@ export type ExploreEvent =
   /** A closed door slid open (crew or hostile walked into it). */
   | { type: 'doorOpened'; pos: Vec; by: string }
   | { type: 'collected'; objectiveId: string; by: CrewId | null }
+  | { type: 'supplied'; crewId: CrewId; item: SkillId; count: number }
   | { type: 'spotted'; hostileId: string; crewId: CrewId }
   /** `heard`: groups too far to join that heard the fight and are coming to look. */
   | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[]; heard?: number[] }

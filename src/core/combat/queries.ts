@@ -278,6 +278,7 @@ export function skillBlocker(state: CombatState, unit: CombatUnit, skillId: Skil
   if (skill.cost === 'bonus' && !unit.economy.bonus) return 'No bonus action left';
   const cd = unit.cooldowns[skillId] ?? 0;
   if (cd > 0) return `On cooldown (${cd})`;
+  if (skill.slot === 'item' && (unit.charges?.[skillId] ?? 0) <= 0) return 'None left';
   return null;
 }
 
@@ -655,7 +656,7 @@ export function interruptsCast(effect: SkillDef['effects'][number]): boolean {
   return false;
 }
 
-const CAPTURE_PRIORITY: Record<SkillSlot, number> = { elite: 0, weapon: 1, utility: 2, heal: 3, universal: 4 };
+const CAPTURE_PRIORITY: Record<SkillSlot, number> = { elite: 0, weapon: 1, utility: 2, heal: 3, universal: 4, item: 5 };
 
 /** Default pick when the player does not choose: the rarest new skill, else any capturable one. */
 export function bestCaptureOption(state: CombatState, target: CombatUnit): SkillId | null {

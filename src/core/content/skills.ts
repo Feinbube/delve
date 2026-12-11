@@ -2,6 +2,7 @@ import { MELEE } from '../geometry';
 import type { SkillDef } from '../types';
 import { ARSENAL } from './arsenal';
 import { SUMMON_SKILLS } from './summons';
+import { SUPPLY_SKILLS } from './supplies';
 
 /**
  * Every skill in the game. Crew and hostiles draw from this one list: whatever an
@@ -1038,4 +1039,4 @@ const CORE_SKILLS: SkillDef[] = [
 ];
 
 /** Every skill: the M1 set plus the Arsenal expansion. */
-export const SKILLS: SkillDef[] = [...CORE_SKILLS, ...ARSENAL, ...SUMMON_SKILLS];
+export const SKILLS: SkillDef[] = [...CORE_SKILLS, ...ARSENAL, ...SUMMON_SKILLS, ...SUPPLY_SKILLS];

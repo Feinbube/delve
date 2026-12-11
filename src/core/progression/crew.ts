@@ -131,7 +131,7 @@ export function validateBar(member: CrewMember, bar: (SkillId | null)[] = member
 export function autoFillBar(member: CrewMember): (SkillId | null)[] {
   const bar = [...member.bar];
   while (bar.length < BAR_SIZE) bar.push(null);
-  const order = { weapon: 0, heal: 1, utility: 2, elite: 3, universal: 4 } as const;
+  const order = { weapon: 0, heal: 1, utility: 2, elite: 3, universal: 4, item: 5 } as const;
   const candidates = unlockedSkills(member)
     .filter((id) => id !== 'siphon' && !bar.includes(id))
     .sort((a, b) => order[getSkill(a).slot] - order[getSkill(b).slot]);

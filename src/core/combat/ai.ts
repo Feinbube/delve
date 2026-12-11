@@ -132,7 +132,7 @@ function captureWindow(state: CombatState, unit: CombatUnit): boolean {
 
 function threatOf(unit: CombatUnit): number {
   const tierWeight = { crew: 1.2, minion: 0.7, standard: 1, elite: 1.4, boss: 1.6 }[unit.tier];
-  const healer = unit.skills.some((id) => getSkill(id).effects.some((e) => e.type === 'heal' && getSkill(id).slot !== 'universal'));
+  const healer = unit.skills.some((id) => getSkill(id).effects.some((e) => e.type === 'heal' && getSkill(id).slot !== 'universal' && getSkill(id).slot !== 'item'));
   return tierWeight * (healer ? 1.25 : 1);
 }
 

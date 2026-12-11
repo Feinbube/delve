@@ -523,6 +523,7 @@ export function executeSkill(state: CombatState, caster: CombatUnit, skill: Skil
   if (skill.cost === 'action') caster.economy.action = false;
   else caster.economy.bonus = false;
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
+  if (skill.slot === 'item' && caster.charges) caster.charges[skill.id] = Math.max(0, (caster.charges[skill.id] ?? 0) - 1);
   if (skill.windup) startCast(state, caster, skill, target, events, option);
   else resolveSkill(state, caster, skill, target, { ...caster.pos }, events, option);
 }

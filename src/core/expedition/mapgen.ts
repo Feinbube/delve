@@ -14,7 +14,10 @@ import { hasLineOfSight } from '../grid/los';
 import { createMap, getTile, isWalkable, placeProp, setTile, type GridMap, type TileKind } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { chance, createRng, nextInt, pick, shuffle, type RngState } from '../rng';
-import type { PropId, SurfaceId, TemplateId } from '../types';
+import type { PropId, SkillId, SurfaceId, TemplateId } from '../types';
+
+/** What caches hold (grenades and stims turn up most). */
+const CACHE_ITEMS: SkillId[] = ['hand_grenade', 'hand_grenade', 'stim_shot', 'stim_shot', 'stun_grenade', 'smoke_bomb', 'emp_grenade', 'shield_cell'];
 
 /** Enemies are placed at least this far from the airlock's sight lines. */
 const SITE_SIGHT_MARGIN = 9;
@@ -65,6 +68,8 @@ export interface Site {
   spawn: Vec[];
   groups: SiteGroup[];
   objectives: SiteObjective[];
+  /** Supply caches: walk onto one to take it. */
+  caches: { pos: Vec; item: SkillId; count: number }[];
 }
 
 /** Map size by room count. */
@@ -695,7 +700,21 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
   }
 
   placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
-  return crop({ map, rooms, zone, airlock, spawn, groups, objectives });
+
+  // Supply caches in side rooms (their own RNG stream, so nothing else moves).
+  const cacheRng = createRng(recipe.seed * 977 + 3);
+  const caches: Site['caches'] = [];
+  for (const p of spawn.slice(0, 6)) taken.add(vecKey(p));
+  const sideRooms = byRank.slice(1, -1);
+  const wanted = Math.min(sideRooms.length, 1 + Math.floor(recipe.rooms / 4));
+  for (const room of shuffle(cacheRng, sideRooms).slice(0, wanted)) {
+    const spots = freeTiles(room.id).filter((p) => !map.doors?.[vecKey(p)]);
+    if (spots.length === 0) continue;
+    const pos = pick(cacheRng, spots);
+    taken.add(vecKey(pos));
+    caches.push({ pos, item: pick(cacheRng, CACHE_ITEMS), count: nextInt(cacheRng, 1, 2) });
+  }
+  return crop({ map, rooms, zone, airlock, spawn, groups, objectives, caches });
 }
 
 /** Stamp a set piece's tiles, props, surfaces and doors; its walkable cells join the room. */
@@ -821,6 +840,7 @@ function crop(site: Site): Site {
       ...(g.routes ? { routes: g.routes.map((r) => r.map(shift)) } : {}),
     })),
     objectives: site.objectives.map((o) => ({ ...o, pos: o.pos ? shift(o.pos) : null })),
+    caches: site.caches.map((c) => ({ ...c, pos: shift(c.pos) })),
   };
 }
 

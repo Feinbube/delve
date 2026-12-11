@@ -243,6 +243,20 @@ leaves crew summons to the AI. A summon skill needs a `tile` target with `requir
 The AI values skills from their effects automatically. A new **effect type** needs a case
 in `resolve.ts#applyEffectToUnit` and in `ai.ts#valueAgainst`.
 
+### Add an item (throwable or consumable)
+
+Items live in `content/supplies.ts` and are `SkillDef`s with `slot: 'item'`, `cooldown: 0`,
+`capturable: false` and no wind-up (`validateContent()` checks all three). Nothing else in
+the combat rules is item-specific: `CombatUnit.charges` holds what a unit carries,
+`queries.ts#skillBlocker` says "None left" at 0, and `resolve.ts#executeSkill` spends one
+charge. Crew charges come from their belt (`ExpeditionCrew.belt`, packed from
+`meta.inventory.supplies` in `startExpedition`), hostile charges from
+`EnemyTemplate.items` (never from `skills`). `fight.ts#finishFight` copies the remaining
+charges back. `results.ts#returnedSupplies` adds `RESTOCK` to whatever is left and
+`applyResult` puts it into the stores. Caches (`Site.caches`, from `mapgen.ts#CACHE_ITEMS`)
+are picked up in `explore.ts#collect`. A new item also needs a glyph in
+`client/art/icons.ts#SKILL_GLYPH`.
+
 ### Add a tree node
 
 `content/trees.ts`: a node has an id, branch, parent, cost (skill points), what it grants

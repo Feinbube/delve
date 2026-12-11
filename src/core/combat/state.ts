@@ -60,8 +60,10 @@ export interface CombatUnit {
   hp: number;
   shield: number;
   stats: UnitStats;
-  /** Slotted skills, then innate universal skills, then an echo (if any). */
+  /** Slotted skills, then innate universal skills, then items, then an echo (if any). */
   skills: SkillId[];
+  /** Items carried (item skill -> charges left). An item with 0 charges cannot be used. */
+  charges?: Record<SkillId, number>;
   /** A skill siphoned this fight: usable until the fight ends. Replaced by the next capture. */
   echo: SkillId | null;
   /** Wind-up or siphon channel in progress. */
@@ -132,6 +134,8 @@ export interface UnitSpawn {
   artifact?: string;
   /** Extra turns for this unit's summons (the ship's fabricator). */
   summonTurns?: number;
+  /** Items carried (item skill -> charges). */
+  items?: Record<SkillId, number>;
 }
 
 export interface CombatSetup {

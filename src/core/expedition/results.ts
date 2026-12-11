@@ -2,7 +2,7 @@
  * What comes home: rewards, patterns and XP, applied to the save on extraction.
  * A wipe brings nothing back.
  */
-import { getContract, type CoreTier, type ObjectiveDef, type Reward } from '../content';
+import { getContract, RESTOCK, type CoreTier, type ObjectiveDef, type Reward } from '../content';
 import { levelOf } from '../progression/crew';
 import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
 import { hasModule, xpBonusPercent } from '../progression/ship';
@@ -26,6 +26,15 @@ export interface ExpeditionResult {
   /** XP for each crew member on the contract. */
   xp: number;
   levelUps: { crewId: CrewId; from: number; to: number }[];
+  /** Items back to the stores: what was left on the belts, plus the restock. */
+  supplies: Record<SkillId, number>;
+}
+
+/** Leftover belt charges plus the quartermaster's restock. */
+function returnedSupplies(exp: ExpeditionState): Record<SkillId, number> {
+  const out: Record<SkillId, number> = { ...RESTOCK };
+  for (const c of exp.crew) for (const [item, n] of Object.entries(c.belt ?? {})) out[item] = (out[item] ?? 0) + n;
+  return out;
 }
 
 /** What extracting now would bring home (the haul panel shows this). */
@@ -33,7 +42,7 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
   const contract = getContract(exp.contractId);
   const record = contractRecord(meta, contract.id);
   if (outcome === 'wiped') {
-    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], xp: 0, levelUps: [] };
+    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], xp: 0, levelUps: [], supplies: {} };
   }
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
@@ -55,6 +64,7 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
     patterns: exp.haul.patterns.map((skill) => ({ skill, isNew: !meta.known.includes(skill) })),
     xp,
     levelUps,
+    supplies: returnedSupplies(exp),
   };
 }
 
@@ -107,6 +117,7 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
     return result;
   }
   meta.stats.extractions += 1;
+  for (const [item, n] of Object.entries(result.supplies)) meta.inventory.supplies[item] = (meta.inventory.supplies[item] ?? 0) + n;
   for (const p of result.patterns) if (!meta.known.includes(p.skill)) meta.known.push(p.skill);
   for (const o of result.objectives) {
     if (!o.paid) continue;

@@ -47,7 +47,7 @@ import { Director } from '../render/director';
 import { Effects } from '../render/fx';
 import { ViewModel } from '../render/view';
 import { FogLayer, WorldRenderer, type Markers, type Overlay, type Scene } from '../render/world';
-import { CombatHud, hpBar, icon, type Line, type ToastKind } from './combatHud';
+import { beltChips, CombatHud, hpBar, icon, type Line, type ToastKind } from './combatHud';
 
 /** Milliseconds per exploration step on screen. */
 const STEP_MS = 95;
@@ -330,11 +330,13 @@ export class ExpeditionScreen implements Screen {
       const def = this.contract.objectives.find((d) => d.id === o.id)!;
       objectives.push({ pos: o.pos, kind: def.kind === 'rescue' ? 'rescue' : 'retrieve' });
     }
+    const caches = (exp.caches ?? []).filter((c) => !c.taken && this.explored[c.pos.y * exp.map.width + c.pos.x] === 1).map((c) => c.pos);
     return {
       fog: this.fog,
       view: this.viewRect(),
       labels,
       objectives,
+      caches,
       ...(this.hud ? { telegraphs: this.hud.telegraphs() } : this.showSight ? { sight: this.sight } : {}),
     };
   }
@@ -524,6 +526,14 @@ export class ExpeditionScreen implements Screen {
       case 'healed': {
         const c = this.exp.crew.find((x) => x.id === e.crewId)!;
         this.fx.float(`+${e.amount}`, '#7dff9a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 900);
+        return;
+      }
+      case 'supplied': {
+        const c = this.exp.crew.find((x) => x.id === e.crewId)!;
+        const item = getSkill(e.item);
+        this.toast(`${c.name} picks up ${e.count} ${item.name}${e.count > 1 ? 's' : ''}.`, 'info', e.item);
+        this.fx.ring({ x: c.pos.x * TILE + 8, y: c.pos.y * TILE + 8 }, 2, 12, '#f0a04a', 500);
+        this.fx.float(`+${e.count} ${item.name.toUpperCase()}`, '#f0a04a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 1100, 10);
         return;
       }
       default:
@@ -737,6 +747,8 @@ export class ExpeditionScreen implements Screen {
     const door = doorAt(exp.map, tile);
     if (door) lines.push(['head', door.open ? 'Blast door (open)' : 'Blast door'], ['sub', door.open ? 'Sight passes through now.' : 'Blocks sight. Walking in opens it, and the walk stops there.']);
     if (vecEq(tile, exp.airlock)) lines.push(['head', 'Airlock'], ['sub', 'Extract from here (anyone within 1 tile).']);
+    const cache = exp.caches?.find((c) => !c.taken && vecEq(c.pos, tile));
+    if (cache) lines.push(['head', `Supply cache: ${cache.count} ${getSkill(cache.item).name}`], ['sub', 'Walk onto it. It goes on that crew member\'s belt.']);
     for (const o of exp.objectives) {
       if (o.pos && vecEq(o.pos, tile) && !o.done) {
         const def = this.contract.objectives.find((d) => d.id === o.id)!;
@@ -811,7 +823,13 @@ export class ExpeditionScreen implements Screen {
         'div',
         { class: `exp-crew${c.id === this.selected ? ' selected' : ''}`, onclick: () => this.select(c.id) },
         spriteImg(crewSprite(c.discipline), 2, 'px portrait'),
-        h('div', { class: 'exp-crew-info' }, h('b', null, c.name), hpBar({ hp: c.hp, shield: 0, faction: 'crew', stats: { maxHp: c.stats.maxHp, maxShield: 0 } })),
+        h(
+          'div',
+          { class: 'exp-crew-info' },
+          h('b', null, c.name),
+          hpBar({ hp: c.hp, shield: 0, faction: 'crew', stats: { maxHp: c.stats.maxHp, maxShield: 0 } }),
+          beltChips(c.belt),
+        ),
         h(
           'button',
           {

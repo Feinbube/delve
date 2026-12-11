@@ -19,6 +19,7 @@
   --heal: #5ee88a;
   --utility: #6aa8ff;
   --elite: #ffd24a;
+  --item: #f0a04a;
   --universal: #8a96a8;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -236,6 +237,16 @@ input.seed { width: 7rem; }
 .socket.artifact { border-color: #8a6a2a; }
 .socket.artifact button { margin-top: 0.35rem; align-self: flex-start; }
 .implant-stock { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 0.5rem; }
+.belt-panel p { font-size: 0.75rem; margin: 0 0 0.4rem; }
+.socket.belt-slot.filled { border-color: var(--item); background: #1a1208; }
+.socket.belt-slot.filled b { color: #ffd2a0; }
+.belt-pick { display: flex; gap: 0.5rem; align-items: flex-start; }
+.belt-pick img { flex: none; }
+.belt-options { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 0.4rem; }
+.belt-option { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; }
+.belt-option img { display: block; }
+.belt-option.selected { border-color: var(--item); box-shadow: 0 0 0 1px var(--item); }
+.belt-option.dry { opacity: 0.5; }
 
 /* ---------------------------------------------------------------- Stations */
 .archive-group { margin-bottom: 0.4rem; }
@@ -278,6 +289,10 @@ input.seed { width: 7rem; }
 .exp-crew.selected { border-color: var(--crew); box-shadow: inset 3px 0 0 var(--crew); background: #0b2433; }
 .exp-crew.down { opacity: 0.5; }
 .exp-crew-info { flex: 1; min-width: 0; font-size: 0.8rem; }
+.belt { display: flex; gap: 6px; margin-top: 3px; font-family: var(--mono); font-size: 0.7rem; color: var(--item); }
+.belt.empty { color: var(--muted); font-size: 0.65rem; }
+.belt-chip { display: inline-flex; align-items: center; gap: 2px; }
+.belt-chip img { display: block; }
 .exp-objectives .objective { font-size: 0.78rem; }
 .exp-extract { padding: 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; margin-top: auto; }
 .exp-extract button { width: 100%; }
@@ -367,6 +382,8 @@ canvas.world { display: block; }
 .skill.slot-heal { border-bottom: 2px solid var(--heal); }
 .skill.slot-utility { border-bottom: 2px solid var(--utility); }
 .skill.slot-elite { border-bottom: 2px solid var(--elite); }
+.skill.slot-item { border-bottom: 2px solid var(--item); }
+.skill .charges { position: absolute; right: 1px; bottom: 0; font-family: var(--mono); font-size: 0.6rem; font-weight: 700; color: var(--item); text-shadow: 0 0 2px #000; }
 .skill.echo { border-color: var(--capture); box-shadow: 0 0 12px rgba(192, 124, 255, 0.45); }
 .skill .echo-tag { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 0.5rem; font-weight: 700; color: #1a0830; background: var(--capture-hi); padding: 0 3px; }
 .skill.windup::after { content: '⧗'; position: absolute; right: 2px; bottom: 0; font-size: 0.65rem; color: var(--warn); }

@@ -2,7 +2,7 @@
  * Exploring a site: starting a contract, moving the party under fog of war, picking up
  * objectives, med-gel and extraction. Fights start when a hostile sees the crew.
  */
-import { DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
+import { BELT_CHARGES, DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { isClosedDoor, isWalkable, openDoor } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
@@ -11,7 +11,7 @@ import { addBonus, barSkills, crewStats } from '../progression/crew';
 import { contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
 import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
-import type { CrewId, EnemyTier, UnitStats } from '../types';
+import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
 import { finishFight, startFight } from './fight';
 import { generateSite } from './mapgen';
 import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
@@ -40,8 +40,18 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
   const contract = getContract(contractId);
   if (party.length === 0) throw new Error('Pick at least one crew member');
   const site = generateSite(contract);
+  const stores = meta.inventory.supplies;
   const crew = party.map((id, i) => {
     const m = getMember(meta, id);
+    // Pack the belt from the ship's stores: up to BELT_CHARGES of each kind asked for.
+    const belt: Record<SkillId, number> = {};
+    for (const item of m.belt ?? []) {
+      if (!item) continue;
+      const take = Math.min(BELT_CHARGES, stores[item] ?? 0);
+      if (take <= 0) continue;
+      stores[item] = (stores[item] ?? 0) - take;
+      belt[item] = take;
+    }
     const stats = crewStats(m);
     for (const bonus of shipCrewBonuses(meta)) addBonus(stats, bonus);
     return {
@@ -54,6 +64,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
       stats,
       skills: barSkills(m.bar),
       ...(m.artifact ? { artifact: m.artifact } : {}),
+      ...(Object.keys(belt).length > 0 ? { belt } : {}),
     };
   });
   const counts = new Map<string, number>();
@@ -79,6 +90,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
         hp: stats.maxHp,
         stats,
         skills: [...t.skills],
+        ...(t.items ? { charges: { ...t.items } } : {}),
         alive: true,
         ...(g.routes && g.routes[i]!.length > 1 ? { route: { kind: 'patrol' as const, tiles: g.routes[i]!.map((p) => ({ ...p })), at: 0, dir: 1 as const } } : {}),
       };
@@ -96,6 +108,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     hostiles,
     groups: site.groups.map((g) => ({ id: g.id, room: g.room, defeated: false })),
     objectives: site.objectives.map((o) => ({ id: o.id, pos: o.pos, done: false })),
+    caches: site.caches.map((c) => ({ ...c, pos: { ...c.pos }, taken: false })),
     explored: new Array<number>(site.map.width * site.map.height).fill(0),
     known: [...meta.known],
     haul: { objectives: [], patterns: [] },
@@ -268,7 +281,7 @@ function simulate(exp: ExpeditionState, paths: Record<CrewId, Vec[]>): { spotted
   return { spottedAt: null, doorAt: null };
 }
 
-/** Pick up any objective a crew member stands on. */
+/** Pick up any objective or supply cache a crew member stands on. */
 function collect(exp: ExpeditionState): ExploreEvent[] {
   const events: ExploreEvent[] = [];
   for (const o of exp.objectives) {
@@ -278,6 +291,14 @@ function collect(exp: ExpeditionState): ExploreEvent[] {
     o.done = true;
     exp.haul.objectives.push(o.id);
     events.push({ type: 'collected', objectiveId: o.id, by: by.id });
+  }
+  for (const cache of exp.caches ?? []) {
+    if (cache.taken) continue;
+    const by = exp.crew.find((c) => vecEq(c.pos, cache.pos));
+    if (!by) continue;
+    cache.taken = true;
+    by.belt = { ...by.belt, [cache.item]: (by.belt?.[cache.item] ?? 0) + cache.count };
+    events.push({ type: 'supplied', crewId: by.id, item: cache.item, count: cache.count });
   }
   return events;
 }

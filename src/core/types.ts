@@ -69,7 +69,8 @@ export interface StatBonus {
  * players and the AI what a skill is for. 'universal' skills (dash, shove, interact,
  * stabilise) are innate and never slotted.
  */
-export type SkillSlot = 'weapon' | 'heal' | 'utility' | 'elite' | 'universal';
+/** 'item': a consumable carried with charges (content/supplies.ts), not on the bar. */
+export type SkillSlot = 'weapon' | 'heal' | 'utility' | 'elite' | 'universal' | 'item';
 
 /** BG3-style action economy. */
 export type ActionCost = 'action' | 'bonus';
@@ -300,6 +301,8 @@ export interface EnemyTemplate {
   threat: number;
   stats: UnitStats;
   skills: SkillId[];
+  /** Items it carries into a fight: item skill -> charges. */
+  items?: Record<SkillId, number>;
   glyph: string;
   description: string;
 }

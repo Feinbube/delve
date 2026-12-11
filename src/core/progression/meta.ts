@@ -4,7 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
-import { CREW, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, TREES, type ArtifactId, type ContractId, type CoreTier, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
+import { BELT_SLOTS, CREW, DEFAULT_BELTS, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, STARTING_SUPPLIES, SUPPLY_IDS, TREES, type ArtifactId, type ContractId, type CoreTier, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar, XP_THRESHOLDS } from './crew';
 
@@ -26,6 +26,8 @@ export interface CrewMember {
   artifact: ArtifactId | null;
   /** The 8-slot skill bar. */
   bar: (SkillId | null)[];
+  /** Items to pack at launch, BELT_SLOTS kinds (content/supplies.ts). */
+  belt: (SkillId | null)[];
 }
 
 export interface ContractRecord {
@@ -44,7 +46,14 @@ export interface MetaState {
   roster: CrewMember[];
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
-  inventory: { psi: number; runes: number; implants: ImplantId[]; artifacts: ArtifactId[] };
+  inventory: {
+    psi: number;
+    runes: number;
+    implants: ImplantId[];
+    artifacts: ArtifactId[];
+    /** Ship's stores: item skill -> count. Belts are packed from here at launch. */
+    supplies: Record<SkillId, number>;
+  };
   ship: { core: CoreTier; plants: PlantId[]; modules: ModuleId[] };
   contracts: Record<ContractId, ContractRecord>;
   stats: { launched: number; extractions: number; wipes: number };
@@ -66,6 +75,7 @@ export function newCrewMember(id: CrewId, xp = 0): CrewMember {
     implants: [],
     artifact: null,
     bar: new Array<SkillId | null>(8).fill(null),
+    belt: [...DEFAULT_BELTS[seed.discipline]],
   };
   member.bar = autoFillBar(member);
   return member;
@@ -77,7 +87,7 @@ export function createNewMeta(): MetaState {
     difficulty: 'standard',
     roster: STARTING_ROSTER.map((id) => newCrewMember(id)),
     known: [...STARTER_SKILLS],
-    inventory: { psi: 0, runes: 0, implants: [], artifacts: [] },
+    inventory: { psi: 0, runes: 0, implants: [], artifacts: [], supplies: { ...STARTING_SUPPLIES } },
     ship: { core: 1, plants: [], modules: [] },
     contracts: {},
     stats: { launched: 0, extractions: 0, wipes: 0 },
@@ -120,6 +130,8 @@ export function xpOnCurrentCurve(xp: number): number {
 /** Fill in fields newer than the save (artifacts came after META_VERSION 2 saves existed). */
 export function normalizeMeta(meta: MetaState): MetaState {
   meta.inventory.artifacts ??= [];
+  // Supplies came in M3: older ships get a new ship's stores.
+  meta.inventory.supplies ??= { ...STARTING_SUPPLIES };
   meta.ship.modules ??= [];
   if (meta.difficulty === undefined) {
     // Saved before difficulty and the steeper XP curve came in: keep every crew level.
@@ -129,6 +141,17 @@ export function normalizeMeta(meta: MetaState): MetaState {
   for (const m of meta.roster) {
     m.artifact ??= null;
     m.secondary ??= null;
+    m.belt ??= [...DEFAULT_BELTS[m.discipline]];
   }
   return meta;
+}
+
+/** Choose what a crew member packs in a belt slot (`null` to leave it empty). */
+export function setBeltSlot(meta: MetaState, crewId: CrewId, slot: number, item: SkillId | null): void {
+  const member = getMember(meta, crewId);
+  if (slot < 0 || slot >= BELT_SLOTS) throw new Error(`No belt slot ${slot}`);
+  if (item !== null && !SUPPLY_IDS.includes(item)) throw new Error(`${item} is not an item`);
+  while (member.belt.length < BELT_SLOTS) member.belt.push(null);
+  // One kind per belt: picking a kind already packed moves it.
+  member.belt = member.belt.map((id, i) => (i === slot ? item : id === item ? null : id));
 }

@@ -102,6 +102,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CMB-11 | Summons: skills that call units (turrets, drones, brood, thralls, phantoms) onto the field for a few turns, for crew and hostiles alike. They collapse when their caster goes down and never decide a fight. | Could | ✅ |
 | CMB-12 | While the party has Neural Siphon slotted, crew hold their reaction against a foe below half HP that carries a pattern the ship lacks. | Must | ✅ |
 | CMB-13 | Skill mechanics beyond damage and statuses: conditional damage (status, wounded, winding up, shielded), consuming a status, drain, swap, strip, and self-damage costs. Shared by crew and hostiles. | Must | ✅ |
+| CMB-14 | Items: throwables and consumables are skills with the item slot, spent by charges. Crew pack a belt of 2 kinds (2 charges each) from the ship's stores; leftovers return on extraction; caches on the site refill belts; hostiles carry items under the same rules. | Should | ✅ |
 
 ## AI
 
