@@ -112,6 +112,30 @@ describe('parley', () => {
     expect(options).toContain(null);
   });
 
+  it('a patrol that stands down walks back to its post and stays there', () => {
+    const exp = launch('dead_relay', ['taro']);
+    const g = parleyGroup('dead_relay');
+    const walkers = exp.hostiles.filter((h) => h.group === g && h.route && h.route.tiles.length > 4);
+    expect(walkers.length).toBeGreaterThan(0);
+    const posts = new Map(walkers.map((h) => [h.id, { ...h.route!.tiles[0]! }]));
+    // Out on the beat, a few tiles from home.
+    for (const h of walkers) {
+      h.route!.at = 3;
+      h.pos = { ...h.route!.tiles[3]! };
+    }
+    exp.parley = { group: g, parley: getContract('dead_relay').groups[g]!.parley!, crewId: exp.crew[0]!.id, hostileId: walkers[0]!.id };
+    exp.phase = 'parley';
+    const option = getParley(exp.parley.parley).options.findIndex((o) => o.result === 'standDown' && parleyBlocker(exp, o) === null);
+    expect(option).toBeGreaterThanOrEqual(0);
+    chooseParley(exp, option);
+    expect(exp.groups[g]!.calm).toBe(true);
+    wait(exp, 6);
+    for (const h of walkers) {
+      expect(h.pos).toEqual(posts.get(h.id));
+      expect(h.route).toBeUndefined();
+    }
+  });
+
   it('deserters walk off before the fight; the leader stays', () => {
     const exp = launch('kaia_bounty');
     const g = parleyGroup('kaia_bounty');

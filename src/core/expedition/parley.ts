@@ -5,7 +5,7 @@
 import { DISCIPLINE_DEFS, getCrewSeed, getParley, getSkill, type ParleyDef, type ParleyOption } from '../content';
 import type { SkillId } from '../types';
 import { engage, startFight, startParleyAmbush } from './fight';
-import type { ExpeditionCrew, ExpeditionState, ExploreEvent } from './state';
+import type { ExpeditionCrew, ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
 import { spotter } from './vision';
 
 /** The parley waiting for a choice, if any. */
@@ -62,6 +62,18 @@ function spendItem(exp: ExpeditionState, speakerId: string, item: SkillId, count
 }
 
 /**
+ * A hostile that stands down walks back to its post the way it came (a patrol stops
+ * patrolling) and stays there, so it never parks in a corridor or on an objective.
+ */
+function goHome(h: ExpeditionHostile): void {
+  const r = h.route;
+  if (!r) return;
+  const back = r.tiles.slice(0, r.at + 1).reverse();
+  if (back.length > 1) h.route = { kind: 'investigate', tiles: back, at: 0, dir: 1 };
+  else delete h.route;
+}
+
+/**
  * Settle the pending parley with option `index`. Costs are paid, deserters walk off, the
  * map is shared or a gift handed over, then the group fights, is ambushed, or stands down
  * (it stays where it is and ignores the crew until attacked).
@@ -110,7 +122,7 @@ export function chooseParley(exp: ExpeditionState, index: number): ExploreEvent[
   ];
   if (option.result === 'standDown') {
     group.calm = true;
-    for (const h of exp.hostiles) if (h.group === group.id) delete h.route;
+    for (const h of exp.hostiles) if (h.group === group.id) goHome(h);
     // Someone else may have the crew in sight already.
     const seen = spotter(exp, exp.crew);
     if (seen) events.push(...engage(exp, seen));

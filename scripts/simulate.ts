@@ -5,6 +5,7 @@
  *   npm run sim -- --runs 20 --seed 7
  *   npm run sim -- --difficulty veteran   # or story
  *   npm run sim -- --trace voice_signal   # also print each try of one contract
+ *   npm run sim -- --stop-tier 2          # stop once every tier 1-2 contract was tried
  *
  * Each campaign starts from a new save and plays like a sensible player: take the next
  * contract on the board, slot Neural Siphon when there is a Hunt, spend skill points,
@@ -51,6 +52,7 @@ const baseSeed = Number(arg('seed', '1'));
 const maxExpeditions = Number(arg('max', '70'));
 const trace = arg('trace', '');
 const difficulty = arg('difficulty', 'standard') as Difficulty;
+const stopTier = Number(arg('stop-tier', '0'));
 
 interface ContractStats {
   attempts: number;
@@ -155,6 +157,7 @@ for (let run = 0; run < runs; run++) {
   let lastFailed: string | null = null;
   let expeditions = 0;
   for (; expeditions < maxExpeditions; expeditions++) {
+    if (stopTier && CONTRACTS.every((c) => c.tier > stopTier || (meta.contracts[c.id]?.attempts ?? 0) > 0)) break;
     const contract = nextContract(meta, lastFailed);
     if (!contract) break;
     const party = pickParty(meta, contract);

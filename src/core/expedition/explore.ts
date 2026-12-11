@@ -16,7 +16,7 @@ import { engage, finishFight } from './fight';
 import { collectBeats, sightBeats } from './story';
 import { generateSite } from './mapgen';
 import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
-import { reveal, spotter, watchingHostiles } from './vision';
+import { liveHostiles, reveal, spotter } from './vision';
 
 /**
  * Contract scaling by threat (1-7). Rank-and-file hostiles are tougher on site than in
@@ -211,14 +211,15 @@ function stepWalkers(walkers: Walker[], blocked: (p: Vec) => boolean): { id: str
 
 /** Copies of the hostiles that are on the move (for look-ahead). */
 function walkerCopies(exp: ExpeditionState): Walker[] {
-  return watchingHostiles(exp)
+  return liveHostiles(exp)
     .filter((h) => h.route)
     .map((h) => ({ id: h.id, pos: { ...h.pos }, route: structuredClone(h.route) }));
 }
 
 /** One tick for the hostiles on the move. Returns their steps; doors they walk into open. */
 function advanceHostiles(exp: ExpeditionState, crewAt: Vec[]): { moves: { id: string; to: Vec }[]; doors: ExploreEvent[] } {
-  const walkers = watchingHostiles(exp);
+  // Groups that stood down still walk home (see goHome in parley.ts).
+  const walkers = liveHostiles(exp);
   const crewKeys = new Set(crewAt.map(vecKey));
   const moves = stepWalkers(walkers, (p) => crewKeys.has(vecKey(p)) || !isWalkable(exp.map, p));
   const doors: ExploreEvent[] = [];

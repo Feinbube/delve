@@ -324,8 +324,9 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
 - Outcomes, shown on each option before you pick:
   - **Fight:** the fight starts as usual.
   - **Ambush:** the group is Surprised and the crew member who spoke acts first.
-  - **Stand down:** the group stays where it is and ignores the crew (no sight cone, no
-    noise, never joins a fight) until the crew attacks it. No fight means no XP from it.
+  - **Stand down:** the group goes back to its post (a patrol walks home the way it came)
+    and ignores the crew (no sight cone, no noise, never joins a fight) until the crew
+    attacks it. No fight means no XP from it.
   - Extras: the **rank and file desert** before the fight (the leader stays), the **map is
     revealed**, or they **hand over supplies**.
 - Groups with Hunt carriers never parley: a Hunt needs a fight.

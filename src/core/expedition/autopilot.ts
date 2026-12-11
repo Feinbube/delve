@@ -25,8 +25,8 @@ export interface AutopilotOptions {
   onExploreEvents?: (events: ExploreEvent[]) => void;
 }
 
-/** Where the crew wants to go next: the nearest open objective or Hunt carrier. */
-function nextGoal(exp: ExpeditionState, primaryOnly: boolean): Vec | null {
+/** Where the crew wants to go next: the nearest open objective or Hunt carrier not in `skip`. */
+function nextGoal(exp: ExpeditionState, primaryOnly: boolean, skip: Set<string>): Vec | null {
   const contract = getContract(exp.contractId);
   const leader = exp.crew[0]!;
   const goals: Vec[] = [];
@@ -46,10 +46,11 @@ function nextGoal(exp: ExpeditionState, primaryOnly: boolean): Vec | null {
       if (beside) goals.push(beside);
     }
   }
-  if (goals.length === 0) return null;
+  const open = goals.filter((g) => !skip.has(vecKey(g)));
+  if (open.length === 0) return null;
   const field = floodFill(exp.map, leader.pos, { budget: Infinity });
-  const reachable = goals.filter((g) => field.has(vecKey(g)));
-  const pool = reachable.length > 0 ? reachable : goals;
+  const reachable = open.filter((g) => field.has(vecKey(g)));
+  const pool = reachable.length > 0 ? reachable : open;
   return pool.reduce((best, g) => (octile(leader.pos, g) < octile(leader.pos, best) ? g : best));
 }
 
@@ -133,11 +134,15 @@ export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): Ex
   const maxMoves = opts.maxMoves ?? 200;
   const primaryOnly = opts.primaryOnly ?? false;
   let waited = 0;
+  // Goals the crew could not get to; tried again after the next fight changes the site.
+  const skip = new Set<string>();
   for (let move = 0; move < maxMoves; move++) {
+    const fights = exp.stats.fights;
     fightIfNeeded(exp, opts);
     if (exp.phase !== 'explore') return exp.phase;
+    if (exp.stats.fights !== fights) skip.clear();
     patchUp(exp);
-    const goal = nextGoal(exp, primaryOnly) ?? exp.airlock;
+    const goal = nextGoal(exp, primaryOnly, skip) ?? exp.airlock;
     const leader = exp.crew[0]!;
     if (chebyshev(goal, exp.airlock) === 0 && extractBlocker(exp) === null) {
       extract(exp);
@@ -156,8 +161,14 @@ export function autopilot(exp: ExpeditionState, opts: AutopilotOptions = {}): Ex
       report(opts, wait(exp, 3));
       continue;
     }
+    if (exp.phase === 'explore' && vecKey(leader.pos) === before && chebyshev(goal, exp.airlock) > 0) {
+      // Stuck: try the other goals first.
+      skip.add(vecKey(goal));
+      waited = 0;
+      continue;
+    }
     if (exp.phase === 'explore' && vecKey(leader.pos) === before) {
-      // Stuck: give up on this goal by heading home.
+      // Stuck on the way out: head home.
       report(opts, moveParty(exp, leader.id, exp.airlock));
       if (extractBlocker(exp) === null) {
         extract(exp);
