@@ -52,8 +52,8 @@ import { music } from '../audio/music';
 import { settingsButton } from './settings';
 import type { Mood } from '../audio/compose';
 import type { SfxId } from '../audio/sfx';
-import { spriteImg } from '../art/pixels';
-import { crewSprite } from '../art/sprites';
+import { NAMED_HOSTILES } from '../art/looks';
+import { crewPortrait, portraitImg, speakerPortrait, templatePortrait } from '../art/portraits';
 import { ROOM_FLOORS, THEMES, TILE } from '../art/terrain';
 import { append, clear, h } from '../dom';
 import { skillMeta } from '../format';
@@ -945,9 +945,13 @@ export class ExpeditionScreen implements Screen {
     box.classList.remove('hidden');
     const hostile = this.exp.hostiles.find((x) => x.id === pending.hostileId);
     if (hostile) this.focus(hostile.pos);
-    box.append(
-      h('div', { class: 'parley-speaker' }, def.speaker, h('small', null, hostile ? ` · ${hostile.name}` : '')),
-      h('p', { class: 'parley-line' }, `“${def.opening}”`),
+    append(box, [
+      h(
+        'div',
+        { class: 'parley-head' },
+        hostile ? portraitImg(templatePortrait(hostile.template, NAMED_HOSTILES[def.speaker] ? def.speaker : undefined), 2, false, 'px face') : null,
+        h('div', null, h('div', { class: 'parley-speaker' }, def.speaker, h('small', null, hostile ? ` · ${hostile.name}` : '')), h('p', { class: 'parley-line' }, `“${def.opening}”`)),
+      ),
       h(
         'div',
         { class: 'parley-options' },
@@ -969,7 +973,7 @@ export class ExpeditionScreen implements Screen {
           );
         }),
       ),
-    );
+    ]);
   }
 
   private answerParley(index: number): void {
@@ -1012,7 +1016,7 @@ export class ExpeditionScreen implements Screen {
       const card = h(
         'div',
         { class: `exp-crew${c.id === this.selected ? ' selected' : ''}`, onclick: () => this.select(c.id) },
-        spriteImg(crewSprite(c.discipline), 2, 'px portrait'),
+        portraitImg(crewPortrait(c.id), 2, true),
         h(
           'div',
           { class: 'exp-crew-info' },
@@ -1097,7 +1101,7 @@ export class ExpeditionScreen implements Screen {
       h(
         'div',
         { class: 'action-bar explore' },
-        h('div', { class: 'bar-unit crew' }, spriteImg(crewSprite(c.discipline), 3, 'px portrait'), h('div', null, h('div', { class: 'bar-name' }, c.name), h('div', { class: 'muted' }, 'Leading'))),
+        h('div', { class: 'bar-unit crew' }, portraitImg(crewPortrait(c.id), 2, true), h('div', null, h('div', { class: 'bar-name' }, c.name), h('div', { class: 'muted' }, 'Leading'))),
         bar,
         h(
           'div',
@@ -1150,17 +1154,10 @@ export class ExpeditionScreen implements Screen {
       return;
     }
     const crew = e.crewId ? this.exp.crew.find((c) => c.id === e.crewId) : undefined;
-    const initials = e.speaker
-      .replace(/^The /, '')
-      .split(/\s+/)
-      .map((w) => w[0] ?? '')
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
     this.comms.className = `comms${crew ? ' crew' : ''}`;
     this.sound('comms');
     this.comms.append(
-      crew ? spriteImg(crewSprite(crew.discipline), 3, 'px portrait') : h('div', { class: 'comms-badge' }, initials),
+      portraitImg(speakerPortrait(e.speaker, crew?.id), 2),
       h('div', { class: 'comms-text' }, h('b', null, e.speaker), h('span', null, e.line)),
     );
     this.commsTimer = window.setTimeout(() => this.nextLine(), Math.max(4000, e.line.length * 60));

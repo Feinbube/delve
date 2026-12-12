@@ -53,6 +53,7 @@ import { skillIcon } from '../art/icons';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { spriteImg } from '../art/pixels';
+import { portraitImg, unitPortrait } from '../art/portraits';
 import { unitSprite } from '../art/sprites';
 import { append, clear, h } from '../dom';
 import { describeEvent, skillMeta } from '../format';
@@ -84,6 +85,8 @@ export function beltChips(belt: Record<SkillId, number> | undefined): HTMLElemen
   );
 }
 const portrait = (u: CombatUnit, factor = 2) => spriteImg(unitSprite(u), factor, 'px portrait');
+/** A face: crew by who they are, hostiles by template (named foes by their name). */
+const face = (u: CombatUnit, factor = 2, head = true) => portraitImg(unitPortrait(u), factor, head, 'px face');
 
 /** What the combat HUD needs from the screen that hosts it. */
 export interface CombatHost {
@@ -690,7 +693,7 @@ export class CombatHud {
         h(
           'div',
           { class: `bar-unit ${actor.faction}` },
-          portrait(actor, 3),
+          face(actor, 2),
           h('div', null, h('div', { class: 'bar-name' }, actor.name), h('div', { class: 'muted' }, actor.summon ? 'Summon: acting on its own' : this.auto && actor.faction === 'crew' ? 'Auto-battle' : 'Acting…')),
         ),
         h('div', { class: 'bar-msg muted' }, 'Space skips animations.'),
@@ -704,7 +707,7 @@ export class CombatHud {
       h(
         'div',
         { class: 'bar-unit crew' },
-        portrait(player, 3),
+        face(player, 2),
         h(
           'div',
           null,
@@ -822,7 +825,8 @@ export class CombatHud {
       h(
         'div',
         { class: `insp-head ${u.faction}` },
-        portrait(u, 3),
+        face(u, 2, false),
+        spriteImg(unitSprite(u), 2, 'px portrait insp-sprite'),
         h(
           'div',
           null,

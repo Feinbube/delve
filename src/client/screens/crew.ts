@@ -38,6 +38,7 @@ import {
 } from '../../core';
 import type { App } from '../app';
 import { spriteImg } from '../art/pixels';
+import { crewPortrait, portraitImg } from '../art/portraits';
 import { crewSprite } from '../art/sprites';
 import { h } from '../dom';
 import { skillMeta } from '../format';
@@ -66,7 +67,7 @@ export function renderCrew(app: App): HTMLElement {
             app.refresh();
           },
         },
-        spriteImg(crewSprite(m.discipline), 2, 'px portrait'),
+        portraitImg(crewPortrait(m.id), 2, true),
         h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${className(m)}`)),
         points > 0 ? h('span', { class: 'badge new' }, `${points} pt`) : null,
       );
@@ -81,7 +82,7 @@ function detail(app: App, m: CrewMember): HTMLElement {
   const head = h(
     'div',
     { class: 'crew-head' },
-    h('div', { class: 'frame big' }, spriteImg(crewSprite(m.discipline), 5, 'px')),
+    h('div', { class: 'crew-faces' }, portraitImg(crewPortrait(m.id), 4, false, 'px face big'), h('div', { class: 'frame' }, spriteImg(crewSprite(m.discipline), 3, 'px'))),
     h(
       'div',
       { class: 'crew-head-info' },

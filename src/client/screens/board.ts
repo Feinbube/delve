@@ -16,8 +16,7 @@ import {
   type CrewMember,
 } from '../../core';
 import type { App } from '../app';
-import { spriteImg } from '../art/pixels';
-import { crewSprite } from '../art/sprites';
+import { crewPortrait, portraitImg } from '../art/portraits';
 import { h } from '../dom';
 import { FACTION_NAME } from '../format';
 import { icon } from './combatHud';
@@ -91,7 +90,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
           app.refresh();
         },
       },
-      spriteImg(crewSprite(m.discipline), 2, 'px portrait'),
+      portraitImg(crewPortrait(m.id), 2, true),
       h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${m.discipline}${m.secondary ? `/${m.secondary}` : ''}${m.bar.includes('siphon') ? ' · siphon' : ''}`)),
     );
   };

@@ -2,6 +2,7 @@ import { getCrewSeed, getContract, getSkill, rewardLabel, type ExpeditionResult 
 import type { App } from '../app';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
+import { portraitImg, speakerPortrait } from '../art/portraits';
 import { h } from '../dom';
 import { icon } from './combatHud';
 
@@ -23,7 +24,7 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
       h('div', { class: 'banner-kicker' }, contract.name),
       h('h1', null, extracted ? (result.completed ? 'CONTRACT COMPLETE' : 'EXTRACTED') : 'CREW LOST'),
       extracted && result.epilogue?.length
-        ? h('div', { class: 'epilogue' }, ...result.epilogue.map((l) => h('p', null, h('b', null, l.speaker), `“${l.line}”`)))
+        ? h('div', { class: 'epilogue' }, ...result.epilogue.map((l) => h('div', { class: 'epi-line' }, portraitImg(speakerPortrait(l.speaker, l.crewId), 2, true), h('p', null, h('b', null, l.speaker), `“${l.line}”`))))
         : null,
       extracted
         ? h(

@@ -1,5 +1,5 @@
 /** Dev-only art gallery (npm run dev, then open /gallery.html). Not part of the build. */
-import { DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
+import { CREW, DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
 import { coverSprite, crewSprite, hostileSprite, propSprite } from './art/sprites';
 import { spriteImg } from './art/pixels';
 
@@ -30,3 +30,12 @@ section('Cover', [0, 1, 2].map((i) => [`crate ${i}`, coverSprite(i)]));
 
 const extra = (window as unknown as { galleryExtra?: (root: HTMLElement) => void }).galleryExtra;
 extra?.(root);
+
+// Portraits (M4).
+import('./art/portraits').then(({ crewPortrait, templatePortrait, speakerPortrait }) =>
+  import('./art/looks').then(({ NAMED_HOSTILES }) => {
+    section('Crew portraits', CREW.map((c) => [c.id, crewPortrait(c.id)]), 4);
+    section('Named', [...Object.keys(NAMED_HOSTILES), 'Magpie ops', 'Dock Authority', 'Free Clinic Ceres', 'Belt Militia', 'Quarantine Office', 'Consortium Salvage Court', 'Dockmaster Petrov', 'Lane Authority', 'Hydroponics Guild', 'Station Medical', 'Kessler Penal Colony', 'Orbital Survey', 'Mining Consortium', 'Free Traders', 'Salvage Guild', 'A rival salvage crew', 'Ilse', 'Moll', 'Stranger Danger'].map((n) => [n, speakerPortrait(n)]), 3);
+    section('Hostile portraits', [...ENEMIES.map((e) => e.id), ...SUMMONS.map((s) => s.id)].map((id) => [id, templatePortrait(id)]), 3);
+  }),
+);

@@ -500,6 +500,11 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   spore_pod: { rows: POD, palette: { b: '#8a6a1a', c: '#d8a83a', d: '#5a3a1a', D: '#a85a2a', e: '#b6ff4a', E: '#f0ffd0', k: '#24140a' } },
 };
 
+/** The palette a hostile (or summon) is painted with: portraits reuse its colours. */
+export function hostilePalette(templateId: string): Palette | null {
+  return HOSTILE_ART[templateId]?.palette ?? null;
+}
+
 /** Fallback for unknown templates (mods, tests). */
 const FALLBACK: HostileArt = { rows: HUMANOID, palette: { ...SKIN, h: '#444', v: '#f44', a: '#333', b: '#666', c: '#999', d: '#444', k: '#111', g: '#aaa', G: '#555' } };
 

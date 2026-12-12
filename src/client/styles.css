@@ -486,3 +486,17 @@ canvas.world { display: block; }
 .set-row .set-value { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-align: right; }
 .set-row.check { grid-template-columns: 18px 1fr auto; }
 .set-row .key { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); border: 1px solid var(--line-2); padding: 0 0.3rem; }
+
+/* Portraits (M4). */
+img.face { display: block; flex: none; border: 1px solid var(--line-2); image-rendering: pixelated; }
+img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255, 0.18); }
+.crew-faces { display: flex; gap: 0.5rem; align-items: flex-end; flex: none; }
+.crew-faces .frame { width: 76px; height: 76px; }
+.insp-head img.face { padding: 0; }
+.insp-head img.insp-sprite { padding: 2px; }
+.bar-unit img.face { padding: 0; }
+.parley-head { display: flex; gap: 0.7rem; align-items: flex-start; }
+.parley-head > div { flex: 1; min-width: 0; }
+.comms img.face { border-color: var(--elite); }
+.comms.crew img.face { border-color: var(--accent); }
+.epi-line { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.35rem 0; }
