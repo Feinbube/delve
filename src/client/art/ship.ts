@@ -5,7 +5,8 @@
  * earned shows up in the picture: recruits walk the decks, the garden grows, the core
  * burns brighter, the archive's shelves fill with patterns.
  */
-import type { CoreTier } from '../../core';
+import { currentSetting, type CoreTier } from '../../core';
+import { InnArt } from './inn';
 import { textSprite, textWidth } from './font';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 import { drawLife, LADDER_X, type LifeMember } from './shiplife';
@@ -381,4 +382,15 @@ function renderHull(look: ShipLook): HTMLCanvasElement {
   px(240, 108, 36, 2, '#3a4558');
   px(304, 108, 36, 2, '#3a4558');
   return c;
+}
+
+/** The hub picture: the ship, or the inn in the fantasy setting. */
+export interface HubArt {
+  readonly canvas: HTMLCanvasElement;
+  draw(now: number, hover: Hotspot | null): void;
+  hotspotAt(x: number, y: number): Hotspot | null;
+}
+
+export function hubArt(look: ShipLook): HubArt {
+  return currentSetting() === 'fantasy' ? new InnArt(look) : new ShipArt(look);
 }

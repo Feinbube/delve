@@ -27,7 +27,7 @@ import {
 } from '../../core';
 import type { App, Screen } from '../app';
 import { crewPortrait, portraitImg, speakerPortrait } from '../art/portraits';
-import { ShipArt, shipCssSize } from '../art/ship';
+import { hubArt, type HubArt, shipCssSize } from '../art/ship';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { clear, h } from '../dom';
@@ -64,7 +64,7 @@ export class PrologueScreen implements Screen {
   private repair: RepairId | null = null;
   private companion: CrewId | null = null;
   private breakId: BreakId | null = null;
-  private art: ShipArt | null = null;
+  private art: HubArt | null = null;
 
   constructor(private readonly app: App) {
     music.setMood('hub');
@@ -163,7 +163,7 @@ export class PrologueScreen implements Screen {
   private shipChoice(): HTMLElement {
     const meta = this.app.meta;
     const l = LIVERIES.find((x) => x.id === this.livery)!;
-    this.art = new ShipArt({ ...shipLook(meta), hull: l.hull, trim: l.trim });
+    this.art = hubArt({ ...shipLook(meta), hull: l.hull, trim: l.trim });
     this.art.draw(performance.now(), null);
     const size = shipCssSize(window.innerWidth - 80, window.innerHeight * 0.5, 2);
     this.art.canvas.className = 'ship-canvas';

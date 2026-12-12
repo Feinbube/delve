@@ -6,7 +6,7 @@
  * props and units -> smoke/steam -> effects -> lighting -> fog of war -> markers, labels
  * and floating text.
  */
-import { doorAt, getProp, getTile, type GridMap, type Vec } from '../../core';
+import { currentSetting, doorAt, getProp, getTile, type GridMap, type Vec } from '../../core';
 import { textSprite, textWidth } from '../art/font';
 import { cached, canvas, ctx2d, hash2, shade, silhouette } from '../art/pixels';
 import { coverSprite, frameFlash, hovers, propFlash, propSprite, unitFrame, unitSprite, type Pose } from '../art/sprites';
@@ -70,11 +70,12 @@ export class FogLayer {
 
   update(explored: number[], visible: Set<number>): void {
     const img = this.ctx.createImageData(this.width, this.height);
+    const [r, g, b] = currentSetting() === 'fantasy' ? [6, 4, 5] : [2, 3, 10];
     for (let i = 0; i < this.width * this.height; i++) {
       const alpha = visible.has(i) ? 0 : explored[i] === 1 ? 150 : 255;
-      img.data[i * 4 + 0] = 2;
-      img.data[i * 4 + 1] = 3;
-      img.data[i * 4 + 2] = 10;
+      img.data[i * 4 + 0] = r;
+      img.data[i * 4 + 1] = g;
+      img.data[i * 4 + 2] = b;
       img.data[i * 4 + 3] = alpha;
     }
     this.ctx.putImageData(img, 0, 0);
@@ -127,7 +128,7 @@ export class WorldRenderer {
     const margin = TILE * 3;
     const inView = (px: number, py: number) => px >= view.x - margin && px <= view.x + view.w + margin && py >= view.y - margin && py <= view.y + view.h + margin;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#02030a';
+    ctx.fillStyle = currentSetting() === 'fantasy' ? '#060405' : '#02030a';
     ctx.fillRect(view.x, view.y, view.w, view.h);
     const shake = fx.shake();
     ctx.translate(shake.x, shake.y);

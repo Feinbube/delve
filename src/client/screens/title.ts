@@ -6,7 +6,7 @@ import { getContract, inPrologue } from '../../core';
 import type { App, Screen } from '../app';
 import { textSprite } from '../art/font';
 import { canvas, ctx2d, spriteImg } from '../art/pixels';
-import { ShipArt, shipCssSize } from '../art/ship';
+import { hubArt, type HubArt, shipCssSize } from '../art/ship';
 import { music } from '../audio/music';
 import { h } from '../dom';
 import { showHelp } from './help';
@@ -28,7 +28,7 @@ function logo(): HTMLCanvasElement {
 
 export class TitleScreen implements Screen {
   el: HTMLElement;
-  private readonly art: ShipArt;
+  private readonly art: HubArt;
   private readonly stage = h('div', { class: 'title-stage' });
   private frame = 0;
   private disposed = false;
@@ -36,7 +36,7 @@ export class TitleScreen implements Screen {
 
   constructor(app: App) {
     music.setMood('title');
-    this.art = new ShipArt(shipLook(app.meta));
+    this.art = hubArt(shipLook(app.meta));
     this.art.canvas.className = 'ship-canvas';
     this.stage.append(this.art.canvas);
     const started = !app.fresh && (app.exp !== null || app.meta.stats.launched > 0 || app.meta.captain !== undefined);

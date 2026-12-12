@@ -6,7 +6,8 @@
  * v/w = visor/glint, e = emissive, k = near-black, g/G = metal light/dark, s/S = skin,
  * r/R = red, x/y/z = extra.
  */
-import { CAPTAIN_ID, DISCIPLINE_DEFS, type CombatUnit, type Discipline } from '../../core';
+import { CAPTAIN_ID, currentSetting, DISCIPLINE_DEFS, type CombatUnit, type Discipline } from '../../core';
+import { FANTASY_CREW_PALETTES, FANTASY_CREW_TEMPLATES, fantasyHostilePalette } from './fantasy';
 import { buildSprite, cached, flipped, shade, silhouette, type Palette } from './pixels';
 
 // ---------------------------------------------------------------------------
@@ -652,9 +653,25 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   spore_pod: { rows: POD, palette: { b: '#8a6a1a', c: '#d8a83a', d: '#5a3a1a', D: '#a85a2a', e: '#b6ff4a', E: '#f0ffd0', k: '#24140a' } },
 };
 
+const fantasyArt = new Map<string, HostileArt>();
+
+/** A hostile's art in the active setting (fantasy re-dresses the palette). */
+function hostileArt(templateId: string): HostileArt | undefined {
+  const art = HOSTILE_ART[templateId];
+  if (!art || currentSetting() !== 'fantasy') return art;
+  let f = fantasyArt.get(templateId);
+  if (!f) {
+    f = { rows: art.rows, palette: fantasyHostilePalette(templateId, art.palette) };
+    fantasyArt.set(templateId, f);
+  }
+  return f;
+}
+
+const crewRows = (d: Discipline): string[] => (currentSetting() === 'fantasy' ? FANTASY_CREW_TEMPLATES : CREW_TEMPLATES)[d];
+
 /** The palette a hostile (or summon) is painted with: portraits reuse its colours. */
 export function hostilePalette(templateId: string): Palette | null {
-  return HOSTILE_ART[templateId]?.palette ?? null;
+  return hostileArt(templateId)?.palette ?? null;
 }
 
 /** Fallback for unknown templates (mods, tests). */
@@ -674,7 +691,7 @@ export function crewColors(discipline: Discipline, id?: string): { main: string;
 
 export function crewSprite(discipline: Discipline, id?: string): HTMLCanvasElement {
   const captain = id === CAPTAIN_ID;
-  return cached(`crew:${discipline}${captain ? captainKey() : ''}`, () => buildSprite(CREW_TEMPLATES[discipline], crewPalette(discipline, captain)));
+  return cached(`crew:${discipline}${captain ? captainKey() : ''}`, () => buildSprite(crewRows(discipline), crewPalette(discipline, captain)));
 }
 
 /** The captain wears their own colours over their class's sprite (set from the save). */
@@ -693,7 +710,7 @@ const UNIFORM: Record<Discipline, string[]> = { vanguard: ['a', 'b', 'c'], marks
 const ACCENT: Record<Discipline, string[]> = { vanguard: ['d', 'D'], marksman: ['d'], engineer: ['d', 'D'], medic: ['r'], psion: ['c'] };
 
 function crewPalette(discipline: Discipline, captain: boolean): Palette {
-  const base = CREW_PALETTES[discipline];
+  const base = (currentSetting() === 'fantasy' ? FANTASY_CREW_PALETTES : CREW_PALETTES)[discipline];
   if (!captain || !captainColors) return base;
   const { outfit, trim } = captainColors;
   const pal: Palette = { ...base };
@@ -712,7 +729,7 @@ const isCaptain = (unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean => u
 
 export function hostileSprite(templateId: string): HTMLCanvasElement {
   return cached(`hostile:${templateId}`, () => {
-    const art = HOSTILE_ART[templateId] ?? FALLBACK;
+    const art = hostileArt(templateId) ?? FALLBACK;
     return buildSprite(art.rows, art.palette);
   });
 }
@@ -790,9 +807,9 @@ export function poseRows(rows: string[], pose: Pose): string[] {
 function artOf(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): HostileArt {
   if (drawnAsCrew(unit)) {
     const d = crewDiscipline(unit);
-    return { rows: CREW_TEMPLATES[d], palette: crewPalette(d, isCaptain(unit)) };
+    return { rows: crewRows(d), palette: crewPalette(d, isCaptain(unit)) };
   }
-  return HOSTILE_ART[unit.sourceId] ?? FALLBACK;
+  return hostileArt(unit.sourceId) ?? FALLBACK;
 }
 
 /** The template a unit is drawn from (its rows, before outline and rim light). */

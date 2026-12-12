@@ -4,7 +4,7 @@
  * decks, sleep, and mutter the odd line. A ship's cat and a maintenance drone keep them
  * company. Client-side flavour only: nothing here reads or changes game rules.
  */
-import type { CrewId, Discipline } from '../../core';
+import { currentSetting, type CrewId, type Discipline } from '../../core';
 import { textSprite, textWidth } from './font';
 import { crewLook } from './looks';
 import { buildSprite, cached, flipped, hash2 } from './pixels';
@@ -179,14 +179,27 @@ const LINES: Record<Act, string[]> = {
   sleep: [],
 };
 
+/** The same moments at the inn. */
+const FANTASY_LINES: Record<Act, string[]> = {
+  type: ['NEW BOUNTIES UP.', 'WHO PINNED THIS?', 'THE ROADS ARE QUIET.', 'BOARD LOOKS BUSY.', 'THIS ONE PAYS GOLD.'],
+  gaze: ['LOVELY EVENING.', 'RAIN BY MORNING.', 'IS THAT SMOKE?', 'SO MANY STARS.'],
+  study: ['FASCINATING.', 'THIS PAGE HUMS.', 'SO MUCH TO LEARN.', 'WHO WROTE THIS?'],
+  tend: ['GROW LITTLE ONE.', 'NEEDS MORE SUN.', 'MINT SOON!', 'DON\'T EAT THAT.'],
+  weld: ['ALMOST... THERE.', 'PASS THE TONGS.', 'OW! HOT.', 'GOOD AS NEW.'],
+  check: ['FIRE\'S STEADY.', 'MORE LOGS.', 'SHE GLOWS.', 'BIT WARM IN HERE.'],
+  idle: ['ALE IS WARM AGAIN.', 'ANYONE SEEN MY DAGGER?', 'QUIET DAY.', 'WHAT\'S FOR SUPPER?'],
+  sleep: [],
+};
+
 const first = (name: string) => (name.split(' ')[0] ?? name).toUpperCase();
 
 function barkFor(look: LifeLook, who: LifeMember, act: Act, seed: number): string {
   const others = look.crew.filter((c) => c.id !== who.id);
   const other = others[Math.floor(hash2(seed, 5, 13) * others.length)];
-  const pool = [...LINES[act]];
+  const fantasy = currentSetting() === 'fantasy';
+  const pool = [...(fantasy ? FANTASY_LINES : LINES)[act]];
   if (act === 'tend' && look.plants === 0) pool.splice(0, pool.length, 'THESE NEED SEEDS.', 'BARE SOIL...', 'PLANT SOMETHING?');
-  if (act === 'check' && look.core >= 3) pool.push('LISTEN TO HER SING.');
+  if (act === 'check' && look.core >= 3) pool.push(fantasy ? 'LISTEN TO IT CRACKLE.' : 'LISTEN TO HER SING.');
   if (other) {
     const asleep = SPOTS[agents.get(other.id)?.spot ?? 0]?.act === 'sleep';
     pool.push(asleep ? `${first(other.name)} SNORES.` : `WHERE IS ${first(other.name)}?`, `NICE WORK ${first(other.name)}.`);
@@ -355,6 +368,19 @@ function drawDrone(ctx: CanvasRenderingContext2D, now: number): void {
   const eased = p * p * (3 - 2 * p);
   const x = Math.round(140 + eased * span);
   const y = Math.round(101 + Math.sin(now / 380) * 1.5);
+  if (currentSetting() === 'fantasy') {
+    // A will-o'-wisp drifts about the ground floor instead of the drone.
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 6);
+    g.addColorStop(0, 'rgba(160,255,200,0.5)');
+    g.addColorStop(1, 'rgba(160,255,200,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 6, y - 6, 12, 12);
+    ctx.fillStyle = '#e0fff0';
+    ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = 'rgba(160,255,200,0.6)';
+    ctx.fillRect(x + (t < 0.5 ? -2 : 3), y + 1 + Math.round(Math.sin(now / 200)), 1, 1);
+    return;
+  }
   ctx.fillStyle = '#07090f';
   ctx.fillRect(x - 4, y - 2, 9, 5);
   ctx.fillStyle = '#8a96a8';

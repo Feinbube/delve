@@ -1,6 +1,6 @@
 import { contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
-import { ShipArt, SHIP_H, SHIP_W, shipCssSize, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
+import { hubArt, type HubArt, SHIP_H, SHIP_W, shipCssSize, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { h } from '../dom';
@@ -41,7 +41,7 @@ const TABS: { station: Station; label: string }[] = [
  */
 export class ShipScreen implements Screen {
   el: HTMLElement;
-  private readonly art: ShipArt;
+  private readonly art: HubArt;
   private readonly stage = h('div', { class: 'ship-stage' });
   private hover: Hotspot | null = null;
   private frame = 0;
@@ -51,7 +51,7 @@ export class ShipScreen implements Screen {
   constructor(app: App) {
     const meta = app.meta;
     music.setMood('hub');
-    this.art = new ShipArt(shipLook(meta));
+    this.art = hubArt(shipLook(meta));
     const c = this.art.canvas;
     c.className = 'ship-canvas';
     c.addEventListener('mousemove', (ev) => {

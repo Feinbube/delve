@@ -4,7 +4,8 @@
  * faces, and torn hull breaches (transparent: the starfield is drawn underneath).
  * Each faction's deck gets its own palette and decals.
  */
-import { getTile, type EnemyFaction, type GridMap, type TileKind, type Vec } from '../../core';
+import { currentSetting, getTile, type EnemyFaction, type GridMap, type TileKind, type Vec } from '../../core';
+import { FANTASY_ROOM_FLOORS, FANTASY_THEMES } from './fantasy';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 
 export const TILE = 16;
@@ -58,7 +59,44 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     ctx.fillRect(x, y, w, h);
   };
 
+  const fantasy = currentSetting() === 'fantasy';
+
+  /** Fantasy: flagstones of two or three slabs, mortar between, a little moss and straw. */
+  const flagstone = (tx: number, ty: number, base: string) => {
+    const X = tx * TILE;
+    const Y = ty * TILE;
+    const mortar = shade(base, 0.45);
+    px(X, Y, mortar, TILE, TILE);
+    const split = 5 + Math.floor(hash2(tx, ty, seed + 2) * 6);
+    const slabs: [number, number, number, number][] =
+      hash2(tx, ty, seed + 4) < 0.5
+        ? [[0, 0, TILE, split], [0, split + 1, TILE, TILE - split - 1]]
+        : [[0, 0, split, TILE], [split + 1, 0, TILE - split - 1, TILE]];
+    slabs.forEach(([sx, sy, w, h], i) => {
+      const tone = shade(base, 0.86 + hash2(tx * 3 + i, ty, seed + 1) * 0.28);
+      px(X + sx, Y + sy, tone, w - 1, h - 1);
+      px(X + sx, Y + sy, shade(tone, 1.22), w - 1, 1);
+      px(X + sx, Y + sy, shade(tone, 1.1), 1, h - 1);
+      px(X + sx, Y + sy + h - 2, shade(tone, 0.78), w - 1, 1);
+      for (let k = 0; k < 2; k++) {
+        if (hash2(tx, ty, seed + 50 + i * 4 + k) < 0.5) px(X + sx + 1 + Math.floor(hash2(tx, ty, seed + 60 + k) * (w - 3)), Y + sy + 1 + Math.floor(hash2(tx, ty, seed + 70 + k) * (h - 3)), shade(tone, 0.82));
+      }
+    });
+    const r = hash2(tx, ty, seed + 40);
+    if (r < 0.05) {
+      // Moss in the cracks.
+      for (let i = 0; i < 5; i++) px(X + Math.floor(hash2(tx, ty, seed + 43 + i) * 14), Y + Math.floor(hash2(tx, ty, seed + 48 + i) * 14), '#4a5a2a', 2, 1);
+    } else if (r < 0.09) {
+      // Loose straw.
+      for (let i = 0; i < 4; i++) px(X + 2 + Math.floor(hash2(tx, ty, seed + 53 + i) * 10), Y + 3 + i * 3, '#a8884a', 3, 1);
+    } else if (r < 0.12) {
+      px(X + 4, Y + 5, theme.decal, 5, 3);
+      px(X + 6, Y + 8, theme.decal, 3, 2);
+    }
+  };
+
   const floor = (tx: number, ty: number, base: string) => {
+    if (fantasy) return flagstone(tx, ty, base);
     const X = tx * TILE;
     const Y = ty * TILE;
     const r = hash2(tx, ty, seed);
@@ -97,7 +135,14 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     const front = kindAt(map, tx, ty + 1) !== 'platform';
     const top = front ? TILE - PLATFORM_LIFT - 1 : TILE;
     px(X, Y, tone, TILE, top);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.2), 1, 1);
+    if (fantasy) {
+      // Timber boards with grain and nail heads.
+      for (let i = 0; i < TILE; i += 4) {
+        px(X, Y + i, shade(tone, 0.7), TILE, 1);
+        px(X + Math.floor(hash2(tx, ty * 4 + i, seed + 8) * 12), Y + i + 2, shade(tone, 0.85), 4, 1);
+        px(X + ((i * 5 + tx * 7) % 14) + 1, Y + i + 1, shade(tone, 1.4));
+      }
+    } else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.2), 1, 1);
     if (kindAt(map, tx, ty - 1) !== 'platform') px(X, Y, shade(tone, 1.4), TILE, 1);
     if (kindAt(map, tx - 1, ty) !== 'platform') px(X, Y, shade(tone, 1.25), 1, top);
     if (kindAt(map, tx + 1, ty) !== 'platform') px(X + TILE - 1, Y, shade(tone, 0.65), 1, top);
@@ -123,8 +168,13 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     px(X + 3, Y + 3, shade(top, 0.8), TILE - 6, TILE - 6);
     px(X + 3, Y + 3, shade(top, 0.62), TILE - 6, 1);
     px(X + 3, Y + TILE - 4, shade(top, 1.15), TILE - 6, 1);
-    for (const [dx, dy] of [[1, 1], [TILE - 2, 1], [1, TILE - 2], [TILE - 2, TILE - 2]] as const) px(X + dx, Y + dy, shade(top, 1.9));
-    if (hash2(tx, ty, seed + 91) < 0.18) for (let i = 0; i < 3; i++) px(X + 5, Y + 5 + i * 2, shade(top, 0.55), 6, 1);
+    if (fantasy) {
+      // Rubble-filled wall top: a few stones catch the light.
+      for (let i = 0; i < 4; i++) px(X + 2 + Math.floor(hash2(tx, ty, seed + 92 + i) * 11), Y + 2 + Math.floor(hash2(tx, ty, seed + 96 + i) * 11), shade(top, 1.6), 2, 1);
+    } else {
+      for (const [dx, dy] of [[1, 1], [TILE - 2, 1], [1, TILE - 2], [TILE - 2, TILE - 2]] as const) px(X + dx, Y + dy, shade(top, 1.9));
+      if (hash2(tx, ty, seed + 91) < 0.18) for (let i = 0; i < 3; i++) px(X + 5, Y + 5 + i * 2, shade(top, 0.55), 6, 1);
+    }
     // Rim where the wall meets open space.
     if (ty > 0 && !isWall(map, tx, ty - 1)) px(X, Y, shade(theme.wallTop, 2.2), TILE, 1);
     if (tx > 0 && !isWall(map, tx - 1, ty)) px(X, Y, shade(theme.wallTop, 1.8), 1, TILE);
@@ -141,6 +191,34 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     px(X, Y + TILE - 3, shade(face, 0.6), TILE, 3);
     px(X, Y + TILE - 3, shade(face, 1.2), TILE, 1);
     const r = hash2(tx, ty, seed + 7);
+    if (fantasy) {
+      // Stone courses, then a torch, a banner, an arrow slit or a timber post.
+      for (let row = 0; row < 3; row++) {
+        const y = faceY + 2 + row * 3;
+        px(X, y, shade(face, 0.62), TILE, 1);
+        const off = (row + tx) % 2 === 0 ? 0 : 5;
+        for (let x = off; x < TILE; x += 10) px(X + x, y - 2, shade(face, 0.62), 1, 3);
+      }
+      if (r < 0.2) {
+        px(X + 7, faceY + 5, '#3a2a1a', 2, 5);
+        px(X + 6, faceY + 4, '#6a4a2a', 4, 1);
+        px(X + 7, faceY + 1, '#ff9a30', 2, 3);
+        px(X + 7, faceY + 2, '#ffe08a', 1, 1);
+        lights.push({ x: X + 8, y: faceY + 2, radius: 30, color: theme.light });
+      } else if (r < 0.32) {
+        px(X + 4, faceY, shade(theme.accent, 0.8), 8, 8);
+        px(X + 4, faceY, shade(theme.accent, 1.2), 8, 1);
+        px(X + 6, faceY + 3, shade(theme.accent, 1.5), 4, 2);
+        px(X + 4, faceY + 8, shade(theme.accent, 0.8), 3, 1);
+        px(X + 9, faceY + 8, shade(theme.accent, 0.8), 3, 1);
+      } else if (r < 0.42) {
+        px(X + 7, faceY + 2, '#0a0806', 2, 6);
+      } else if (r < 0.52) {
+        px(X + 11, Y + 4, '#4a3220', 3, TILE - 6);
+        px(X + 11, Y + 4, '#6e4c2e', 1, TILE - 6);
+      }
+      return;
+    }
     if (r < 0.22) {
       // Light strip.
       px(X + 4, faceY + 4, shade(theme.light, 0.6), 8, 3);
@@ -191,14 +269,15 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
       const solid = (dx: number, dy: number) => kindAt(map, tx + dx, ty + dy) !== 'void';
       if (solid(0, -1)) {
         // Deck plating seen edge-on, then a jagged tear.
-        px(X, Y, '#3a4352', TILE, 3);
-        px(X, Y, '#6c7a8f', TILE, 1);
+        px(X, Y, fantasy ? '#3a3228' : '#3a4352', TILE, 3);
+        px(X, Y, fantasy ? '#6a5a48' : '#6c7a8f', TILE, 1);
         for (let i = 0; i < TILE; i++) if (hash2(tx * 16 + i, ty, seed + 80) < 0.5) px(X + i, Y + 3, '#2a313d', 1, 1 + Math.floor(hash2(tx * 16 + i, ty, seed + 81) * 3));
       }
       if (solid(0, 1)) for (let i = 0; i < TILE; i++) if (hash2(tx * 16 + i, ty, seed + 82) < 0.6) px(X + i, Y + TILE - 1 - Math.floor(hash2(tx * 16 + i, ty, seed + 83) * 2), '#2a313d', 1, 2);
       if (solid(-1, 0)) for (let i = 0; i < TILE; i++) if (hash2(tx, ty * 16 + i, seed + 84) < 0.6) px(X, Y + i, '#2a313d', 1 + Math.floor(hash2(tx, ty * 16 + i, seed + 85) * 2), 1);
       if (solid(1, 0)) for (let i = 0; i < TILE; i++) if (hash2(tx, ty * 16 + i, seed + 86) < 0.6) px(X + TILE - 2, Y + i, '#2a313d', 2, 1);
-      // Hazard paint on the floor around the breach.
+      // Hazard paint on the floor around the breach (fantasy: none, the edge is rubble).
+      if (fantasy) continue;
       for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
         const nx = tx + dx;
         const ny = ty + dy;
@@ -229,6 +308,24 @@ export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: numbe
       if (getTile(map, { x: tx, y: ty }) !== 'void') continue;
       const X = tx * TILE;
       const Y = ty * TILE;
+      if (currentSetting() === 'fantasy') {
+        // A chasm: black depth, drifting embers and a breath of mist.
+        ctx.fillStyle = '#060405';
+        ctx.fillRect(X, Y, TILE, TILE);
+        if (hash2(tx >> 2, ty >> 2, 301) < 0.3) {
+          ctx.fillStyle = 'rgba(90,60,40,0.12)';
+          ctx.fillRect(X, Y, TILE, TILE);
+        }
+        for (let i = 0; i < 2; i++) {
+          const rise = (now / (1400 + i * 700)) % TILE;
+          const sx = Math.floor(hash2(tx, ty, i) * TILE);
+          const sy = Math.floor((hash2(tx, ty, i + 9) * TILE - rise + TILE) % TILE);
+          const glow = 0.25 + 0.6 * Math.abs(Math.sin(now / 600 + i * 1.7 + tx));
+          ctx.fillStyle = `rgba(255,${120 + i * 50},40,${glow * 0.6})`;
+          ctx.fillRect(X + sx, Y + sy, 1, 1);
+        }
+        continue;
+      }
       ctx.fillStyle = '#02030a';
       ctx.fillRect(X, Y, TILE, TILE);
       // Parallax: deeper stars drift slower; a few tiles carry a faint nebula wash.
@@ -272,5 +369,15 @@ export const ROOM_FLOORS: Record<string, string> = {
   crystal: '#1c2a2c',
   cryo: '#22303a',
 };
+
+/** The dungeon theme of a faction's sites in the active setting. */
+export function themeFor(faction: EnemyFaction): Theme {
+  return (currentSetting() === 'fantasy' ? FANTASY_THEMES : THEMES)[faction];
+}
+
+/** Floor colour of a room theme in the active setting. */
+export function roomFloor(theme: string): string | undefined {
+  return (currentSetting() === 'fantasy' ? FANTASY_ROOM_FLOORS : ROOM_FLOORS)[theme];
+}
 
 export const tileCenter = (p: Vec): { x: number; y: number } => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });

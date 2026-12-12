@@ -2,7 +2,7 @@
  * 10x10 pixel skill icons: a white glyph on a plate tinted by discipline (or by role
  * for universal skills). One glyph per family of skills keeps the set small.
  */
-import { getSkill, type Discipline, type SkillDef } from '../../core';
+import { currentSetting, getSkill, type Discipline, type SkillDef } from '../../core';
 import { buildSprite, cached, shade } from './pixels';
 
 const GLYPHS: Record<string, string[]> = {
@@ -107,6 +107,25 @@ const SKILL_GLYPH: Record<string, string> = {
   hand_grenade: 'grenade', stun_grenade: 'star', emp_grenade: 'bolt', stim_shot: 'syringe', smoke_bomb: 'cloud', shield_cell: 'shield',
 };
 
+/** Fantasy glyphs: a bow, a potion, a sheaf of arrows. */
+const FANTASY_GLYPHS: Record<string, string[]> = {
+  bow: ['..##......', '...#.#....', '....##....', '....#.#...', '....#..#..', '....#..#..', '....#.#...', '....##....', '...#.#....', '..##......'],
+  potion: ['...##.....', '...##.....', '..####....', '...##.....', '..####....', '.######...', '.#.#####..', '.######...', '..####....', '..........'],
+  arrows: ['.#..#..#..', '###.###.##', '.#..#..#..', '.#..#..#..', '.#..#..#..', '.#..#..#..', '.#..#..#..', '##.###.###', '#.##.##.#.', '..........'],
+};
+/** Sci-fi glyphs and what they become in the fantasy setting. */
+const FANTASY_GLYPH: Record<string, string> = { pistol: 'bow', shotgun: 'bow', syringe: 'potion', pill: 'potion', bullets: 'arrows', grenade: 'bomb', drone: 'eye' };
+
+/** Plates in the fantasy setting: heraldic, warmer. */
+const FANTASY_COLOR: Record<Discipline | 'any', string> = {
+  vanguard: '#8a2a26',
+  marksman: '#4e6a2a',
+  engineer: '#a8701a',
+  medic: '#b89a4a',
+  psion: '#5a3a8a',
+  any: '#5a6a2a',
+};
+
 export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {
   vanguard: '#4a6a96',
   marksman: '#66764a',
@@ -117,22 +136,31 @@ export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {
 };
 
 function plateColor(skill: SkillDef): string {
-  if (skill.id === 'siphon') return '#7a2fb8';
-  if (skill.slot === 'universal') return '#3a4352';
+  const fantasy = currentSetting() === 'fantasy';
+  if (skill.id === 'siphon') return fantasy ? '#6a1a4a' : '#7a2fb8';
+  if (skill.slot === 'universal') return fantasy ? '#4a3a2c' : '#3a4352';
   if (skill.slot === 'item') return '#8a5a1c';
-  return DISCIPLINE_COLOR[skill.discipline];
+  return (fantasy ? FANTASY_COLOR : DISCIPLINE_COLOR)[skill.discipline];
+}
+
+function glyphFor(skillId: string): string[] {
+  const name = SKILL_GLYPH[skillId] ?? 'burst';
+  if (currentSetting() !== 'fantasy') return GLYPHS[name]!;
+  const swap = FANTASY_GLYPH[name];
+  return (swap && (FANTASY_GLYPHS[swap] ?? GLYPHS[swap])) || GLYPHS[name]!;
 }
 
 /** 12x12 icon (10x10 glyph on a 1px-bordered plate). */
 export function skillIcon(skillId: string): HTMLCanvasElement {
   return cached(`icon:${skillId}`, () => {
     const skill = getSkill(skillId);
-    const glyph = GLYPHS[SKILL_GLYPH[skillId] ?? 'burst']!;
+    const glyph = glyphFor(skillId);
     const rows = ['pppppppppppp'];
     for (const line of glyph) rows.push(`p${line.replace(/\./g, 'q').replace(/#/g, 'w')}p`);
     rows.push('pppppppppppp');
     // Top-left bevel on the plate.
     const bevelled = rows.map((r, y) => (y === 1 ? r.replace(/q/g, 'h') : r));
-    return buildSprite(bevelled, { p: '#0b0f18', q: plateColor(skill), h: shade(plateColor(skill), 1.35), w: '#f4f7fb' }, null, false);
+    const fantasy = currentSetting() === 'fantasy';
+    return buildSprite(bevelled, { p: fantasy ? '#2a1a0c' : '#0b0f18', q: plateColor(skill), h: shade(plateColor(skill), 1.35), w: fantasy ? '#fff0d0' : '#f4f7fb' }, null, false);
   });
 }

@@ -4,6 +4,7 @@
  * templates only describe the fill. Sprites are cached canvases drawn at native size;
  * the world canvas is scaled up by an integer factor with crisp pixels.
  */
+import { currentSetting } from '../../core';
 export type Palette = Record<string, string>;
 
 export const OUTLINE = '#07090f';
@@ -114,13 +115,14 @@ export function silhouette(src: HTMLCanvasElement, color: string): HTMLCanvasEle
   return c;
 }
 
-/** Memoise expensive canvases by key. */
+/** Memoise expensive canvases by key (per setting: fantasy draws many things differently). */
 const memo = new Map<string, HTMLCanvasElement>();
 export function cached(key: string, build: () => HTMLCanvasElement): HTMLCanvasElement {
-  let c = memo.get(key);
+  const k = `${currentSetting()}|${key}`;
+  let c = memo.get(k);
   if (!c) {
     c = build();
-    memo.set(key, c);
+    memo.set(k, c);
   }
   return c;
 }

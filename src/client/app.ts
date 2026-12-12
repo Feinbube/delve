@@ -12,6 +12,7 @@ import {
   partySize,
   quickStart,
   applySetting,
+  currentSetting,
   recordLaunch,
   startExpedition,
   type BreakId,
@@ -101,6 +102,7 @@ export class App {
     this.persist();
     this.screen?.dispose?.();
     clear(this.root);
+    document.body.classList.toggle('fantasy', currentSetting() === 'fantasy');
     setCaptainLook(this.meta.captain);
     this.screen = this.buildScreen();
     // Fade in when the kind of screen changes, not on every re-render within one.
@@ -239,6 +241,7 @@ export class App {
   pickSetting(setting: Setting): void {
     this.newSetting = setting;
     applySetting(setting);
+    document.body.classList.toggle('fantasy', setting === 'fantasy');
   }
 
   private replaceSave(meta: MetaState): void {

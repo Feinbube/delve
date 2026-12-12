@@ -55,7 +55,7 @@ import type { Mood } from '../audio/compose';
 import type { SfxId } from '../audio/sfx';
 import { NAMED_HOSTILES } from '../art/looks';
 import { crewPortrait, portraitImg, speakerPortrait, templatePortrait } from '../art/portraits';
-import { ROOM_FLOORS, THEMES, TILE } from '../art/terrain';
+import { roomFloor, themeFor, TILE } from '../art/terrain';
 import { append, clear, h } from '../dom';
 import { prefs } from '../prefs';
 import { skillMeta } from '../format';
@@ -165,10 +165,10 @@ export class ExpeditionScreen implements Screen {
     this.contract = getContract(exp.contractId);
     this.selected = exp.crew[0]!.id;
     this.explored = [...exp.explored];
-    const theme = THEMES[this.contract.faction];
+    const theme = themeFor(this.contract.faction);
     const floorAt = (x: number, y: number) => {
       const room = exp.zone[y * exp.map.width + x] ?? -1;
-      return room >= 0 ? ROOM_FLOORS[exp.rooms[room]!.theme] : undefined;
+      return room >= 0 ? roomFloor(exp.rooms[room]!.theme) : undefined;
     };
     this.world = new WorldRenderer(() => this.exp.map, theme, this.contract.site.seed, floorAt);
     this.fog = new FogLayer(exp.map.width, exp.map.height);
