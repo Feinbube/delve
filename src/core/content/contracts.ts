@@ -279,7 +279,7 @@ export const CONTRACTS: ContractDef[] = [
       'A decommissioned refinery still has a Mk II power core in its reactor. Fit it and the Magpie can carry a fourth crew member and take bigger jobs. Demolition bots guard the place.',
     faction: 'synthetics',
     tier: 1,
-    threat: 3,
+    threat: 4,
     site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor', piece: 'vault' },
     groups: [
       { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'heist_lockdown' },
@@ -531,7 +531,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 16183, rooms: 5, themes: ['cargo', 'fuel_depot', 'barracks'], target: 'barracks' },
     groups: [
       { at: 0.3, members: ['scav_rat', 'scav_cutter', 'scav_rat', 'scav_rat'], patrol: true, parley: 'chop_shop_closed' },
-      { at: 0.65, members: [named('scav_cutter', 'slice', 'Slice'), 'scav_rat', 'scav_rat', 'scav_rat'] },
+      { at: 0.65, members: [named('scav_cutter', 'slice', 'Slice'), 'scav_rat', 'scav_rat', 'scav_rat', 'scav_rat'] },
       { at: 1, members: ['scav_chemist', 'scav_rat', 'scav_cutter', 'scav_chemist', 'scav_chemist'] },
     ],
     objectives: [
@@ -575,7 +575,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 18211, rooms: 5, themes: ['hydroponics', 'hive', 'medbay'], target: 'hydroponics' },
     groups: [
       { at: 0.3, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'], patrol: true },
-      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
       { at: 1, members: [named('xeno_sporecaster', 'bloom', 'Bloom'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
     ],
     objectives: [
