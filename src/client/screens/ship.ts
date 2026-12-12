@@ -1,6 +1,6 @@
 import { contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
-import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
+import { ShipArt, SHIP_H, SHIP_W, shipCssSize, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { h } from '../dom';
@@ -148,10 +148,9 @@ export class ShipScreen implements Screen {
 
   private fit(): void {
     // Integer scales keep the pixel art crisp; the hub never takes more than ~40% of the height.
-    const w = this.stage.clientWidth - 8;
-    const k = Math.max(1, Math.min(4, Math.floor(w / SHIP_W), Math.floor((window.innerHeight * 0.42) / SHIP_H)));
-    this.art.canvas.style.width = `${SHIP_W * k}px`;
-    this.art.canvas.style.height = `${SHIP_H * k}px`;
+    const size = shipCssSize(this.stage.clientWidth - 8, window.innerHeight * 0.42, 4);
+    this.art.canvas.style.width = `${size.w}px`;
+    this.art.canvas.style.height = `${size.h}px`;
   }
 
   private spotAt(ev: MouseEvent): Hotspot | null {

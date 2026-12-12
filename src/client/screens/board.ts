@@ -39,6 +39,10 @@ export function renderBoard(app: App): HTMLElement {
           onclick: () => {
             app.contractId = contract.id;
             app.refresh();
+            // On the one-column layout the brief sits below the list: bring it into view.
+            if (window.matchMedia('(max-width: 1250px)').matches) {
+              requestAnimationFrame(() => document.querySelector('.brief')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+            }
           },
         },
         h('span', { class: `tier t${contract.tier}` }, `T${contract.tier}`),

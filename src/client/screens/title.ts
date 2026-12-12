@@ -6,7 +6,7 @@ import { getContract, inPrologue } from '../../core';
 import type { App, Screen } from '../app';
 import { textSprite } from '../art/font';
 import { canvas, ctx2d, spriteImg } from '../art/pixels';
-import { ShipArt, SHIP_H, SHIP_W } from '../art/ship';
+import { ShipArt, shipCssSize } from '../art/ship';
 import { music } from '../audio/music';
 import { h } from '../dom';
 import { showHelp } from './help';
@@ -83,9 +83,8 @@ export class TitleScreen implements Screen {
   };
 
   private fit(): void {
-    const w = this.stage.clientWidth - 8;
-    const k = Math.max(1, Math.min(3, Math.floor(w / SHIP_W), Math.floor((window.innerHeight * 0.5) / SHIP_H)));
-    this.art.canvas.style.width = `${SHIP_W * k}px`;
-    this.art.canvas.style.height = `${SHIP_H * k}px`;
+    const size = shipCssSize(this.stage.clientWidth - 8, window.innerHeight * 0.5, 3);
+    this.art.canvas.style.width = `${size.w}px`;
+    this.art.canvas.style.height = `${size.h}px`;
   }
 }

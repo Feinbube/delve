@@ -68,7 +68,9 @@ button {
   cursor: pointer;
   transition: border-color 0.12s, box-shadow 0.12s, transform 0.08s;
 }
-button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(79, 216, 255, 0.25), 0 0 14px rgba(79, 216, 255, 0.15); }
+@media (hover: hover) {
+  button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(79, 216, 255, 0.25), 0 0 14px rgba(79, 216, 255, 0.15); }
+}
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.38; cursor: default; }
 button.primary { background: linear-gradient(180deg, #0f5a70, #0a3a4a); border-color: var(--accent); font-family: var(--mono); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -621,3 +623,77 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
 .sealed-room b { color: var(--text); }
 .mirror-overlay .help-box { max-width: 520px; }
 .captain-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.2rem 0; }
+
+/* -------------------------------------------------------------- Responsive
+   Phones get a stacked expedition (map, crew sheet, action bar) and finger-sized
+   targets. Big screens get a little larger type and a readable column. */
+
+/* Big screens: the type grows a little, so the text is not lost in a 27-inch window. */
+@media (min-width: 1920px) { html { font-size: 18px; } }
+@media (min-width: 2400px) { html { font-size: 20px; } }
+
+/* Screens other than the map keep to a readable column on very wide windows. */
+.screen:not(.expedition) { max-width: 1600px; margin: 0 auto; }
+
+/* The map pans with a finger as with a mouse: the browser must not scroll the page instead. */
+.viewport, .viewport canvas.world { touch-action: none; }
+
+/* Dynamic viewport height: a phone's address bar does not cut the bottom off. */
+.screen.title { min-height: 100dvh; }
+.screen.expedition { height: 100dvh; }
+
+/* Finger-sized targets on touch screens. */
+@media (pointer: coarse) {
+  button { min-height: 2.5rem; }
+  button.small { min-height: 2.1rem; }
+  .tab { min-height: 2.5rem; }
+}
+
+@media (max-width: 760px) {
+  .screen { padding: 0.75rem; }
+  .panel { padding: 0.75rem; }
+  .panel.center { margin: 4dvh auto; }
+  .panel.center::before { left: 0; }
+  .settings-panel { width: min(270px, calc(100vw - 16px)); }
+  .tooltip { max-width: min(340px, calc(100vw - 16px)); }
+
+  /* The hub: the tabs share the row; the bar and the sockets stack. */
+  .ship-top { gap: 0.6rem; }
+  .tabs { margin-left: 0; width: 100%; flex-wrap: wrap; }
+  .tab { flex: 1 1 auto; text-align: center; }
+  .bar-slot { width: 50px; height: 50px; }
+  .sockets { grid-template-columns: 1fr; }
+  .captain-log ul { grid-template-columns: 1fr; }
+  .creator-start > button { min-width: 0; width: 100%; }
+  .roster-card { min-width: 0; }
+  .crew-head { flex-wrap: wrap; }
+
+  /* The expedition stacks: map on top, the crew sheet under it, the action bar at the foot. */
+  .screen.expedition {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 34dvh) auto;
+  }
+  .exp-top { min-height: 0; flex-wrap: wrap; gap: 0.35rem 0.6rem; padding: 0.4rem 0.6rem; }
+  .exp-top .where { min-width: 0; flex: 1 1 auto; }
+  .exp-help { display: none; }
+  .top-controls { margin-left: 0; flex-wrap: wrap; gap: 0.3rem; }
+  .exp-stage { grid-row: 2; grid-column: 1; }
+  .exp-side { grid-row: 3; grid-column: 1; border-left: 0; border-top: 1px solid var(--line); }
+  .exp-side > section { padding: 0.45rem 0.6rem; }
+  .exp-extract { position: sticky; bottom: 0; margin-top: 0; padding: 0.5rem 0.6rem; background: var(--panel); border-top: 1px solid var(--line); z-index: 1; }
+  .exp-foot { grid-row: 4; grid-column: 1; }
+  .action-bar { min-height: 0; flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.5rem; }
+  .action-bar .bar-msg { order: -1; flex-basis: 100%; font-size: 0.74rem; }
+  .bar-unit { min-width: 0; }
+  .skills { flex: 1 1 auto; gap: 4px; }
+  .skill { width: 44px; height: 44px; }
+  .skill.minor { width: 36px; height: 36px; }
+  .siphon-btn { min-width: 0; flex: 1 1 auto; }
+  .end-turn { height: 44px; }
+  .hint { left: 8px; bottom: 8px; width: calc(100% - 16px); font-size: 0.8rem; }
+  .comms { left: 8px; top: 8px; width: calc(100% - 16px); }
+  .toasts { width: calc(100% - 16px); }
+  .parley { bottom: 8px; width: calc(100% - 16px); }
+  .parley-line { font-size: 0.86rem; }
+  .popover { width: min(290px, calc(100vw - 16px)); }
+}

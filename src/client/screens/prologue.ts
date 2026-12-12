@@ -27,7 +27,7 @@ import {
 } from '../../core';
 import type { App, Screen } from '../app';
 import { crewPortrait, portraitImg, speakerPortrait } from '../art/portraits';
-import { ShipArt, SHIP_H, SHIP_W } from '../art/ship';
+import { ShipArt, shipCssSize } from '../art/ship';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { clear, h } from '../dom';
@@ -165,10 +165,10 @@ export class PrologueScreen implements Screen {
     const l = LIVERIES.find((x) => x.id === this.livery)!;
     this.art = new ShipArt({ ...shipLook(meta), hull: l.hull, trim: l.trim });
     this.art.draw(performance.now(), null);
-    const k = Math.max(1, Math.min(2, Math.floor((window.innerWidth - 80) / SHIP_W)));
+    const size = shipCssSize(window.innerWidth - 80, window.innerHeight * 0.5, 2);
     this.art.canvas.className = 'ship-canvas';
-    this.art.canvas.style.width = `${SHIP_W * k}px`;
-    this.art.canvas.style.height = `${SHIP_H * k}px`;
+    this.art.canvas.style.width = `${size.w}px`;
+    this.art.canvas.style.height = `${size.h}px`;
     return h(
       'div',
       null,

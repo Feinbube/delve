@@ -178,17 +178,18 @@ export class ExpeditionScreen implements Screen {
     canvas.className = 'world';
     this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox, this.comms);
     this.comms.addEventListener('click', () => this.nextLine());
-    canvas.addEventListener('mousemove', (ev) => this.handleHover(ev));
-    canvas.addEventListener('mouseleave', () => {
+    canvas.addEventListener('pointermove', (ev) => this.handleHover(ev));
+    canvas.addEventListener('pointerleave', () => {
       this.hoverTile = null;
       this.hideTooltip();
     });
-    canvas.addEventListener('mousedown', (ev) => {
+    canvas.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0) return;
       this.drag = { x: ev.clientX, y: ev.clientY, cx: this.cam.x, cy: this.cam.y, moved: false };
     });
-    window.addEventListener('mousemove', this.onDrag);
-    window.addEventListener('mouseup', this.onDragEnd);
+    window.addEventListener('pointermove', this.onDrag);
+    window.addEventListener('pointerup', this.onDragEnd);
+    window.addEventListener('pointercancel', this.onDragCancel);
     canvas.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
       if (this.hud) this.hud.cancel();
@@ -267,8 +268,9 @@ export class ExpeditionScreen implements Screen {
     this.resize.disconnect();
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKeyUp);
-    window.removeEventListener('mousemove', this.onDrag);
-    window.removeEventListener('mouseup', this.onDragEnd);
+    window.removeEventListener('pointermove', this.onDrag);
+    window.removeEventListener('pointerup', this.onDragEnd);
+    window.removeEventListener('pointercancel', this.onDragCancel);
   }
 
   // -------------------------------------------------------------------------
@@ -297,7 +299,7 @@ export class ExpeditionScreen implements Screen {
     const rect = this.viewport.getBoundingClientRect();
     if (rect.width === 0) return;
     // Show roughly 24 x 15 tiles by default.
-    const k = Math.max(2, Math.min(4, Math.floor(Math.min(rect.width / (TILE * 24), rect.height / (TILE * 15)))));
+    const k = Math.max(2, Math.min(5, Math.floor(Math.min(rect.width / (TILE * 24), rect.height / (TILE * 15)))));
     this.setZoom(k);
   }
 
@@ -340,7 +342,7 @@ export class ExpeditionScreen implements Screen {
     return { x: Math.max(0, this.cam.x - w / 2), y: Math.max(0, this.cam.y - hh / 2), w: Math.min(this.world.canvas.width, w), h: Math.min(this.world.canvas.height, hh) };
   }
 
-  private onDrag = (ev: MouseEvent): void => {
+  private onDrag = (ev: PointerEvent): void => {
     const d = this.drag;
     if (!d) return;
     const dx = ev.clientX - d.x;
@@ -351,12 +353,17 @@ export class ExpeditionScreen implements Screen {
     this.camTarget = { ...this.cam };
   };
 
-  private onDragEnd = (ev: MouseEvent): void => {
+  private onDragEnd = (ev: PointerEvent): void => {
     const d = this.drag;
     this.drag = null;
     if (!d || d.moved || ev.button !== 0) return;
     const tile = this.world.tileAt(ev.clientX, ev.clientY);
     if (tile) this.handleClick(tile, ev.shiftKey);
+  };
+
+  /** The browser took the gesture (a scroll, a second finger): a pan, never a tap. */
+  private onDragCancel = (): void => {
+    this.drag = null;
   };
 
   private panWithKeys(dt: number): void {
@@ -851,7 +858,7 @@ export class ExpeditionScreen implements Screen {
     this.renderSide();
   }
 
-  private handleHover(ev: MouseEvent): void {
+  private handleHover(ev: PointerEvent): void {
     if (this.drag?.moved) return;
     const tile = this.world.tileAt(ev.clientX, ev.clientY);
     this.hoverTile = tile;
@@ -865,7 +872,8 @@ export class ExpeditionScreen implements Screen {
     this.tooltip.classList.remove('hidden');
     const pad = 18;
     const w = this.tooltip.offsetWidth;
-    const x = ev.clientX + pad + w > window.innerWidth ? ev.clientX - pad - w : ev.clientX + pad;
+    const flipped = ev.clientX + pad + w > window.innerWidth ? ev.clientX - pad - w : ev.clientX + pad;
+    const x = Math.max(8, Math.min(window.innerWidth - w - 8, flipped));
     this.tooltip.style.left = `${x}px`;
     this.tooltip.style.top = `${ev.clientY + 14}px`;
   }

@@ -14,6 +14,17 @@ import { drawNebula, drawPlanetAndTraffic, drawThrusters } from './space';
 export const SHIP_W = 420;
 export const SHIP_H = 172;
 
+/**
+ * CSS size for the ship art in a box of maxW x maxH, at most `cap` times its pixels. Whole
+ * scales keep the pixel art crisp; a box narrower than the ship (a phone) scales it down to
+ * fit rather than overflowing the screen.
+ */
+export function shipCssSize(maxW: number, maxH: number, cap: number): { w: number; h: number } {
+  const whole = Math.min(cap, Math.floor(maxW / SHIP_W), Math.floor(maxH / SHIP_H));
+  const k = whole >= 1 ? whole : Math.max(0.2, Math.min(maxW / SHIP_W, maxH / SHIP_H));
+  return { w: Math.round(SHIP_W * k), h: Math.round(SHIP_H * k) };
+}
+
 export type ShipStation = 'board' | 'crew' | 'archive' | 'ship';
 
 export interface Hotspot {
