@@ -7,6 +7,7 @@
 import { currentSetting, getTile, type EnemyFaction, type GridMap, type TileKind, type Vec } from '../../core';
 import { BIOME_THEMES, biomeFloor, biomeFor, biomePlatform, biomeWallFace, biomeWallTop, drawBiomeVoid, type Biome } from './biomes';
 import { FANTASY_ROOM_FLOORS, FANTASY_THEMES } from './fantasy';
+import { drawScifiVoidTint, SCIFI_BIOME_THEMES, scifiFloor, scifiWallFace, scifiWallTop } from './scifiBiomes';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 
 export const TILE = 16;
@@ -23,7 +24,7 @@ export interface Theme {
   light: string;
   decal: string;
   ambient: string;
-  /** Fantasy only: which place the site is drawn as. */
+  /** Which place the site is drawn as (biomes.ts, scifiBiomes.ts). */
   biome?: Biome;
 }
 
@@ -101,6 +102,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
 
   const floor = (tx: number, ty: number, base: string) => {
     if (fantasy) return biome === 'castle' ? flagstone(tx, ty, base) : biomeFloor(px, biome, tx, ty, base, seed, theme, lights);
+    if (biome !== 'castle') return scifiFloor(px, biome, tx, ty, base, seed, theme, lights);
     const X = tx * TILE;
     const Y = ty * TILE;
     const r = hash2(tx, ty, seed);
@@ -171,7 +173,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     } else if (fantasy) {
       // Rubble-filled wall top: a few stones catch the light.
       for (let i = 0; i < 4; i++) px(X + 2 + Math.floor(hash2(tx, ty, seed + 92 + i) * 11), Y + 2 + Math.floor(hash2(tx, ty, seed + 96 + i) * 11), shade(top, 1.6), 2, 1);
-    } else {
+    } else if (!scifiWallTop(px, biome, tx, ty, top, seed)) {
       for (const [dx, dy] of [[1, 1], [TILE - 2, 1], [1, TILE - 2], [TILE - 2, TILE - 2]] as const) px(X + dx, Y + dy, shade(top, 1.9));
       if (hash2(tx, ty, seed + 91) < 0.18) for (let i = 0; i < 3; i++) px(X + 5, Y + 5 + i * 2, shade(top, 0.55), 6, 1);
     }
@@ -220,6 +222,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
       }
       return;
     }
+    if (scifiWallFace(px, biome, tx, ty, face, faceY, seed, lights)) return;
     if (r < 0.22) {
       // Light strip.
       px(X + 4, faceY + 4, shade(theme.light, 0.6), 8, 3);
@@ -334,6 +337,7 @@ export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: numbe
         ctx.fillRect(X + 7, Y + 6, 1, 3);
         ctx.fillRect(X + 6, Y + 7, 3, 1);
       }
+      drawScifiVoidTint(ctx, biome, tx, ty, now);
     }
   }
 }
@@ -357,17 +361,18 @@ export const ROOM_FLOORS: Record<string, string> = {
   cryo: '#22303a',
 };
 
-/** The look of a site in the active setting. In fantasy the faction and the site's seed pick a biome. */
+/** The look of a site in the active setting: the faction and the site's seed pick a biome. */
 export function themeFor(faction: EnemyFaction, seed = 0): Theme {
-  if (currentSetting() !== 'fantasy') return THEMES[faction];
   const biome = biomeFor(faction, seed);
+  if (currentSetting() !== 'fantasy') return biome === 'castle' ? { ...THEMES[faction], biome } : { ...SCIFI_BIOME_THEMES[biome], accent: THEMES[faction].accent, biome };
   return { ...BIOME_THEMES[biome], accent: FANTASY_THEMES[faction].accent, biome };
 }
 
-/** Floor colour of a room theme in the active setting (fantasy: a tint of the biome's floor). */
+/** Floor colour of a room theme: a tint of the biome's floor (the classic sci-fi deck keeps its own colours). */
 export function roomFloor(room: string, theme?: Theme): string | undefined {
-  if (currentSetting() !== 'fantasy') return ROOM_FLOORS[room];
-  const tint = FANTASY_ROOM_FLOORS[room];
+  const fantasy = currentSetting() === 'fantasy';
+  if (!fantasy && (!theme || (theme.biome ?? 'castle') === 'castle')) return ROOM_FLOORS[room];
+  const tint = (fantasy ? FANTASY_ROOM_FLOORS : ROOM_FLOORS)[room];
   if (!tint || !theme) return tint;
   return mix(theme.floor, tint, 0.3);
 }

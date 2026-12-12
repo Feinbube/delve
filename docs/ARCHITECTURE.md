@@ -183,6 +183,9 @@ Fantasy art lives in `art/fantasy.ts` (class sprites, foe palettes, faction bann
 `art/biomes.ts` (six site biomes: castle dungeon, dwarven fortress, mushroom cave, dark forest
 roots, sunken temple, crystal caverns; `biomeFor(faction, seed)` picks one per site, art only),
 `art/caravan.ts` (the hub as two road-wagons on a dusk road) and `fantasy.css` (`body.fantasy`).
+Sci-fi sites use the same six biome slots (`art/scifiBiomes.ts`): derelict hulk (the classic
+deck, drawn by `terrain.ts` itself), foundry station, xeno hive, void-torn wreck, Signal chapel
+and crystal tomb. `themeFor(faction, seed)` picks the slot in both settings.
 Canvases are cached per setting (`pixels.ts`). Sound is not themed yet.
 
 ### Save data
