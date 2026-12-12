@@ -28,6 +28,7 @@ import {
   getContract,
   getEnemy,
   getSkill,
+  getTree,
   implantSockets,
   installImplant,
   secondaryBlocker,
@@ -48,6 +49,9 @@ import {
   type Discipline,
   type LifePath,
   type MetaState,
+  type SkillId,
+  unlockedSkills,
+  validateBar,
 } from '../src/core';
 
 /** Prologue chapters are played before the hub opens: the sim starts after them. */
@@ -112,9 +116,32 @@ function countEvents(events: CombatEvent[]): void {
   }
 }
 
-/** Crew who can Stun or Root from their bar (elites must be held still to be siphoned). */
+/** Skills that Stun or Root (elites must be held still to be siphoned). */
+function holdSkill(id: SkillId): boolean {
+  return getSkill(id).effects.some((e) => e.type === 'applyStatus' && (e.status === 'stunned' || e.status === 'rooted'));
+}
+
+/** Crew who can Stun or Root from their bar. */
 function canHold(member: CrewMember): boolean {
-  return member.bar.some((id) => id && getSkill(id).effects.some((e) => e.type === 'applyStatus' && (e.status === 'stunned' || e.status === 'rooted')));
+  return member.bar.some((id) => id && holdSkill(id));
+}
+
+/**
+ * A player puts a newly unlocked Stun or Root on the bar, swapping out a secondary-class
+ * skill if the bar is full (autoSpend only fills empty slots).
+ */
+function slotHolds(member: CrewMember): void {
+  const secondary = new Set(member.secondary ? getTree(member.secondary).nodes.flatMap((n) => (n.grants.kind === 'skill' ? [n.grants.skill] : [])) : []);
+  for (const id of unlockedSkills(member)) {
+    if (member.bar.includes(id) || !holdSkill(id)) continue;
+    const free = member.bar.indexOf(null);
+    const swappable = member.bar.map((s, i) => (s !== null && secondary.has(s) && !holdSkill(s) && getSkill(s).slot !== 'weapon' ? i : -1)).filter((i) => i >= 0);
+    const swap = free >= 0 ? free : (swappable.at(-1) ?? -1);
+    if (swap < 0) continue;
+    const bar = [...member.bar];
+    bar[swap] = id;
+    if (validateBar(member, bar).length === 0) member.bar = bar;
+  }
 }
 
 /** Hunts whose carrier is an elite or a boss. */
@@ -157,6 +184,7 @@ function levelUp(meta: MetaState): void {
   for (const m of meta.roster) {
     if (!m.secondary && !secondaryBlocker(m, SECONDARY[m.discipline])) setSecondary(meta, m.id, SECONDARY[m.discipline]);
     autoSpend(meta, m.id);
+    slotHolds(m);
   }
   for (const artifact of [...meta.inventory.artifacts]) {
     const m = meta.roster.find((x) => x.artifact === null);
