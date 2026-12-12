@@ -197,7 +197,7 @@ finale with an ending, and a ship that keeps growing to the end.
    campaign finishes all 55 contracts in 75–85 expeditions; first try by tier 87% / 84% /
    60% / 86% / 76%, the finale 50%. Details under Balance targets in DESIGN.md.
 
-## M6: The start 🔭
+## M6: The start ✅
 
 Goal: a new game that makes you someone and teaches the game by playing it. A playable life
 path ends with you taking the Magpie (design: "The start" in DESIGN.md; requirements ONB).
@@ -220,6 +220,17 @@ path ends with you taking the Magpie (design: "The start" in DESIGN.md; requirem
 6. **6f Quick start, balance and docs** (ONB-9): one-screen quick start with the same
    result as the prologue; the sim starts from random life paths; tier 1 retuned (the party is
    full after one contract instead of four); a browser walkthrough of every career.
+
+Done: the captain is crew member `captain`, built from a name, a face and the life path
+(class from the career, a trait from the origin, a keepsake from the break). Three chapters
+on hand-made sites, never on the board, with walk-here marks and hints that fire when a
+thing first matters; their hostiles come at template stats and pay no XP, and the
+prologue's end puts everyone at level 2 with fresh stores. Origins open parley options:
+two in each break's chapter, one in six board parleys. The hub opens with a guided visit,
+sealed stations, the captain's log and the mirror; hints are saved per save and can be
+switched off or reset. Quick start gives the same save as the played prologue (tested for
+two paths; all 3,000 quick-start combinations make a valid captain). Patch Fern is the
+hydroponics repair's plant.
 
 ## Later 🔭
 
