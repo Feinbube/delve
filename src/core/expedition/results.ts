@@ -27,8 +27,10 @@ export interface ExpeditionResult {
   patterns: { skill: SkillId; isNew: boolean }[];
   /** Who went on the contract. */
   crew: CrewId[];
-  /** XP for each crew member on the contract. */
+  /** XP for each crew member on the contract (spoils XP included). */
   xp: number;
+  /** The part of `xp` taken as spoils after fights (secured: paid even after a wipe). */
+  spoilsXp: number;
   /** XP for each crew member who stayed aboard (Training Deck Mk II). */
   benchXp: number;
   levelUps: { crewId: CrewId; from: number; to: number }[];
@@ -64,16 +66,20 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
           return to > from ? [{ crewId: id, from, to }] : [];
         });
   const prologue = contract.prologue ? { prologue: true } : {};
+  // Spoils taken after fights are secured: they come home whatever happens next.
+  const spoilsXp = contract.prologue ? 0 : withBonus(exp.spoils?.xp ?? 0);
+  const securedPatterns = exp.spoils?.patterns ?? [];
+  const patternsOf = (ids: SkillId[]) => [...new Set(ids)].map((skill) => ({ skill, isNew: !meta.known.includes(skill) }));
   if (outcome === 'wiped') {
     // Escape pods: the haul is lost, but what the crew learned in the fights comes home.
-    const xp = wipeKeepsKillXp(meta) && !contract.prologue ? withBonus(exp.killXp) : 0;
-    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: party, xp, benchXp: 0, levelUps: levelUpsFor(party, xp), supplies: {}, ...prologue };
+    const xp = (wipeKeepsKillXp(meta) && !contract.prologue ? withBonus(exp.killXp) : 0) + spoilsXp;
+    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: patternsOf(securedPatterns), crew: party, xp, spoilsXp, benchXp: 0, levelUps: levelUpsFor(party, xp), supplies: {}, ...prologue };
   }
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
     .map((def) => ({ def, paid: !record.collected.includes(def.id) }));
   // Prologue chapters pay no XP: the prologue's end brings everyone to level 2.
-  const xp = contract.prologue ? 0 : withBonus(objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp);
+  const xp = contract.prologue ? 0 : withBonus(objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp) + spoilsXp;
   const benchXp = Math.floor(xp * benchXpShare(meta));
   const bench = meta.roster.map((m) => m.id).filter((id) => !party.includes(id));
   const levelUps = [...levelUpsFor(party, xp), ...levelUpsFor(bench, benchXp)];
@@ -82,9 +88,10 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
     outcome,
     completed: objectives.some((o) => o.def.primary),
     objectives,
-    patterns: exp.haul.patterns.map((skill) => ({ skill, isNew: !meta.known.includes(skill) })),
+    patterns: patternsOf([...exp.haul.patterns, ...securedPatterns]),
     crew: party,
     xp,
+    spoilsXp,
     benchXp,
     levelUps,
     supplies: returnedSupplies(meta, exp),
@@ -148,6 +155,7 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
   meta.contracts[exp.contractId] = record;
   if (outcome === 'wiped') {
     meta.stats.wipes += 1;
+    for (const p of result.patterns) if (!meta.known.includes(p.skill)) meta.known.push(p.skill);
     for (const c of exp.crew) {
       const member = meta.roster.find((m) => m.id === c.id);
       if (member) member.xp += result.xp;

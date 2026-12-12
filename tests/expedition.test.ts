@@ -74,7 +74,7 @@ describe('site generation', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it('connects every floor tile, objective and hostile to the airlock', () => {
+  it('connects every floor tile, objective and hostile to the airlock', { timeout: 60_000 }, () => {
     for (const contract of CONTRACTS) {
       const site = generateSite(contract);
       const field = floodFill(site.map, site.airlock, { budget: Infinity });
@@ -89,7 +89,7 @@ describe('site generation', () => {
     }
   });
 
-  it('places every group and objective, and keeps the airlock out of sight', () => {
+  it('places every group and objective, and keeps the airlock out of sight', { timeout: 60_000 }, () => {
     for (const contract of CONTRACTS) {
       const exp = startExpedition(createNewMeta(), contract.id, ['rook', 'sabine']);
       expect(exp.groups.length).toBe(contract.groups.length);

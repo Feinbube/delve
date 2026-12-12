@@ -100,6 +100,27 @@ export interface ExpeditionObjective {
   done: boolean;
 }
 
+/** What the crew can take after a won fight (expedition/spoils.ts): one of the three. */
+export interface SpoilsOffer {
+  /** Patterns beaten rank-and-file foes carried that the ship lacks. */
+  patterns: SkillId[];
+  /** Supplies for one crew member's belt (item skill -> charges). */
+  loot: Record<SkillId, number>;
+  /** Bonus XP for everyone on the contract. */
+  xp: number;
+}
+
+export type SpoilsChoice = { kind: 'pattern'; skill: SkillId } | { kind: 'loot'; crewId: CrewId } | { kind: 'xp' };
+
+export interface SpoilsState {
+  /** Waiting for a choice (set when a fight is won). */
+  offer: SpoilsOffer | null;
+  /** Patterns taken: secured, they come home even after a wipe. */
+  patterns: SkillId[];
+  /** Bonus XP taken: secured too. */
+  xp: number;
+}
+
 export type ExpeditionPhase = 'explore' | 'parley' | 'combat' | 'extracted' | 'wiped';
 
 export interface ExpeditionState {
@@ -128,6 +149,8 @@ export interface ExpeditionState {
   };
   /** XP from hostiles defeated so far. */
   killXp: number;
+  /** Rewards taken after fights (missing on older saves). */
+  spoils?: SpoilsState;
   medgel: number;
   phase: ExpeditionPhase;
   combat: CombatState | null;
@@ -168,7 +191,11 @@ export type ExploreEvent =
   /** `heard`: groups too far to join that heard the fight and are coming to look. */
   | { type: 'fightStarted'; groups: number[]; ambush: boolean; events: CombatEvent[]; heard?: number[] }
   | { type: 'fightEnded'; outcome: 'victory' | 'defeat'; xp: number }
+  /** One of a won fight's spoils was taken (`offer` is what was on the table). */
+  | { type: 'spoilsTaken'; choice: SpoilsChoice; offer: SpoilsOffer }
   | { type: 'healed'; crewId: CrewId; amount: number }
+  /** Wounds closing on their own while exploring (HP gained over the walk or the wait). */
+  | { type: 'recovered'; amounts: { crewId: CrewId; amount: number }[] }
   /** A story beat: someone says a line (`crewId` when a crew member in the party speaks). */
   | { type: 'story'; beat: number; speaker: string; crewId?: CrewId; line: string }
   /** Someone reached a walk-here mark (index into `marks`). */

@@ -811,7 +811,9 @@ export class CombatHud {
     if (!id) return;
     const u = getUnit(state, id);
     const tier = u.summon
-      ? `Summoned by ${getUnit(state, u.summon.ownerId).name} · ${u.summon.turnsLeft} turn${u.summon.turnsLeft === 1 ? '' : 's'} left`
+      ? getSkill(u.summon.skillId).companion
+        ? `Companion of ${getUnit(state, u.summon.ownerId).name} · stays the whole fight`
+        : `Summoned by ${getUnit(state, u.summon.ownerId).name} · ${u.summon.turnsLeft} turn${u.summon.turnsLeft === 1 ? '' : 's'} left`
       : u.tier === 'crew'
         ? 'Crew'
         : u.tier === 'standard' || u.tier === 'minion'

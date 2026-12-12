@@ -10,6 +10,7 @@ import { floodFill, pathTo } from '../grid/path';
 import { forkSeed } from '../rng';
 import type { SkillId } from '../types';
 import type { ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
+import { offerSpoils } from './spoils';
 import { collectBeats, defeatBeats, sightBeats } from './story';
 import { hostileSees, JOIN_RADIUS, liveHostiles, reveal, spotter, watchingHostiles } from './vision';
 
@@ -92,7 +93,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     map: exp.map,
     units,
     seed,
-    archive: [...exp.known, ...exp.haul.patterns],
+    archive: [...exp.known, ...exp.haul.patterns, ...(exp.spoils?.patterns ?? [])],
     hunts: openHunts(exp, hostiles.map((h) => h.id)),
     ...(ambush ? { opener: ambush.opener, surprised: hostiles.filter((h) => !ambush.surprised || ambush.surprised.includes(h.group)).map((h) => h.id) } : {}),
   });
@@ -250,6 +251,7 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
     if (c.belt && unit.charges) c.belt = keptItems(unit.charges);
   }
   let xp = 0;
+  const beatenIds: string[] = [];
   for (const h of exp.hostiles) {
     const unit = combat.units.find((u) => u.id === h.id);
     if (!unit) continue;
@@ -258,6 +260,7 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
     if (h.charges && unit.charges) h.charges = keptItems(unit.charges);
     if (unit.state !== 'active' && h.alive) {
       h.alive = false;
+      beatenIds.push(h.id);
       xp += getEnemy(h.template).threat * XP_PER_THREAT;
     }
   }
@@ -278,6 +281,8 @@ export function finishFight(exp: ExpeditionState): ExploreEvent[] {
   exp.fightGroups = [];
   exp.phase = 'explore';
   events.push(...completeHunts(exp), ...defeatBeats(exp, beaten));
+  // After the Hunts: a pattern that just completed one is not offered again.
+  offerSpoils(exp, beatenIds, xp);
   reveal(exp);
   events.push(...sightBeats(exp));
 

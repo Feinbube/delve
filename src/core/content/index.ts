@@ -20,7 +20,7 @@ export { ENEMIES } from './enemies';
 export { PROPS } from './props';
 export { SKILLS } from './skills';
 export { STATUSES, SURFACES } from './statuses';
-export { SUMMONS } from './summons';
+export { SUMMONS, WHOLE_FIGHT } from './summons';
 export { CREW, DISCIPLINE_DEFS, STARTING_ROSTER, type CrewSeed, type DisciplineDef } from './crew';
 export * from './items';
 export * from './trees';
@@ -75,6 +75,8 @@ function lookup<T>(map: Map<string, T>, id: string, kind: string): T {
 }
 
 export const getSkill = (id: SkillId): SkillDef => lookup(skills, id, 'skill');
+/** Companion skills (pets, drones, minions): their summon starts every fight beside the user. */
+export const isCompanionSkill = (id: SkillId): boolean => skills.get(id)?.companion === true;
 export const getStatus = (id: StatusId): StatusDef => lookup(statuses, id, 'status');
 export const getSurface = (id: SurfaceId): SurfaceDef => lookup(surfaces, id, 'surface');
 export const getEnemy = (id: TemplateId): EnemyTemplate => lookup(enemies, id, 'enemy');

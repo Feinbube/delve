@@ -9,7 +9,12 @@ import type { SkillDef, SummonDef, UnitStats } from '../types';
  *   run by the AI. It lasts `duration` of its own turns.
  * - It collapses when its caster goes down, and casting the skill again replaces the pack.
  * - It never counts for victory or defeat, carries nothing to siphon and gives no XP.
+ * - Companions (pets, drones, minions) are summons that stay the whole fight: a unit with a
+ *   companion skill on its bar starts every fight with one beside it (combat/engine.ts).
  */
+
+/** A companion's duration: longer than any fight, so it stays until the fight ends. */
+export const WHOLE_FIGHT = 99;
 
 function stats(s: Partial<UnitStats> & Pick<UnitStats, 'maxHp' | 'defense'>): UnitStats {
   return { maxShield: 0, speed: 5, initiative: 1, accuracy: 3, power: 1, saves: { body: 0, reflex: 0, mind: 0 }, ...s };
@@ -202,5 +207,54 @@ export const SUMMON_SKILLS: SkillDef[] = [
     range: 4,
     effects: [{ type: 'summon', summon: 'phantom', duration: 2 }],
     tags: ['summon', 'psionic'],
+  }),
+  // Companions: pets, drones and minions that fight beside their owner from the first turn.
+  summonSkill({
+    id: 'wingman_drone',
+    name: 'Wingman Drone',
+    description: 'Companion: a Combat Drone (8 HP, arc caster) flies beside you from the start of every fight until it ends. Range 3: call it back if it falls.',
+    slot: 'utility',
+    discipline: 'engineer',
+    companion: true,
+    cooldown: 4,
+    range: 3,
+    effects: [{ type: 'summon', summon: 'combat_drone', duration: WHOLE_FIGHT }],
+    tags: ['summon', 'tech', 'companion'],
+  }),
+  summonSkill({
+    id: 'loyal_hound',
+    name: 'Loyal Hound',
+    description: 'Companion: an Attack Hound (12 HP, speed 7, claws and pounce) runs at your side from the start of every fight until it ends. Range 3: call it back if it falls.',
+    slot: 'utility',
+    discipline: 'marksman',
+    companion: true,
+    cooldown: 4,
+    range: 3,
+    effects: [{ type: 'summon', summon: 'war_hound', duration: WHOLE_FIGHT }],
+    tags: ['summon', 'companion'],
+  }),
+  summonSkill({
+    id: 'nurse_drone',
+    name: 'Nurse Drone',
+    description: 'Companion: a Medi-Drone (8 HP) heals and shields your side from the start of every fight until it ends. Range 3: call it back if it falls.',
+    slot: 'heal',
+    discipline: 'medic',
+    companion: true,
+    cooldown: 4,
+    range: 3,
+    effects: [{ type: 'summon', summon: 'medi_drone', duration: WHOLE_FIGHT }],
+    tags: ['summon', 'tech', 'companion'],
+  }),
+  summonSkill({
+    id: 'bound_thrall',
+    name: 'Bound Thrall',
+    description: 'Companion: a Risen Faithful (12 HP, shock maul) serves you from the start of every fight until it ends. Range 3: call it back if it falls.',
+    slot: 'utility',
+    discipline: 'psion',
+    companion: true,
+    cooldown: 4,
+    range: 3,
+    effects: [{ type: 'summon', summon: 'faithful', duration: WHOLE_FIGHT }],
+    tags: ['summon', 'psionic', 'companion'],
   }),
 ];

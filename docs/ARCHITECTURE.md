@@ -54,6 +54,7 @@ src/
                            med-gel, extraction
       fight.ts             Start a fight in place (detected or ambush), noise that sends
                            groups in earshot to look, end it (carry-over)
+      spoils.ts            After each won fight: take a pattern, loot or XP (secured spoils)
       results.ts           Apply an extraction or a wipe to the MetaState
       autopilot.ts         Plays a whole expedition with the AI (tests and the sim)
     setting/               Settings: the same game in sci-fi (default) or fantasy words
@@ -226,7 +227,15 @@ When the fight is won:
 - the map comes back with destroyed props gone and temporary surfaces burned out,
 - crew keep their HP; downed crew get up with 1 HP; shields and cooldowns reset,
 - siphoned patterns go into the haul and complete matching Hunt objectives,
-- defeated hostiles are removed and give XP.
+- defeated hostiles are removed and give XP,
+- a spoils offer is made (`expedition/spoils.ts`): one of a pattern from the beaten
+  rank-and-file foes, their loot, or the fight's XP again. Taken patterns and XP live in
+  `exp.spoils` and come home on a wipe too; `extractBlocker` waits for the choice.
+
+Out of combat, each tick heals every crew member by `regenPerTick` (5% of max HP); `moveParty`
+and `wait` report it as one `recovered` event. At fight start `createCombat` calls the
+summon of every companion skill (`SkillDef.companion`) on a unit's bar beside it, with a
+duration of `WHOLE_FIGHT`.
 
 ### Wind-ups and the siphon channel
 
