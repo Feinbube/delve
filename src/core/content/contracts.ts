@@ -261,8 +261,8 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 5519, rooms: 5, themes: ['hydroponics', 'cargo', 'medbay'], target: 'medbay' },
     groups: [
       { at: 0.3, members: ['rivet_drone', 'sentry_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'drone_scan' },
-      { at: 0.7, members: [named('sentry_drone', 'sentry'), 'rivet_drone', 'rivet_drone', 'rivet_drone'] },
-      { at: 1, members: ['sentry_drone', 'demolition_bot', 'rivet_drone', 'sentry_drone'] },
+      { at: 0.7, members: [named('sentry_drone', 'sentry'), 'rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'] },
+      { at: 1, members: ['sentry_drone', 'demolition_bot', 'rivet_drone', 'sentry_drone', 'rivet_drone'] },
     ],
     objectives: [
       { id: 'mireille', kind: 'rescue', primary: true, label: 'Rescue Mireille', item: 'Mireille', at: 1, xp: 120, rewards: [{ kind: 'recruit', crew: 'mireille' }, { kind: 'artifact', artifact: 'regen_moss' }] },
@@ -282,8 +282,8 @@ export const CONTRACTS: ContractDef[] = [
     threat: 3,
     site: { seed: 6637, rooms: 6, themes: ['cargo', 'fuel_depot', 'breached', 'reactor'], target: 'reactor', piece: 'vault' },
     groups: [
-      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'heist_lockdown' },
-      { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone', 'sentry_drone'] },
+      { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'heist_lockdown' },
+      { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone'] },
       { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'], piece: true },
     ],
     objectives: [
