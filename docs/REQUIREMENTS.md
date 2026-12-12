@@ -43,7 +43,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5; 6–7 for tier 4; 7 for tier 5, 8 for the finale), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
+| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5; 6–7 for tier 4; 7–8 for tier 5 and the finale), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
 | CON-2 | The bounty board shows available contracts with every reward, its XP, the threat, the named targets and the party size. | Must | ✅ |
 | CON-3 | Objectives are Hunt (capture a pattern from a named foe), Retrieve (pick up an item) or Rescue (reach a recruit). One is primary; others optional. | Must | ✅ |
 | CON-4 | No random rewards. Every reward is listed before the contract starts. | Must | ✅ |

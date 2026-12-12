@@ -116,7 +116,7 @@ launch, so a contract never changes under you.
 | The Choir (cult) | Thralls, mind-breakers, priests | Psion skills |
 | **The Hollow** | Crews that came back through the void gate: husks, drifters, wardens, menders, engines, seers, the Hollow King | Void runes and relics (their void skills can't be siphoned) |
 | **Ironmark Company** | Mercenaries in good armour: troopers, shieldbearers, marksmen, breachers, corpsmen, operators with drones, exo-frames, officers calling fire missions, the Iron Marshal | Disciplined squad skills: Pin Down, Kill Order, Shield Bash, Hold the Line, Breaching Charge, Trauma Injector; elites Hailstorm and Fire Mission |
-| **The Lattice** | Precursor crystal constructs guarding the gate's builders' tombs: shardlings, sentinels, resonators, weavers, encasers, colossi, the Curator, the Architect. Hard against energy, brittle against kinetic | Crystal skills: Crystal Shard, Prism Beam, Refraction Ward, Resonance Pulse, Encase and Shatter Strike (freeze, then break), Lattice Mend; elites Stellar Lance, Crystal Eruption and Starfall |
+| **The Lattice** | Precursor crystal constructs guarding the gate's builders' tombs: shardlings, sentinels, resonators, weavers, encasers, colossi, the Curator, the Architect. Crystal resists energy; the glass shardlings shatter under kinetic hits | Crystal skills: Crystal Shard, Prism Beam, Refraction Ward, Resonance Pulse, Encase and Shatter Strike (freeze, then break), Lattice Mend; elites Stellar Lance, Crystal Eruption and Starfall |
 
 The Hollow arrive at tier 2 (The Pale Regent's Wake) and lead to the endgame: Gate
 Station Kestrel pays the Core Mk IV, then three tier-4 contracts run through the gate to
@@ -128,7 +128,7 @@ took over).
 **The campaign (M5).** The Ironmark Company jumps salvage claims from tier 2 and runs to
 the Iron Marshal at tier 4; the Lattice wake at tier 3 (the Glass Tomb, where Dr. Isolde
 Rhee joins) and lead through the Walking Door to the Curator's Archive, which needs the
-Hollow King dead and pays the Core Mk V. Tier 5 (threat 7) closes every story: the
+Hollow King dead and pays the Core Mk V. Tier 5 (threat 7–8) closes every story: the
 Company Blockade, Free Port Halcyon, the Last Hymn, the Leviathan, the War Foundry and
 the Vault of Stars. The Company Blockade, the Vault of Stars and the Last Hymn open the
 finale, **The Heart of the Gate** (threat 8): the Lattice and the Hollow together, the
@@ -548,11 +548,39 @@ Targets:
 Levers: contract threat (hostile HP, power, accuracy, defense and saves, see Contracts),
 group sizes, the XP curve (see Crew), the difficulty setting. Group sizes now: tutorials
 2–3 members, the rest of tier 1 4–5 (against a party of 3–4), tier 2 4–6 (party of 4),
-tier 3 3–6 (party of 5), tier 4 4–6 (party of 6); set-piece groups keep the size their
-room was drawn for.
+tier 3 3–6 (party of 5), tier 4 4–6 (party of 6), tier 5 4–6 (party of 6); set-piece
+groups keep the size their room was drawn for.
 `npm run sim -- --difficulty veteran` plays at another setting.
 
-**Where it stands** (after M3, 12 campaigns: seeds 1–3 × 4, standard difficulty): every
+**Where it stands** (after M5, 12 campaigns: seeds 1–12, standard difficulty): every
+campaign finishes all 55 contracts, in 75–85 expeditions, the crew ending at level 10–11
+on average (the late tiers at 11–12). First-try success with the AI by tier, averaged over
+contracts: **87% / 84% / 60% / 86% / 76%**. Tier 3 fails on hunts (the Scrap Baron's
+Throne 25%; Apex, the Choir, the Voice of the Signal 42%) and on wipes (the Ironmark
+Redoubt and the Glass Tomb 58%, about 30% of tries wiping). Tier 5 runs from the Vault of
+Stars and the War Foundry (100%) down through the Leviathan (50%, 45% of tries wipe) to
+the finale: the Heart of the Gate comes home on the first try in half the campaigns, and
+56% of its tries wipe.
+
+What M5 changed:
+
+- **The Lattice took double damage from kinetic hits**, the crew's most common damage
+  type, so every new Lattice contract came home on the first try. Only the glass
+  shardlings are vulnerable now; the standards resist energy, and Encase + Shatter
+  Strike is the way in.
+- **The Ironmark rank and file carried two or three skills** where scavengers carry
+  four. Each standard got one more damaging skill (troopers and marksmen +1 power,
+  hirelings a grenade).
+- **Bigger groups** on the new tier-3 contracts (5–6) and in tier 5 (6 in most groups),
+  threat 5 for the two new tier-2 contracts and the Glass Tomb at 6. The Last Hymn, the
+  Leviathan and the War Foundry, still at 100% after that, went to threat 8 (level with
+  the finale).
+- **Pulled back:** Free Port Rising, whose boss is a Scrap Baron, wiped 68% of its tries
+  with one more member; the finale lost two middle-group members when the Lattice got
+  tougher. Bigger groups alone did not move the new contracts: the templates were the
+  problem.
+
+After M3 (12 campaigns: seeds 1–3 × 4, standard difficulty): every
 campaign finishes all 39 contracts, in 59–70 expeditions. Fights average 3–10 rounds per
 contract (most 4–8). First-try success with the AI by tier: **89% / 82% / 45% / 85%**; tier 1
 without the tutorials **82%**. Tier 3 fails on hunts (the Scrap Baron's Throne and Apex, 17%

@@ -177,7 +177,7 @@ finale with an ending, and a ship that keeps growing to the end.
    kill house, a command deck, the prism hall, the star vault, the Heart of the Gate).
    Thirteen set pieces in all, each used by a contract.
 4. **5d Tier 5 and the ending** ✅: the Curator's Archive pays the Core Mk V (party of
-   six, +4 shield for everyone). Six tier-5 contracts at threat 7 close every faction's
+   six, +4 shield for everyone). Six tier-5 contracts at threat 7–8 close every faction's
    story (the Company Blockade, Free Port Halcyon, the Last Hymn, the Leviathan, the War
    Foundry, the Vault of Stars) with two new bosses (the Leviathan, the Architect) and the
    elites Maw of the Deep and Starfall. Three of them open the finale, the Heart of the
@@ -191,7 +191,11 @@ finale with an ending, and a ship that keeps growing to the end.
    layout is known on arrival; Fabricator; Armory: +1 power; Psi Lab; Training Deck: the
    crew aboard get half the XP). The ship screen lists each refit under its room; the
    debrief shows bench XP and escape-pod XP.
-6. **5f Balance and docs** ✅: see Balance targets in DESIGN.md.
+6. **5f Balance and docs** ✅: 44 simulated campaigns over three rounds of tuning. The
+   Lattice lost their kinetic weakness (all but the shardlings), Ironmark troopers got
+   more skills, new groups grew, and three tier-5 contracts went to threat 8. Every
+   campaign finishes all 55 contracts in 75–85 expeditions; first try by tier 87% / 84% /
+   60% / 86% / 76%, the finale 50%. Details under Balance targets in DESIGN.md.
 
 ## Later 🔭
 
