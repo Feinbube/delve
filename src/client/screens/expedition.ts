@@ -47,6 +47,11 @@ import {
   type Vec,
 } from '../../core';
 import type { App, Screen } from '../app';
+import { audio } from '../audio/engine';
+import { music } from '../audio/music';
+import { settingsButton } from './settings';
+import type { Mood } from '../audio/compose';
+import type { SfxId } from '../audio/sfx';
 import { spriteImg } from '../art/pixels';
 import { crewSprite } from '../art/sprites';
 import { ROOM_FLOORS, THEMES, TILE } from '../art/terrain';
@@ -163,7 +168,7 @@ export class ExpeditionScreen implements Screen {
     };
     this.world = new WorldRenderer(() => this.exp.map, theme, this.contract.site.seed, floorAt);
     this.fog = new FogLayer(exp.map.width, exp.map.height);
-    this.director = new Director(this.vm, this.fx, { onEvent: (e) => this.hud?.onEvent(e) });
+    this.director = new Director(this.vm, this.fx, { onEvent: (e) => this.hud?.onEvent(e), sound: (id, at, gain) => this.sound(id, at, gain) });
 
     const canvas = this.world.canvas;
     canvas.className = 'world';
@@ -226,6 +231,31 @@ export class ExpeditionScreen implements Screen {
     this.frame = requestAnimationFrame(this.loop);
   }
 
+  /** Play a sound, panned by where it happens on screen. */
+  sound(id: SfxId, at?: { x: number; y: number }, gain = 1): void {
+    if (!at) {
+      audio.play(id, { gain });
+      return;
+    }
+    const { w, h: hh } = this.viewSize();
+    const dx = (at.x - this.cam.x) / Math.max(1, w / 2);
+    const dy = (at.y - this.cam.y) / Math.max(1, hh / 2);
+    // Off-screen sounds are quieter, but never silent.
+    const off = Math.max(0, Math.hypot(dx, dy) - 1);
+    audio.play(id, { pan: Math.max(-1, Math.min(1, dx)) * 0.7, gain: gain / (1 + off) });
+  }
+
+  /** Explore music between fights; combat music in one, heavier when a boss stands in it. */
+  private mood(): Mood {
+    const combat = this.exp.combat;
+    if (!this.hud || !combat || combat.outcome !== 'ongoing') return 'explore';
+    return combat.units.some((u) => u.faction === 'hostile' && u.tier === 'boss' && u.state !== 'dead') ? 'boss' : 'combat';
+  }
+
+  private tilePt(p: Vec): { x: number; y: number } {
+    return { x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 };
+  }
+
   dispose(): void {
     this.disposed = true;
     window.clearTimeout(this.commsTimer);
@@ -247,6 +277,7 @@ export class ExpeditionScreen implements Screen {
     this.last = now;
     this.director.update(now);
     this.fx.update(dt);
+    music.setMood(this.mood());
     this.panWithKeys(dt);
     if (this.playback.length > 0 || this.stepUntil > 0) this.stepPlayback(now);
     else if (this.pendingFight && !this.director.busy) this.beginPendingFight();
@@ -476,7 +507,10 @@ export class ExpeditionScreen implements Screen {
         }
         this.revealAround(e.moves.map((m) => m.to));
         const lead = e.moves.find((m) => m.id === this.selected) ?? e.moves[0];
-        if (lead) this.focus(lead.to);
+        if (lead) {
+          this.focus(lead.to);
+          this.sound('step', this.tilePt(lead.to), this.exp.sneaking ? 0.35 : 0.7);
+        }
         // Hostiles walking out of sight need no time on screen.
         if (this.stepFrom.size > 0) {
           this.stepUntil = now + STEP_MS;
@@ -542,6 +576,7 @@ export class ExpeditionScreen implements Screen {
           this.fx.ring({ x: c.pos.x * TILE + 8, y: c.pos.y * TILE + 8 }, 2, 16, '#ffd24a', 600);
           this.fx.float(def.kind === 'rescue' ? 'RESCUED' : 'GOT IT', '#ffd24a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 1200, 12);
         }
+        this.sound('objective');
         this.hint('collected');
         return;
       }
@@ -550,6 +585,7 @@ export class ExpeditionScreen implements Screen {
         const crew = this.exp.crew.find((c) => c.id === e.crewId)!;
         this.toast(`${hst.name} spotted ${crew.name}!`, 'warn');
         this.fx.float('!', '#ff6b5a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 6 }, 900, 8);
+        this.sound('alarm', this.tilePt(hst.pos));
         this.hint('spotted');
         return;
       }
@@ -561,6 +597,7 @@ export class ExpeditionScreen implements Screen {
         this.vm.openDoor(vecKey(e.pos), performance.now());
         const i = e.pos.y * this.exp.map.width + e.pos.x;
         if (this.exp.hostiles.some((x) => x.id === e.by) && this.visible.has(i)) this.toast('A door slides open.', 'warn');
+        if (this.visible.has(i) || this.exp.crew.some((c) => c.id === e.by)) this.sound('door', this.tilePt(e.pos));
         return;
       }
       case 'fightEnded':
@@ -569,11 +606,13 @@ export class ExpeditionScreen implements Screen {
       case 'healed': {
         const c = this.exp.crew.find((x) => x.id === e.crewId)!;
         this.fx.float(`+${e.amount}`, '#7dff9a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 900);
+        this.sound('heal', this.tilePt(c.pos));
         return;
       }
       case 'parley': {
         const hst = this.exp.hostiles.find((x) => x.id === e.hostileId);
         if (hst) this.fx.float('?', '#ffd24a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 6 }, 1100, 10);
+        this.sound('parley', hst ? this.tilePt(hst.pos) : undefined);
         return;
       }
       case 'parleyed': {
@@ -610,6 +649,7 @@ export class ExpeditionScreen implements Screen {
         this.toast(`${c.name} picks up ${e.count} ${item.name}${e.count > 1 ? 's' : ''}.`, 'info', e.item);
         this.fx.ring({ x: c.pos.x * TILE + 8, y: c.pos.y * TILE + 8 }, 2, 12, '#f0a04a', 500);
         this.fx.float(`+${e.count} ${item.name.toUpperCase()}`, '#f0a04a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 1100, 10);
+        this.sound('pickup', this.tilePt(c.pos));
         return;
       }
       default:
@@ -705,6 +745,7 @@ export class ExpeditionScreen implements Screen {
   private toggleSneak(): void {
     if (this.busy) return;
     setSneaking(this.exp, !this.exp.sneaking);
+    this.sound(this.exp.sneaking ? 'sneak' : 'click');
     this.app.persist();
     this.syncExplore(performance.now());
     this.toast(this.exp.sneaking ? `Sneaking: hostiles notice you only within ${SNEAK_SIGHT} tiles, but patrols move twice per step.` : 'Walking again.', 'info');
@@ -742,6 +783,7 @@ export class ExpeditionScreen implements Screen {
     if (this.busy) return;
     const same = this.mode.kind === 'ambush' && this.mode.skillId === skillId;
     this.setMode(same ? { kind: 'move' } : { kind: 'ambush', skillId });
+    if (!same) this.sound('select');
   }
 
   private handleClick(tile: Vec, shift: boolean): void {
@@ -760,18 +802,21 @@ export class ExpeditionScreen implements Screen {
       const blocked = ambushBlocker(this.exp, this.selected, skillId, tile);
       if (blocked) {
         this.toast(blocked, 'warn');
+        this.sound('error');
         return;
       }
       const { start, opening } = ambush(this.exp, this.selected, skillId, tile);
       this.mode = { kind: 'move' };
       this.app.persist();
       this.toast('Ambush! They lose their first turn.', 'capture');
+      this.sound('alarm', this.tilePt(tile), 0.6);
       this.pendingFight = { opening: start, extra: opening };
       return;
     }
     const plan = this.planFor(tile, shift);
     if (!plan?.reachable) {
       this.toast("Can't get there.", 'warn');
+      this.sound('error');
       return;
     }
     this.snapshotHostiles();
@@ -954,6 +999,7 @@ export class ExpeditionScreen implements Screen {
         ),
         h('button', { class: 'small', title: 'Wait (Z): stand still while patrols walk on.', onclick: () => this.waitTicks() }, 'Wait'),
         h('button', { class: `small${this.showSight ? ' on' : ''}`, onclick: () => ((this.showSight = !this.showSight), this.renderTop()) }, 'Sight cones'),
+        settingsButton(),
       ),
     );
   }
@@ -1112,6 +1158,7 @@ export class ExpeditionScreen implements Screen {
       .slice(0, 2)
       .toUpperCase();
     this.comms.className = `comms${crew ? ' crew' : ''}`;
+    this.sound('comms');
     this.comms.append(
       crew ? spriteImg(crewSprite(crew.discipline), 3, 'px portrait') : h('div', { class: 'comms-badge' }, initials),
       h('div', { class: 'comms-text' }, h('b', null, e.speaker), h('span', null, e.line)),

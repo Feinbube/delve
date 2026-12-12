@@ -1,11 +1,19 @@
 import { getCrewSeed, getContract, getSkill, rewardLabel, type ExpeditionResult } from '../../core';
 import type { App } from '../app';
+import { audio } from '../audio/engine';
+import { music } from '../audio/music';
 import { h } from '../dom';
 import { icon } from './combatHud';
 
 export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
   const extracted = result.outcome === 'extracted';
   const contract = getContract(result.contractId);
+  music.setMood('hub');
+  if (extracted) {
+    audio.play('launch');
+    if (result.completed) window.setTimeout(() => music.sting('victory'), 900);
+    if (result.levelUps.length > 0) window.setTimeout(() => audio.play('levelup'), result.completed ? 2600 : 1200);
+  }
   return h(
     'div',
     { class: 'screen debrief' },

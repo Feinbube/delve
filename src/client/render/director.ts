@@ -17,6 +17,8 @@ import {
   type DamageType,
   type Vec,
 } from '../../core';
+import { damageSound, landingSound, reactionSound, skillSound, statusSound, surfaceSound } from '../audio/cues';
+import type { SfxId } from '../audio/sfx';
 import { TILE } from '../art/terrain';
 import type { Effects, Pt } from './fx';
 import type { ViewModel } from './view';
@@ -54,6 +56,8 @@ const center = (p: Vec): Pt => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE
 export interface DirectorHooks {
   /** Called when an event's moment comes (log lines, DOM banners). */
   onEvent?: (e: CombatEvent) => void;
+  /** Play a sound effect, placed at a point of the map (for stereo). */
+  sound?: (id: SfxId, at?: Pt, gain?: number) => void;
 }
 
 export class Director {
@@ -108,6 +112,10 @@ export class Director {
     });
   }
 
+  private sfx(id: SfxId | null, at?: Pt, gain?: number): void {
+    if (id) this.hooks.sound?.(id, at, gain);
+  }
+
   private unitPt(id: string): Pt {
     const u = this.vm.unit(id);
     return u ? { x: u.x * TILE + TILE / 2, y: u.y * TILE + TILE / 2 - 4 } : { x: 0, y: 0 };
@@ -130,11 +138,17 @@ export class Director {
         this.advance(e.round === 1 ? 0 : 250);
         return;
       case 'turnStarted':
-        this.at(0, () => (vm.activeId = e.unitId));
+        this.at(0, () => {
+          vm.activeId = e.unitId;
+          if (state.units.find((u) => u.id === e.unitId)?.faction === 'crew') this.sfx('turn', this.unitPt(e.unitId), 0.7);
+        });
         this.advance(120);
         return;
       case 'turnSkipped':
-        this.at(0, () => fx.float(e.reason === 'surprised' ? 'SURPRISED' : 'STUNNED', '#ffe066', this.unitPt(e.unitId)));
+        this.at(0, () => {
+          fx.float(e.reason === 'surprised' ? 'SURPRISED' : 'STUNNED', '#ffe066', this.unitPt(e.unitId));
+          this.sfx('debuff', this.unitPt(e.unitId));
+        });
         this.advance(450);
         return;
       case 'windup': {
@@ -144,6 +158,7 @@ export class Director {
           fx.float(siphon ? 'CHANNELLING' : `${getSkill(e.skillId).name.toUpperCase()}!`, siphon ? '#f3c6ff' : '#ff8a6a', { x: from.x, y: from.y - 8 }, 1100, 10);
           fx.ring(from, 3, 14, siphon ? '#c07cff' : '#ff6b5a', 500);
           fx.light(from, 22, siphon ? '#c07cff' : '#ff5a4a', 700, 0.8);
+          this.sfx(siphon ? 'siphon' : 'windup', from);
           if (siphon && e.targetUnitId) fx.beam(from, this.unitPt(e.targetUnitId), '#9a4ae0', '#f3c6ff', 900, 'tether');
         });
         this.advance(520);
@@ -154,6 +169,7 @@ export class Director {
           const at = this.unitPt(e.unitId);
           fx.float('INTERRUPTED', '#ffffff', { x: at.x, y: at.y - 8 }, 1100, 12);
           fx.burst(at, ['#ffffff', '#ffe066'], 10, 40, { life: 350 });
+          this.sfx('interrupt', at);
         });
         this.advance(420);
         return;
@@ -161,7 +177,10 @@ export class Director {
         const steps = e.path;
         const per = 85;
         let origin: Vec | null = null;
+        const walker = state.units.find((u) => u.id === e.unitId);
+        const silent = !walker || walker.sourceId.includes('drone') || walker.sourceId === 'phantom' || walker.sourceId === 'voice_of_the_signal';
         steps.forEach((step, i) => {
+          if (!silent && i % 2 === 0) this.at(i * per, () => this.sfx('step', this.unitPt(e.unitId), 0.6));
           this.tween(i * per, per, (p) => {
             const u = vm.unit(e.unitId);
             if (!u) return;
@@ -183,13 +202,17 @@ export class Director {
           u.x = e.from.x + (e.to.x - e.from.x) * q;
           u.y = e.from.y + (e.to.y - e.from.y) * q;
         });
-        this.at(0, () => fx.burst(center(e.from), ['#8a96a8', '#5c6878'], 6, 40, { life: 400 }));
+        this.at(0, () => {
+          fx.burst(center(e.from), ['#8a96a8', '#5c6878'], 6, 40, { life: 400 });
+          this.sfx('shove', center(e.from));
+        });
         this.advance(180);
         return;
       }
       case 'teleported':
         this.at(0, () => {
           fx.burst(this.unitPt(e.unitId), ['#f3c6ff', '#c07cff'], 14, 60, { life: 500 });
+          this.sfx('teleport', this.unitPt(e.unitId));
           const u = vm.unit(e.unitId);
           if (u) u.alpha = 0;
         });
@@ -207,25 +230,35 @@ export class Director {
         this.advance(320);
         return;
       case 'dashed':
-        this.at(0, () => fx.float('DASH', '#9df0ff', this.unitPt(e.unitId), 700));
+        this.at(0, () => {
+          fx.float('DASH', '#9df0ff', this.unitPt(e.unitId), 700);
+          this.sfx('dash', this.unitPt(e.unitId));
+        });
         this.advance(150);
         return;
       case 'skillUsed':
         this.skillVisual(e, state);
         return;
       case 'reactionAttack':
-        this.at(0, () => fx.float('REACTION', '#ffb347', this.unitPt(e.unitId), 800));
+        this.at(0, () => {
+          fx.float('REACTION', '#ffb347', this.unitPt(e.unitId), 800);
+          this.sfx(skillSound(getSkill(e.skillId)) ?? 'melee', this.unitPt(e.unitId));
+        });
         this.lunge(e.unitId, e.targetId, 0);
         this.advance(160);
         return;
       case 'attackRoll':
         if (!e.hit) {
-          this.at(0, () => fx.float('MISS', '#9aa4b1', this.unitPt(e.targetId)));
+          this.at(0, () => {
+            fx.float('MISS', '#9aa4b1', this.unitPt(e.targetId));
+            this.sfx('miss', this.unitPt(e.targetId));
+          });
           this.advance(220);
         } else if (e.crit) {
           this.at(0, () => {
             fx.float('CRIT!', '#ffe066', this.unitPt(e.targetId), 1000, 18);
             fx.addShake(2, 220);
+            this.sfx('crit', this.unitPt(e.targetId));
           });
           this.advance(80);
         } else this.advance(40);
@@ -247,6 +280,7 @@ export class Director {
           if (e.hpLost > 0 || e.shieldLost === 0) fx.float(`-${e.hpLost}`, e.hpLost >= 10 ? '#ff4b4b' : '#ff8a7a', at, 900, 16);
           fx.burst(at, DAMAGE_COLORS[e.damageType], 6 + Math.min(10, e.hpLost), 70, { life: 450, gravity: 120 });
           if (e.hpLost >= 8) fx.addShake(e.hpLost >= 14 ? 3 : 2, 200);
+          this.sfx(damageSound(e.hpLost, e.shieldLost), at);
         });
         this.advance(110);
         return;
@@ -258,6 +292,7 @@ export class Director {
           const at = this.unitPt(e.unitId);
           fx.float(`+${e.amount}`, '#7dff9a', at);
           fx.burst(at, ['#7dff9a', '#d9ffe3'], 10, 30, { life: 700, gravity: -40 });
+          this.sfx('heal', at);
         });
         this.advance(140);
         return;
@@ -269,6 +304,7 @@ export class Director {
           const at = this.unitPt(e.unitId);
           fx.float(`+${e.amount}`, '#62d7ff', at);
           fx.ring({ x: at.x, y: at.y + 6 }, 3, 9, '#62d7ff', 400);
+          this.sfx('shield', at);
         });
         this.advance(140);
         return;
@@ -279,6 +315,7 @@ export class Director {
           if (!u || u.statuses.includes(e.status)) return;
           u.statuses.push(e.status);
           fx.float(getStatus(e.status).name, statusColor(e.status), { ...this.unitPt(e.unitId), y: this.unitPt(e.unitId).y - 8 }, 1000, 10);
+          this.sfx(statusSound(e.status), this.unitPt(e.unitId), 0.8);
         });
         this.advance(80);
         return;
@@ -294,6 +331,7 @@ export class Director {
             vm.setSurface(p.x, p.y, e.surface, now);
             if (Math.random() < 0.5) fx.burst(center(p), surfaceSplash(e.surface), 3, 25, { life: 400 });
           }
+          if (e.tiles[0]) this.sfx(surfaceSound(e.surface), center(e.tiles[0]), 0.6);
         });
         this.advance(140);
         return;
@@ -308,6 +346,7 @@ export class Director {
             p.shake = 1;
           }
           fx.burst(center(e.pos), ['#ffe9b0', '#ffb347'], 6, 60, { life: 300, gravity: 150 });
+          this.sfx('clank', center(e.pos));
         });
         this.advance(60);
         return;
@@ -315,6 +354,7 @@ export class Director {
         this.at(0, (now) => {
           vm.openDoor(`${e.pos.x},${e.pos.y}`, now);
           fx.burst(center(e.pos), ['#8a96a8', '#c9d3e0'], 5, 40, { life: 300 });
+          this.sfx('door', center(e.pos));
         });
         this.advance(120);
         return;
@@ -322,6 +362,7 @@ export class Director {
         this.at(0, () => {
           vm.props.delete(`${e.pos.x},${e.pos.y}`);
           fx.burst(center(e.pos), ['#8a96a8', '#5c6878', '#3a4352'], 12, 90, { life: 700, gravity: 200, size: 1 });
+          this.sfx('clank', center(e.pos));
         });
         this.advance(40);
         return;
@@ -331,6 +372,7 @@ export class Director {
       case 'interacted':
         this.at(0, () => {
           fx.float(getProp(e.propId).interaction?.verb ?? 'USE', '#ffe066', this.unitPt(e.unitId), 900);
+          this.sfx('switch', center(e.pos));
           const p = vm.props.get(`${e.pos.x},${e.pos.y}`);
           if (p) {
             p.used = true;
@@ -345,6 +387,7 @@ export class Director {
           this.at(0, () => {
             fx.float('LEDGE!', '#ffb347', this.unitPt(e.unitId), 900);
             fx.addShake(2, 200);
+            this.sfx('hit', this.unitPt(e.unitId));
           });
           this.advance(250);
         } else {
@@ -361,7 +404,10 @@ export class Director {
             u.oy = p * 6;
             u.alpha = 1 - p;
           });
-          this.at(140, () => fx.float('LOST TO THE VOID', '#9df0ff', center(e.at), 1300, 18));
+          this.at(140, () => {
+            fx.float('LOST TO THE VOID', '#9df0ff', center(e.at), 1300, 18);
+            this.sfx('fall', center(e.at));
+          });
           this.at(660, () => {
             const u = vm.unit(e.unitId);
             if (u) u.gone = true;
@@ -375,6 +421,7 @@ export class Director {
           if (u) u.state = 'downed';
           fx.float('DOWN', '#ff4b4b', this.unitPt(e.unitId), 1100, 18);
           fx.addShake(2, 200);
+          this.sfx('downed', this.unitPt(e.unitId));
         });
         this.advance(260);
         return;
@@ -385,6 +432,7 @@ export class Director {
           u.state = 'dead';
           u.flash = 1;
           u.flashColor = '#ffffff';
+          this.sfx('death', this.unitPt(e.unitId));
         });
         this.tween(80, 380, (p) => {
           const u = vm.unit(e.unitId);
@@ -406,6 +454,7 @@ export class Director {
             u.hp = e.hp;
           }
           fx.float('BACK UP', '#7dff9a', this.unitPt(e.unitId), 1000);
+          this.sfx('revive', this.unitPt(e.unitId));
           fx.ring(this.unitPt(e.unitId), 2, 10, '#7dff9a', 400);
         });
         this.advance(240);
@@ -418,6 +467,7 @@ export class Director {
             u.flashColor = '#ffd98a';
           }
           fx.float(getArtifact(e.artifactId).name.toUpperCase(), '#ffd98a', this.unitPt(e.unitId), 1000);
+          this.sfx('chime', this.unitPt(e.unitId));
           fx.ring(this.unitPt(e.unitId), 2, 12, '#ffd98a', 400);
         });
         this.advance(180);
@@ -433,6 +483,7 @@ export class Director {
           const pt = this.unitPt(e.unitId);
           fx.ring(pt, 2, 14, v.flashColor, 450);
           fx.burst(pt, [v.flashColor, '#ffffff'], 10, 40, { life: 450, gravity: -20 });
+          this.sfx('summon', pt, 0.7);
         });
         this.tween(0, 320, (p) => {
           const u = vm.unit(e.unitId);
@@ -446,6 +497,7 @@ export class Director {
           if (!u || u.gone) return;
           u.state = 'dead';
           fx.ring(this.unitPt(e.unitId), 2, 12, '#c9d3e0', 400);
+          this.sfx('unsummon', this.unitPt(e.unitId));
         });
         this.tween(0, 360, (p) => {
           const u = vm.unit(e.unitId);
@@ -470,6 +522,7 @@ export class Director {
             u.flashColor = '#e0a0ff';
           }
           fx.ring(this.unitPt(e.unitId), 2, 14, '#e0a0ff', 500);
+          this.sfx('chime', this.unitPt(e.unitId));
         });
         this.advance(200);
         return;
@@ -512,9 +565,11 @@ export class Director {
     const colors = damage?.type === 'damage' ? DAMAGE_COLORS[damage.damageType] : skill.effects.some((x) => x.type === 'heal' || x.type === 'revive') ? ['#7dff9a', '#d9ffe3'] : ['#9df0ff', '#ffffff'];
     const surface = skill.effects.find((x) => x.type === 'createSurface');
     const area = skill.targeting.area;
+    const sound = skillSound(skill);
     this.at(0, () => {
       const u = this.vm.unit(e.unitId);
       if (u && e.target.x !== Math.round(u.x)) u.facing = e.target.x > u.x ? 1 : -1;
+      this.sfx(sound, from);
     });
 
     if (skill.targeting.kind === 'self') {
@@ -580,6 +635,7 @@ export class Director {
     this.at(travel, () => {
       const r = area?.shape === 'circle' ? area.radius * TILE : 6;
       const burstColors = surface?.type === 'createSurface' ? surfaceSplash(surface.surface) : colors;
+      this.sfx(landingSound(skill), to);
       fx.ring(to, 2, r, burstColors[0]!, 400);
       fx.burst(to, burstColors, damage ? 26 : 14, damage ? 120 : 60, { life: 550, gravity: damage ? 100 : 0 });
       if (damage) {
@@ -613,6 +669,7 @@ export class Director {
       });
     });
     this.at(0, () => {
+      this.sfx(reactionSound(kind), center(tiles[0]!));
       if (kind === 'ignite') {
         fx.float('IGNITION', '#ffb347', center(tiles[0]!), 1200, 18);
         fx.addShake(2, 300);
@@ -640,6 +697,7 @@ export class Director {
         fx.addShake(radius > 24 ? 4 : 3, 380);
       }
       for (const t of tiles) fx.burst(center(t), colors, 2, 40, { life: 350 });
+      this.sfx(violent ? 'explosion' : element === 'cold' ? 'steam' : 'blast', c);
     });
     this.advance(violent ? 320 : 200);
   }
@@ -651,10 +709,12 @@ export class Director {
     this.at(0, () => {
       fx.beam(from, to, '#9a4ae0', '#f3c6ff', 700, 'tether');
       fx.light(to, 24, '#c07cff', 700, 0.9);
+      this.sfx('siphon', to);
     });
     for (let i = 0; i < 6; i++) this.at(i * 90, () => fx.stream(this.unitPt(e.targetId), this.unitPt(e.unitId), ['#f3c6ff', '#c07cff', '#ffffff'], 6));
     this.at(600, () => {
       fx.float(e.isNew ? 'PATTERN CAPTURED' : 'SIPHONED', '#f3c6ff', { x: to.x, y: to.y - 4 }, 1400, 18);
+      this.sfx(e.isNew ? 'capture' : 'chime', to);
       fx.ring(to, 2, 16, '#f3c6ff', 500);
       fx.light(to, 40, '#e0a0ff', 500, 1.2);
       fx.addShake(2, 250);

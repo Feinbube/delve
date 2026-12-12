@@ -477,3 +477,12 @@ canvas.world { display: block; }
 .epilogue { margin: 0.2rem auto 1rem; max-width: 560px; text-align: left; border-left: 3px solid var(--elite); padding: 0.3rem 0.8rem; background: rgba(255, 210, 74, 0.05); }
 .epilogue p { margin: 0.25rem 0; font-size: 0.9rem; line-height: 1.45; }
 .epilogue b { display: block; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--elite); }
+
+/* Settings panel (sound). */
+.settings-panel { position: fixed; z-index: 90; width: 270px; padding: 0.7rem 0.9rem; background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.settings-panel h4 { margin-top: 0; }
+.set-row { display: grid; grid-template-columns: 64px 1fr 30px; align-items: center; gap: 0.5rem; font-size: 0.8rem; margin: 0.35rem 0; }
+.set-row input[type='range'] { width: 100%; accent-color: var(--accent); }
+.set-row .set-value { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-align: right; }
+.set-row.check { grid-template-columns: 18px 1fr auto; }
+.set-row .key { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); border: 1px solid var(--line-2); padding: 0 0.3rem; }

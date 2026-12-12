@@ -50,6 +50,8 @@ import {
   type Vec,
 } from '../../core';
 import { skillIcon } from '../art/icons';
+import { audio } from '../audio/engine';
+import { music } from '../audio/music';
 import { spriteImg } from '../art/pixels';
 import { unitSprite } from '../art/sprites';
 import { append, clear, h } from '../dom';
@@ -232,6 +234,7 @@ export class CombatHud {
     const error = validateCommand(this.state, cmd);
     if (error) {
       this.host.toast(error, 'warn');
+      audio.play('error');
       return false;
     }
     const events = applyCommand(this.state, cmd);
@@ -337,6 +340,7 @@ export class CombatHud {
     const blocked = skillBlocker(this.state, unit, skillId);
     if (blocked) {
       this.host.toast(blocked, 'warn');
+      audio.play('error');
       return;
     }
     if (getSkill(skillId).targeting.kind === 'self') {
@@ -345,6 +349,7 @@ export class CombatHud {
     }
     const same = this.mode.kind === 'skill' && this.mode.skillId === skillId;
     this.setMode(same ? { kind: 'move' } : { kind: 'skill', skillId });
+    if (!same) audio.play('select');
     if (!same && skillId === SIPHON && validTargets(this.state, unit, getSkill(SIPHON)).length === 0) {
       this.host.toast('No foe within 2 tiles meets the siphon conditions. Wound one below half HP (stun or root elites), then close in.', 'capture');
     }
@@ -885,6 +890,7 @@ export class CombatHud {
     this.ended = true;
     const state = this.state;
     const won = state.outcome === 'victory';
+    music.sting(won ? 'victory' : 'defeat');
     const captures = state.siphoned.map((s) => {
       const by = state.units.find((u) => u.id === s.by);
       return h(

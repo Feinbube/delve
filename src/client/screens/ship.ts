@@ -1,9 +1,12 @@
 import { contractMedgel, CORE_TIERS, MODULES, partySize, SKILLS } from '../../core';
 import type { App, Screen } from '../app';
 import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipStation } from '../art/ship';
+import { audio } from '../audio/engine';
+import { music } from '../audio/music';
 import { h } from '../dom';
 import { renderBoard } from './board';
 import { renderCrew } from './crew';
+import { settingsButton } from './settings';
 import { renderArchive, renderShipStatus } from './stations';
 
 export type Station = ShipStation;
@@ -30,6 +33,7 @@ export class ShipScreen implements Screen {
 
   constructor(app: App) {
     const meta = app.meta;
+    music.setMood('hub');
     this.art = new ShipArt({
       crew: meta.roster.map((m) => ({ id: m.id, discipline: m.discipline })),
       core: meta.ship.core,
@@ -43,7 +47,9 @@ export class ShipScreen implements Screen {
     const c = this.art.canvas;
     c.className = 'ship-canvas';
     c.addEventListener('mousemove', (ev) => {
-      this.hover = this.spotAt(ev);
+      const spot = this.spotAt(ev);
+      if (spot && spot !== this.hover) audio.play('tick');
+      this.hover = spot;
       c.style.cursor = this.hover ? 'pointer' : 'default';
     });
     c.addEventListener('mouseleave', () => (this.hover = null));
@@ -76,6 +82,7 @@ export class ShipScreen implements Screen {
           res('Patterns', String(meta.known.length), 'known'),
         ),
         h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),
+        settingsButton(),
         h(
           'button',
           {
