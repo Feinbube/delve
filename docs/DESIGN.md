@@ -53,6 +53,147 @@ are in [USER_STORIES.md](USER_STORIES.md).
    Wipe: back to the ship with nothing from this contract.
 ```
 
+## The start: a playable life path 🔭
+
+**Today** a new game drops you on the Magpie with Rook and Sabine, a stocked store, the
+starting patterns in the archive and every station open. You never decide who you are, and
+the systems around the fights (skill tree, bar, belt, archive, hydroponics, modules) are
+never introduced: the first lesson waits inside the first contract.
+
+**Goal:** the first 20–30 minutes make you someone, teach the game by playing it, and end
+with you taking the Magpie. Whatever the prologue teaches, the tier-1 tutorials stop
+repeating.
+
+**Options weighed.** A character creator alone gives a face but no reason to care. A ship
+creator fights the story: the Magpie is named in over a hundred lines and drawn as the hub.
+A free crew creator would dilute the recruits, who are written characters with portraits,
+story lines and contracts of their own. A **life path** gives all three a place: a short
+creator for your face at the start, the life path's choices in the middle (each followed by
+playing what it led to), and the ship's choices at the end, once it is yours.
+
+### You: the captain
+
+- A crew member like any other: a class, levels, a skill tree, a bar, a belt, implant
+  sockets and an artifact socket. The captain fights, levels up and can stay aboard like
+  anyone else. Lines spoken by the party's leader are the captain's when they lead.
+- **The creator** (one screen, before the life path): a name and a face built from the
+  portrait parts the game already draws (skin, hair style and colour, eyes, eyewear, facial
+  hair, scars and tattoos, earring, headset), plus outfit and trim colours, which also
+  tint the captain's class sprite. A live preview, a Randomise button, and a mirror in the
+  crew quarters to change it later.
+- From the life path: a class (career), a small trait (origin) and a keepsake artifact
+  (the break).
+
+### The life path
+
+Three choices about your past, each followed by playing what it led to, then the ship:
+
+| Step | You choose | It decides | Then you play |
+|---|---|---|---|
+| 1. Born | Where you grew up (5 origins) | A trait, a parley tag, an old contact | — |
+| 2. Trained | What you did for a living (5 careers) | Your class and its four starting skills | Chapter 1: The last job (alone) |
+| 3. The break | What ended that life (4 breaks) | A keepsake artifact, which faction it is personal with | Chapter 2: Getting out (with Rook and Sabine) |
+| 4. The Magpie | Who comes with you: Rook or Sabine | Your first crewmate; the other one is your first contract | Chapter 3: Claiming the Magpie |
+| 5. The ship | A livery and the first repair | Hub and title colours; a small starting perk | — (the hub opens) |
+
+**Origins** (a trait worth about one stat point, and a tag that opens parley options):
+
+| Origin | Trait | Parley tag opens options with | Old contact |
+|---|---|---|---|
+| Dockside, the Drift | Streetwise: +1 initiative | Scavengers, dock crews | Moll |
+| Consortium habitat | Schooled: +1 accuracy | Ironmark, corporate security, synthetics on a contract | The Salvage Court |
+| Choir commune | Steady: +1 to Mind saves | The Choir | Ves'tari (her rescue becomes personal) |
+| Frontier colony | Hardy: +3 max HP | Xeno packs that haven't decided yet, colonists | The Hydroponics Guild |
+| Freighter-born | Void legs: +1 to Reflex saves | Free Traders, pilots, the Lane Authority | The Free Traders |
+
+**Careers** set the class: Belt Militia marine (Vanguard), bounty tracker (Marksman), yard
+engineer (Engineer), clinic medic (Medic), psi-sensitive (Psion).
+
+**Breaks** set a keepsake (a weak artifact, about half as strong as a contract's) and which
+faction's contracts mention you (a few extra story lines there):
+
+- *Claim-jumped:* the Ironmark Company took the ship you served on.
+- *The clan debt:* you took the fall for a scavenger clan.
+- *The void job:* a salvage run came back from the gate wrong.
+- *The tomb:* a survey crew went into crystal halls and you came out alone.
+
+### The chapters
+
+Three short contracts on hand-made sites (2–4 rooms, threat 1), never on the board. A wipe
+restarts the chapter; nothing is lost. Each chapter teaches a few things, through hints
+that fire when the thing first matters and "walk here" steps marked on the floor:
+
+1. **The last job** (alone): moving, the camera, fog of war, sight cones and being
+   spotted; the first fight (action, bonus action, movement, hit chance, cover, ending
+   the turn) with your four class skills. One map, five career versions of the job: the
+   marine holds a door, the tracker takes the high ground, the engineer sets off a fuel
+   cell, the medic stabilises a downed client, the psion stuns. It ends with the break.
+2. **Getting out** (with Rook and Sabine, met where the break left you: a Company brig, a
+   clan pen, a hulk gone Hollow, a crystal hall): selecting one crew member, doors that
+   block sight, a patrol's beat and sneaking past it, a parley (your origin's tag opens
+   an option), a supply cache and a thrown grenade, a chain reaction. At the end the
+   shuttle has room for two: you choose **Rook or Sabine**. The other holds the door and
+   is taken.
+3. **Claiming the Magpie** (the captain and the one you chose): a salvage ship adrift
+   with a dead reactor and scavengers aboard. Objectives and the haul, a named foe, props,
+   restarting the reactor (the Core Mk I) and sealing the airlock. The Magpie is yours.
+
+Then **the ship**: pick a livery (hull and trim colours for the hub and title art) and the
+first repair: patch hydroponics (a Lumen Vine: +1 med-gel), stock the lockers (+2 grenades,
++2 stims) or jury-rig the scanners (+1 tile of vision until a Sensor Suite replaces it).
+The name stays *Magpie*: it was painted on the hull when you found her, and the story uses
+it everywhere.
+
+### The first hour aboard
+
+- **A guided first visit:** the hub lights up one room at a time. Crew quarters first (the
+  prologue's XP put everyone at level 2: spend the first skill points, put the new skill
+  on the bar, pack the belt), then the bridge and the first contract.
+- **Shakedown Run becomes "Back for them":** the first contract rescues whoever stayed
+  behind, so the party is full (three) after one contract instead of four. Its movement
+  hints go; the prologue taught them.
+- **Firebug Nest, The Bruiser and Distress Beacon keep their lessons** (props and ambushes;
+  slotting the siphon and capturing; wind-ups, interrupts and rescues). The prologue leaves
+  them out on purpose, so the first contracts still have something new.
+- **Stations open as they matter:** the archive with the first capture or schematic,
+  hydroponics with the first plant, the modules panel with the first module. A sealed room
+  says what opens it.
+- **The captain's log:** a short checklist on the bridge for the first hours (spend
+  points, slot a new skill, take a contract, capture a skill, unlock it, install an
+  implant, restore a module). Items tick themselves; the log folds away when done.
+- **Hints are saved with the game:** seen once per save instead of once per visit, and
+  Settings can switch them off or reset them.
+
+### Quick start and old saves
+
+- **New game** asks: play the prologue (recommended for a first game) or **Quick start**:
+  the creator and the four choices on one screen, then straight to the hub with exactly
+  what the prologue would have given (crew, XP, keepsake, stores, repair).
+- Saves from before the prologue keep their crew and have no captain; everything that
+  reads the captain treats it as optional.
+
+### How it fits the code
+
+- Content: origins, careers, breaks and scenes in `content/lifepath.ts`; keepsakes in
+  `artifacts.ts`; the chapters in `contracts.ts`, marked `prologue` (never on the board).
+  All validated like the rest.
+- Rules: `progression/captain.ts` builds the captain from the choices. `MetaState` gains
+  `captain` (name, appearance as plain strings, choices, traits), `prologue` (the step
+  reached) and `seenHints`. Parley options gain `requires: { trait }`.
+- Maps: a hand-made layout the size of a whole site (the set-piece legend, no generated
+  rooms). New hint triggers (doors, sneaking, parleys, items, selecting a crew member) and
+  a "reach" beat for walk-here steps.
+- Client: the creator (live preview from `art/faces.ts`), a scene screen (narration,
+  portraits, options), the guided-hub overlay and the captain's log. No rules.
+- Tests: every combination of choices gives a valid captain; the autopilot finishes every
+  chapter for every career; quick start and the played prologue give the same save; every
+  scene speaker has a face. The sim starts campaigns from random life paths.
+
+**Risks:** length (each chapter 5–8 minutes, or the start drags); tier-1 balance, since the
+party is full after one contract instead of four and the captain can be any class (retune
+with the sim); five career versions of chapter 1, kept cheap by sharing one map and
+changing lines, hints and the objective.
+
 ## The ship (hub) ✅
 
 The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a room:

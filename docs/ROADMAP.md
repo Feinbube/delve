@@ -197,6 +197,30 @@ finale with an ending, and a ship that keeps growing to the end.
    campaign finishes all 55 contracts in 75–85 expeditions; first try by tier 87% / 84% /
    60% / 86% / 76%, the finale 50%. Details under Balance targets in DESIGN.md.
 
+## M6: The start 🔭
+
+Goal: a new game that makes you someone and teaches the game by playing it. A playable life
+path ends with you taking the Magpie (design: "The start" in DESIGN.md; requirements ONB).
+
+1. **6a The captain** (ONB-1, ONB-2): the player character as a crew member (`captain`),
+   an appearance stored as plain data, the creator screen (name, face with a live preview,
+   Randomise), the captain's class sprite tinted by their outfit. Old saves unaffected.
+2. **6b Life path data and scenes** (ONB-3, ONB-4): five origins, five careers, four
+   breaks and their keepsake artifacts as content; traits as parley requirements (a few
+   options added to existing parleys); the scene screen (narration, portraits, options).
+3. **6c Hand-made prologue sites** (ONB-5): whole-site layouts from the set-piece legend;
+   hint triggers for doors, sneaking, parleys, items and selecting a crew member; a
+   "reach" beat for walk-here steps; a wipe restarts the chapter.
+4. **6d The chapters and the ship** (ONB-5, ONB-6): The last job (one map, five career
+   versions), Getting out (the Rook-or-Sabine choice), Claiming the Magpie; then the
+   livery and the first repair.
+5. **6e The first hour aboard** (ONB-7, ONB-8): the guided first visit, stations that open
+   as they matter, the captain's log, hints saved with the game; Shakedown Run reworked
+   into "Back for them" (the rescue of whoever stayed behind).
+6. **6f Quick start, balance and docs** (ONB-9): one-screen quick start with the same
+   result as the prologue; the sim starts from random life paths; tier 1 retuned (the party is
+   full after one contract instead of four); a browser walkthrough of every career.
+
 ## Later 🔭
 
 - More recruits with personal contracts; crew banter between contracts.

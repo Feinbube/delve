@@ -168,6 +168,25 @@ overwhelmed.
 - Four tutorial contracts in tier 1, each with a hint when its mechanic first matters.
 - Traces to UX-6, CON-9.
 
+## Epic F: The start 🔭
+
+**F1. Become someone.** 🔭
+As a new player, I want to make my own captain and choose their past, so that the crew and
+the story are mine from the first minute.
+- A creator for name and face; three life-path choices that set class, trait and keepsake.
+- Traces to ONB-1, ONB-2, ONB-3.
+
+**F2. Learn by playing.** 🔭
+As a new player, I want the start to be a short story I play, so that I learn moving,
+fighting, sneaking and talking without reading a manual.
+- Three chapters of 5–8 minutes; each mechanic is introduced when it first matters.
+- Traces to ONB-5, ONB-7, ONB-8.
+
+**F3. Skip it next time.** 🔭
+As a returning player, I want a quick start that gives the same result, so that a second
+campaign starts at the board.
+- Traces to ONB-9.
+
 ## Epic E: Developer and balance
 
 **E1. Measure if fights are puzzles.** ✅
