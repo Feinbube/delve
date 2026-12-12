@@ -32,6 +32,7 @@ export * from './parleys';
 export * from './stories';
 export * from './lifepath';
 export * from './sites';
+export * from './factions';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();

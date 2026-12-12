@@ -18,6 +18,7 @@ import {
   MAX_NAME,
   ORIGINS,
   REPAIRS,
+  SETTINGS,
   type Appearance,
   type BreakId,
   type CareerId,
@@ -249,6 +250,32 @@ export class CreatorScreen implements Screen {
         h('h1', null, 'NEW CAPTAIN'),
         h('p', { class: 'muted' }, 'Who were you before the Magpie? Everything here is shown before you choose it. The face and name can be changed later at the mirror in the crew quarters.'),
         h('button', { class: 'small', onclick: () => this.app.closeCreator() }, 'Back'),
+      ),
+      h(
+        'section',
+        { class: 'panel creator-setting', 'data-keep-words': '' },
+        h('h2', null, 'Setting'),
+        h('p', { class: 'muted' }, 'The same game told two ways: only names, words and looks change.'),
+        h(
+          'div',
+          { class: 'part-chips' },
+          ...SETTINGS.map((s) =>
+            h(
+              'button',
+              {
+                class: `small part-chip${this.app.newSetting === s.id ? ' on' : ''}`,
+                title: s.blurb,
+                onclick: () => {
+                  this.app.pickSetting(s.id);
+                  audio.play('tick');
+                  this.render();
+                },
+              },
+              s.name,
+            ),
+          ),
+        ),
+        h('small', { class: 'muted' }, SETTINGS.find((s) => s.id === this.app.newSetting)!.blurb),
       ),
       h(
         'div',

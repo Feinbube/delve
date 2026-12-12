@@ -10,6 +10,7 @@ export * from './grid/map';
 export * from './grid/los';
 export * from './grid/path';
 export * from './content';
+export * from './setting';
 export * from './combat/state';
 export * from './combat/queries';
 export * from './combat/engine';

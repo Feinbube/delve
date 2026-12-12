@@ -11,6 +11,7 @@ import {
   markHintSeen,
   partySize,
   quickStart,
+  applySetting,
   recordLaunch,
   startExpedition,
   type BreakId,
@@ -23,6 +24,7 @@ import {
   type LiveryId,
   type MetaState,
   type RepairId,
+  type Setting,
 } from '../core';
 import { setCaptainLook } from './art/looks';
 import { clear } from './dom';
@@ -68,6 +70,8 @@ export class App {
   creator = false;
   /** No save was found: the title's Start opens the creator. */
   fresh: boolean;
+  /** The setting a new game will use (picked in the creator). */
+  newSetting: Setting = 'scifi';
   private screen: Screen | null = null;
   private lastKind = '';
 
@@ -76,6 +80,8 @@ export class App {
     this.meta = loaded.meta;
     this.notice = loaded.notice;
     this.fresh = loaded.fresh;
+    this.newSetting = this.meta.setting ?? 'scifi';
+    applySetting(this.newSetting);
     if (this.exp && this.exp.contractId === undefined) this.exp = null;
     this.crewId = this.meta.roster[0]?.id ?? null;
     this.resetParty();
@@ -195,6 +201,9 @@ export class App {
 
   closeCreator(): void {
     this.creator = false;
+    // The creator may have previewed the other setting: back to the save's.
+    this.newSetting = this.meta.setting ?? 'scifi';
+    applySetting(this.newSetting);
     this.title = true;
     this.refresh();
   }
@@ -226,8 +235,16 @@ export class App {
     this.refresh();
   }
 
+  /** The creator's setting choice: the creator re-renders in its words. */
+  pickSetting(setting: Setting): void {
+    this.newSetting = setting;
+    applySetting(setting);
+  }
+
   private replaceSave(meta: MetaState): void {
     wipeSave();
+    meta.setting = this.newSetting;
+    applySetting(this.newSetting);
     this.meta = meta;
     this.fresh = false;
     this.notice = null;

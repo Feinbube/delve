@@ -1,5 +1,6 @@
 import {
   ENEMIES,
+  FACTION_NAMES,
   getArtifact,
   getProp,
   getSkill,
@@ -9,19 +10,11 @@ import {
   MELEE,
   type CombatEvent,
   type CombatState,
-  type EnemyFaction,
   type SkillDef,
 } from '../core';
 
-export const FACTION_NAME: Record<EnemyFaction, string> = {
-  scavengers: 'Scavenger clans',
-  synthetics: 'Rogue synthetics',
-  xenos: 'Xeno brood',
-  cult: 'The Choir',
-  hollow: 'The Hollow',
-  ironmark: 'Ironmark Company',
-  lattice: 'The Lattice',
-};
+/** Faction display names (from the core, so the setting can rename them). */
+export const FACTION_NAME = FACTION_NAMES;
 
 
 export const COST_LABEL = { action: 'Action', bonus: 'Bonus' } as const;

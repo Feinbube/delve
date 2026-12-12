@@ -56,11 +56,18 @@ src/
                            groups in earshot to look, end it (carry-over)
       results.ts           Apply an extraction or a wipe to the MetaState
       autopilot.ts         Plays a whole expedition with the AI (tests and the sim)
+    setting/               Settings: the same game in sci-fi (default) or fantasy words
+      index.ts             applySetting / currentSetting / fantasyWords: rewrites the
+                           content's display text in place and can restore it exactly
+      fantasy/names.ts     Fantasy names by content id (skills, foes, items, classes...)
+      fantasy/text.ts      Hand-written fantasy text (bios, creator, prologue scenes)
+      fantasy/glossary.ts  Word swaps for everything else (kinetic -> physical, ...)
     index.ts               Public API barrel
   client/                  Browser UI (DOM + Canvas 2D), no game rules
     app.ts                 Screen router and the actions screens call (launch, go, ...)
     save.ts                Versioned localStorage save (meta and a running expedition)
     prefs.ts               Display preferences (screen shake), kept in localStorage
+    settingText.ts         Fantasy wording for the interface's own words (same glossary)
     screens/
       title.ts             Title: the ship, the logo, Continue / New game / help / settings
       ship.ts              The Magpie hub: clickable cross-section, resources, tabs
@@ -159,6 +166,20 @@ MetaState ──(board.ts: available contracts)──► client picks contract +
             └─ extract / wipe ─► ExpeditionResult ─► applyResult(meta) ─► MetaState
                                  (patterns, rewards, XP, level-ups, completion)
 ```
+
+### Settings (sci-fi or fantasy)
+
+A setting changes words only: ids, numbers and rules are identical, so saves, tests and the
+sim cover both (`tests/setting.test.ts` checks that fantasy changes no id or number, that
+switching back restores every original, and that a contract plays out the same).
+`MetaState.setting` holds the choice (missing means sci-fi); the creator picks it for a new
+game and the app calls `applySetting` on load. `applySetting` is the core's one piece of
+module state: it rewrites the display text of the content tables in place and keeps the
+originals for the way back. It holds words only, so the rules stay deterministic.
+Fantasy text comes from hand-written text by id, then fantasy names by id (also swapped
+inside other text), then the glossary. The client runs the same glossary over the page's
+own words (`settingText.ts`); `data-keep-words` opts an element out.
+Art and sound are not themed yet.
 
 ### Save data
 

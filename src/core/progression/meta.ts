@@ -4,6 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
+import type { Setting } from '../setting';
 import { BELT_SLOTS, CREW, DEFAULT_BELTS, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, STARTING_SUPPLIES, SUPPLY_IDS, TREES, type ArtifactId, type BreakId, type CareerId, type ContractId, type CoreTier, type ImplantId, type LiveryId, type ModuleId, type NodeId, type OriginId, type PlantId, type PrologueStep, type RepairId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar, XP_THRESHOLDS } from './crew';
@@ -99,6 +100,8 @@ export interface MetaState {
   prologue?: { step: PrologueStep };
   /** Tutorial hints already shown on this save (contract:index). */
   seenHints?: string[];
+  /** Sci-fi or fantasy: words only, the rules are the same (missing on old saves: sci-fi). */
+  setting?: Setting;
 }
 
 /** Recruits join at the level of the least experienced crew member, so they can keep up. */
