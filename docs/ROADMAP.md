@@ -230,7 +230,12 @@ two in each break's chapter, one in six board parleys. The hub opens with a guid
 sealed stations, the captain's log and the mirror; hints are saved per save and can be
 switched off or reset. Quick start gives the same save as the played prologue (tested for
 two paths; all 3,000 quick-start combinations make a valid captain). Patch Fern is the
-hydroponics repair's plant.
+hydroponics repair's plant. The sim starts from rotating quick starts; tier 1 was retuned
+(more drones at Cold Medbay and Reactor Heist, Reactor Heist at threat 4, bigger middle
+groups at the Spore Garden and the Chop Shop) and the sim's player learned to bring a
+medic and keep a Stun or Root on the bar. Every campaign finishes in 88 expeditions on
+average; first try by tier 85% / 78% / 51% / 87% / 71%, tier 1 without the tutorials 75%.
+Details under Balance targets in DESIGN.md.
 
 ## Later 🔭
 

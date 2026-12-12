@@ -207,10 +207,11 @@ it everywhere.
   quick start and the played prologue give the same save; every scene speaker has a face.
   The sim starts each campaign from a quick start whose choices rotate with the run.
 
-**Risks:** length (each chapter 5–8 minutes, or the start drags); tier-1 balance, since the
-party is full after one contract instead of four and the captain can be any class (retune
-with the sim); five career versions of chapter 1, kept cheap by sharing one map and
-changing lines, hints and the objective.
+**Risks, and how they went:** length (each chapter 5–8 minutes, or the start drags);
+tier-1 balance, since the party is full after one contract instead of four and the
+captain can be any class (retuned with the sim, see Balance targets); five career
+versions of chapter 1, kept cheap by sharing one map and changing lines, hints, the
+objective and the named foe.
 
 ## The ship (hub) ✅
 
@@ -711,7 +712,40 @@ tier 3 3–6 (party of 5), tier 4 4–6 (party of 6), tier 5 4–6 (party of 6);
 groups keep the size their room was drawn for.
 `npm run sim -- --difficulty veteran` plays at another setting.
 
-**Where it stands** (after M5, 12 campaigns: seeds 1–12, standard difficulty): every
+**Where it stands** (after M6, 12 campaigns: seeds 1–12, standard difficulty, each
+campaign from a quick start whose career, origin, break, companion and repair rotate with
+the run): every campaign finishes all 55 board contracts, in 88 expeditions on average,
+the crew ending at level 10–11. First-try success with the AI by tier, averaged over
+contracts: **85% / 78% / 51% / 87% / 71%**; tier 1 without the tutorials **75%** (Cold
+Medbay 92%, Reactor Heist 83%, the Spore Garden 75%, the Chop Shop 67%, Dead Relay 58%).
+Tier 2 fails on Warlord's Den (25%) and the Bounty Hunter's Debt (42%); tier 3 on hunts
+(the Scrap Baron's Throne 8%, the Choir 8%, Apex 25%) and on wipes (the Butcher's Yard,
+52% of tries wiping). The finale comes home on the first try in a third of the
+campaigns, and 62% of its tries wipe. Seeds still differ a lot: tier 1 past the
+tutorials goes 80%, 95% and 50% across the three groups of four campaigns.
+
+What M6 changed:
+
+- **The crew starts stronger:** level 2 (the prologue's 150 XP), a full party of three
+  after the first contract instead of the fourth, and a captain of any class. Cold Medbay and Reactor
+  Heist came home every time. Fixes: one more drone in two groups of each, Reactor Heist
+  at threat 4, and one more member in the middle groups of the Spore Garden and the Chop
+  Shop.
+- **The sim plays like a player again.** Campaigns start from a quick start and leave the
+  prologue chapters out of the numbers. Three player habits were added after the new
+  start broke the old ones: the party brings one of each class before doubling up (with
+  the captain first on the roster, the medic sat on the bench); a newly unlocked Stun or
+  Root replaces a secondary-class skill on a full bar (starting at level 2 moved when
+  points come in, so Rook unlocked Mag Tether after his secondary class filled his bar,
+  and tier-2 elite hunts had nobody to hold the carrier: Warlord's Den, Lockdown, the
+  Tesla Works and Burrow Deep fell to 13–18% success); and the siphon never takes the
+  slot of a Stun or Root, and the holder brought for an elite hunt takes a damage
+  dealer's place, not the medic's.
+- **Prologue chapters** are not on the board and not in these numbers. Their hostiles come
+  at template stats; `tests/lifepath.test.ts` checks that the autopilot finishes every
+  chapter for every career, break and companion.
+
+After M5 (12 campaigns: seeds 1–12, standard difficulty): every
 campaign finishes all 55 contracts, in 75–85 expeditions, the crew ending at level 10–11
 on average (the late tiers at 11–12). First-try success with the AI by tier, averaged over
 contracts: **87% / 84% / 60% / 86% / 76%**. Tier 3 fails on hunts (the Scrap Baron's
