@@ -13,7 +13,8 @@ import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
 import { engage, finishFight } from './fight';
-import { collectBeats, sightBeats } from './story';
+import { collectBeats, reachBeats, sightBeats } from './story';
+import { CAPTAIN_ID } from '../progression/captain';
 import { generateSite } from './mapgen';
 import type { ExpeditionState, ExploreEvent, HostileRoute } from './state';
 import { liveHostiles, reveal, spotter } from './vision';
@@ -124,6 +125,8 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     clock: 0,
     sneaking: false,
   };
+  if (site.marks?.length) exp.marks = site.marks.map((pos) => ({ pos: { ...pos }, reached: false }));
+  if (meta.captain && party.includes(CAPTAIN_ID)) exp.captain = { origin: meta.captain.origin, career: meta.captain.career, break: meta.captain.break, companion: meta.captain.companion };
   // Sensor Suite Mk II: the layout is known before anyone steps off the ramp.
   if (exp.perks?.layout) exp.explored.fill(1);
   reveal(exp);
@@ -287,7 +290,7 @@ function simulate(exp: ExpeditionState, paths: Record<CrewId, Vec[]>): { spotted
   return { spottedAt: null, doorAt: null };
 }
 
-/** Pick up any objective or supply cache a crew member stands on. */
+/** Pick up any objective or supply cache a crew member stands on, and tick off walk-here marks. */
 function collect(exp: ExpeditionState): ExploreEvent[] {
   const events: ExploreEvent[] = [];
   for (const o of exp.objectives) {
@@ -298,6 +301,13 @@ function collect(exp: ExpeditionState): ExploreEvent[] {
     exp.haul.objectives.push(o.id);
     events.push({ type: 'collected', objectiveId: o.id, by: by.id }, ...collectBeats(exp, o.id));
   }
+  (exp.marks ?? []).forEach((mark, i) => {
+    if (mark.reached) return;
+    const by = exp.crew.find((c) => chebyshev(c.pos, mark.pos) <= 1);
+    if (!by) return;
+    mark.reached = true;
+    events.push({ type: 'reached', mark: i, by: by.id }, ...reachBeats(exp, i));
+  });
   for (const cache of exp.caches ?? []) {
     if (cache.taken) continue;
     const by = exp.crew.find((c) => vecEq(c.pos, cache.pos));

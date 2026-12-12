@@ -68,6 +68,11 @@ export const ARTIFACTS: ArtifactDef[] = [
   { id: 'gate_shard', name: 'Gate Shard', description: 'Fights start with you Evasive for 2 turns.', triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'evasive', duration: 2 } }] },
   { id: 'hollow_heart', name: 'Hollow Heart', description: 'Destroying a foe gives you a Barrier (+3 Defense) for 2 turns.', triggers: [{ on: 'kill', effect: { type: 'status', status: 'barrier', duration: 2 } }] },
   { id: 'regent_compass', name: "Regent's Compass", description: 'Below half HP, start each of your turns Hasted.', triggers: [{ on: 'turnStart', when: 'wounded', effect: { type: 'status', status: 'hasted', duration: 1 } }] },
+  // --- Keepsakes (M6): one from each life-path break, about half a contract artifact --
+  { id: 'claim_marker', name: 'Claim Marker', description: 'Keepsake. +1 power while your shield holds.', triggers: [{ on: 'while', when: 'shielded', stat: 'power', amount: 1 }] },
+  { id: 'debt_ledger', name: 'Debt Ledger', description: 'Keepsake. +1 Defense while below half HP.', triggers: [{ on: 'while', when: 'wounded', stat: 'defense', amount: 1 }] },
+  { id: 'void_scar', name: 'Void Scar', description: 'Keepsake. Fights start with you Evasive for 1 turn.', triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'evasive', duration: 1 } }] },
+  { id: 'tomb_glass', name: 'Tomb Glass', description: 'Keepsake. Fights start with a Barrier (+3 Defense) for 1 turn.', triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'barrier', duration: 1 } }] },
   {
     id: 'kings_crown',
     name: "The Hollow King's Crown",

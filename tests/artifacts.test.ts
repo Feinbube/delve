@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
   ARTIFACTS,
+  BREAKS,
   createNewMeta,
   damageBonuses,
   equipArtifact,
@@ -140,8 +141,9 @@ describe('artifacts on the ship', () => {
     expect(unit.statuses.some((s) => s.id === 'barrier')).toBe(true);
   });
 
-  it('every artifact is paid out by some contract', () => {
+  it('every artifact is paid out by some contract (keepsakes come from the life path)', () => {
     const paid = new Set(CONTRACTS.flatMap((c) => c.objectives.flatMap((o) => o.rewards.flatMap((r) => (r.kind === 'artifact' ? [r.artifact] : [])))));
+    for (const b of BREAKS) paid.add(b.keepsake);
     expect(ARTIFACTS.map((a) => a.id).filter((id) => !paid.has(id))).toEqual([]);
   });
 });

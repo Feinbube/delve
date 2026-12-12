@@ -1,5 +1,5 @@
 import type { CombatEvent, CombatState } from '../combat/state';
-import type { ContractId, ParleyId, ParleyResult, RoomTheme } from '../content';
+import type { BreakId, CareerId, ContractId, OriginId, ParleyId, ParleyResult, RoomTheme } from '../content';
 import type { Vec } from '../geometry';
 import type { GridMap } from '../grid/map';
 import type { RngState } from '../rng';
@@ -143,6 +143,10 @@ export interface ExpeditionState {
   parley?: PendingParley | null;
   /** Story beats already fired (indexes into content/stories.ts for this contract). */
   beatsSeen?: number[];
+  /** Walk-here marks of a hand-made site, nearest the start first (M6). */
+  marks?: { pos: Vec; reached: boolean }[];
+  /** The captain's life path, when the captain is in the party (story lines and parleys use it). */
+  captain?: { origin: OriginId; career: CareerId; break: BreakId | null; companion: CrewId | null };
 }
 
 /** What happened while exploring (clients animate these). */
@@ -167,6 +171,8 @@ export type ExploreEvent =
   | { type: 'healed'; crewId: CrewId; amount: number }
   /** A story beat: someone says a line (`crewId` when a crew member in the party speaks). */
   | { type: 'story'; beat: number; speaker: string; crewId?: CrewId; line: string }
+  /** Someone reached a walk-here mark (index into `marks`). */
+  | { type: 'reached'; mark: number; by: CrewId }
   | { type: 'extracted' };
 
 export const THEME_NAMES: Record<RoomTheme, string> = {

@@ -7,6 +7,8 @@
  * the site's layout, or hand over supplies.
  */
 import type { CrewId, Discipline, SkillId } from '../types';
+import type { OriginId } from './lifepath';
+import { PROLOGUE_PARLEYS } from './prologue';
 
 export type ParleyId = string;
 export type ParleyResult = 'fight' | 'ambush' | 'standDown';
@@ -17,8 +19,11 @@ export interface ParleyOption {
   /** How the other side answers (shown after the choice). */
   reply: string;
   result: ParleyResult;
-  /** Someone in the party must have this class, have this skill on the bar, or be this crew member. */
-  requires?: { discipline?: Discipline; skill?: SkillId; crew?: CrewId };
+  /**
+   * Someone in the party must have this class, have this skill on the bar, or be this crew
+   * member; `origin`: the captain is along and was born there (M6).
+   */
+  requires?: { discipline?: Discipline; skill?: SkillId; crew?: CrewId; origin?: OriginId };
   /** Paid on the spot: med-gel and/or belt items (taken from whoever carries them). */
   cost?: { medgel?: number; item?: SkillId; count?: number };
   /** The rank and file (minions and standard foes, but not the group's leader) walk away. */
@@ -350,4 +355,6 @@ export const PARLEYS: ParleyDef[] = [
       fight('We are here to make it stop.', 'It understands, and it fights anyway.'),
     ],
   },
+  // The prologue's Chapter 2 (M6).
+  ...PROLOGUE_PARLEYS,
 ];

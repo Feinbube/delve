@@ -570,7 +570,7 @@ export class ExpeditionScreen implements Screen {
       case 'collected': {
         const def = this.contract.objectives.find((d) => d.id === e.objectiveId)!;
         const who = e.by ? this.exp.crew.find((c) => c.id === e.by)?.name : null;
-        this.toast(`${def.label}: done${who ? ` (${who})` : ''}. ${def.rewards.map(rewardLabel).join(', ')} once you extract.`, 'capture', def.kind === 'hunt' ? def.skill : undefined, 6000);
+        this.toast(`${def.label}: done${who ? ` (${who})` : ''}. ${def.rewards.map((r) => rewardLabel(r, this.app.meta)).join(', ')} once you extract.`, 'capture', def.kind === 'hunt' ? def.skill : undefined, 6000);
         if (e.by) {
           const c = this.exp.crew.find((x) => x.id === e.by)!;
           this.fx.ring({ x: c.pos.x * TILE + 8, y: c.pos.y * TILE + 8 }, 2, 16, '#ffd24a', 600);
@@ -884,7 +884,7 @@ export class ExpeditionScreen implements Screen {
     for (const o of exp.objectives) {
       if (o.pos && vecEq(o.pos, tile) && !o.done) {
         const def = this.contract.objectives.find((d) => d.id === o.id)!;
-        lines.push(['head', def.label], ['capture', def.rewards.map(rewardLabel).join(', ')]);
+        lines.push(['head', def.label], ['capture', def.rewards.map((r) => rewardLabel(r, this.app.meta)).join(', ')]);
       }
     }
     if (room >= 0) lines.push(['sub', roomName(exp.rooms[room]!)]);
@@ -1051,7 +1051,7 @@ export class ExpeditionScreen implements Screen {
           'div',
           { class: `objective${o.done ? ' done' : ''}${def.primary ? ' primary' : ''}` },
           h('span', { class: 'obj-mark' }, o.done ? '✓' : def.kind === 'hunt' ? '◆' : def.kind === 'rescue' ? '✚' : '▣'),
-          h('div', null, h('b', null, def.label), h('small', null, `${def.primary ? 'Primary · ' : ''}${def.rewards.map(rewardLabel).join(', ')}`)),
+          h('div', null, h('b', null, def.label), h('small', null, `${def.primary ? 'Primary · ' : ''}${def.rewards.map((r) => rewardLabel(r, this.app.meta)).join(', ')}`)),
         ),
       );
     }

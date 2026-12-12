@@ -8,7 +8,7 @@
  * groups and objectives. A contract may ask for a hand-made set piece as its target room:
  * it is placed far from the airlock and stamped over whatever the corridors carved.
  */
-import { getEnemy, getSetPiece, parseSetPiece, type ContractDef, type GroupMember, type ParsedSetPiece, type RoomTheme, type SetPieceId, type SiteRecipe } from '../content';
+import { getEnemy, getSetPiece, getSiteLayout, parseSetPiece, type ContractDef, type GroupMember, type ParsedSetPiece, type RoomTheme, type SetPieceId, type SiteRecipe } from '../content';
 import { DIRS8, octile, vecKey, type Vec } from '../geometry';
 import { hasLineOfSight } from '../grid/los';
 import { createMap, getTile, isWalkable, placeProp, setTile, type GridMap, type TileKind } from '../grid/map';
@@ -70,6 +70,8 @@ export interface Site {
   objectives: SiteObjective[];
   /** Supply caches: walk onto one to take it. */
   caches: { pos: Vec; item: SkillId; count: number }[];
+  /** Walk-here marks of a hand-made site, nearest the start first. */
+  marks?: Vec[];
 }
 
 /** Map size by room count. */
@@ -622,18 +624,80 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     }
   }
 
-  // Place groups and objectives by room rank.
+  const piecePlan = pieceRoom >= 0 ? plans[pieceRoom]! : null;
+  const placed = populate({
+    contract,
+    map,
+    zone,
+    rooms,
+    airlock,
+    start: airlock,
+    guardMarks: piecePlan ? piecePlan.piece!.parsed.guards.map((c) => pieceAt(piecePlan, c)) : [],
+    objectiveMarks: piecePlan ? piecePlan.piece!.parsed.objectives.map((c) => pieceAt(piecePlan, c)) : [],
+  });
+  if (!placed) return null;
+  const { groups, objectives, spawn, taken, freeTiles, byRank } = placed;
+
+  placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
+
+  // Supply caches in side rooms (their own RNG stream, so nothing else moves).
+  const cacheRng = createRng(recipe.seed * 977 + 3);
+  const caches: Site['caches'] = [];
+  for (const p of spawn.slice(0, 6)) taken.add(vecKey(p));
+  const sideRooms = byRank.slice(1, -1);
+  const wanted = Math.min(sideRooms.length, 1 + Math.floor(recipe.rooms / 4));
+  for (const room of shuffle(cacheRng, sideRooms).slice(0, wanted)) {
+    const spots = freeTiles(room.id).filter((p) => !map.doors?.[vecKey(p)]);
+    if (spots.length === 0) continue;
+    const pos = pick(cacheRng, spots);
+    taken.add(vecKey(pos));
+    caches.push({ pos, item: pick(cacheRng, CACHE_ITEMS), count: nextInt(cacheRng, 1, 2) });
+  }
+  return crop({ map, rooms, zone, airlock, spawn, groups, objectives, caches });
+}
+
+interface PopulateInput {
+  contract: ContractDef;
+  map: GridMap;
+  zone: number[];
+  rooms: SiteRoom[];
+  airlock: Vec;
+  /** Where the crew starts: the airlock, unless a hand-made layout says otherwise. */
+  start: Vec;
+  /** Hand-made guard spots, in order, for groups marked `piece`. */
+  guardMarks: Vec[];
+  /** Hand-made objective spots, in order, for objectives marked `piece`. */
+  objectiveMarks: Vec[];
+}
+
+interface Populated {
+  groups: SiteGroup[];
+  objectives: SiteObjective[];
+  spawn: Vec[];
+  taken: Set<string>;
+  freeTiles: (room: number) => Vec[];
+  byRank: SiteRoom[];
+}
+
+/**
+ * Place the contract's groups and objectives by room rank (or on hand-made marks), find
+ * the crew's start tiles, check nobody can see them, and give patrols their beats. Uses
+ * no randomness, so generated sites stay as they were when hand-made layouts came in.
+ */
+function populate(input: PopulateInput): Populated | null {
+  const { contract, map, zone, rooms, airlock, start } = input;
+  const { width, height } = map;
+  const guardMarks = [...input.guardMarks];
+  const objectiveMarks = [...input.objectiveMarks];
   const byRank = [...rooms].sort((a, b) => a.rank - b.rank);
   const roomAt = (at: number) => {
     const n = byRank.length - 1;
     const rank = Math.max(1, Math.min(n, Math.round(at * (n - 1)) + 1));
     return byRank[rank]!;
   };
-  const taken = new Set<string>([vecKey(airlock)]);
-  // The set piece's marks are kept for the groups and objectives that ask for them.
-  const piecePlan = pieceRoom >= 0 ? plans[pieceRoom]! : null;
-  const guardMarks = piecePlan ? piecePlan.piece!.parsed.guards.map((c) => pieceAt(piecePlan, c)) : [];
-  const objectiveMarks = piecePlan ? piecePlan.piece!.parsed.objectives.map((c) => pieceAt(piecePlan, c)) : [];
+  const roomOf = (p: Vec) => rooms[zone[p.y * width + p.x]!]!;
+  const taken = new Set<string>([vecKey(airlock), vecKey(start)]);
+  // Hand-made marks are kept for the groups and objectives that ask for them.
   for (const p of [...guardMarks, ...objectiveMarks]) taken.add(vecKey(p));
   const freeTiles = (room: number) => {
     const out: Vec[] = [];
@@ -651,8 +715,8 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
 
   const groups: SiteGroup[] = [];
   contract.groups.forEach((g, i) => {
-    if (g.piece && !piecePlan) throw new Error(`${contract.id}: group ${i} stands on a set piece, but the site has none`);
-    const room = g.piece ? rooms[pieceRoom]! : roomAt(g.at);
+    if (g.piece && input.guardMarks.length === 0) throw new Error(`${contract.id}: group ${i} stands on hand-made marks, but the site has none`);
+    const room = g.piece ? roomOf(guardMarks[0] ?? input.guardMarks[0]!) : roomAt(g.at);
     const spots = freeTiles(room.id).sort((a, b) => octile(a, room.center) - octile(b, room.center));
     const members: SiteGroupMember[] = [];
     for (const m of g.members) {
@@ -680,39 +744,41 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
       objectives.push({ id: o.id, pos: null, room: null });
       continue;
     }
-    if (o.piece && !piecePlan) throw new Error(`${contract.id}: objective ${o.id} lies in a set piece, but the site has none`);
-    const room = o.piece ? rooms[pieceRoom]! : roomAt(o.at);
+    if (o.piece && input.objectiveMarks.length === 0) throw new Error(`${contract.id}: objective ${o.id} lies on a hand-made mark, but the site has none`);
+    const mark = o.piece ? objectiveMarks.shift() : undefined;
+    const room = o.piece ? roomOf(mark ?? input.objectiveMarks[0]!) : roomAt(o.at);
     // Items sit away from the room centre (where the guards stand).
     const spots = freeTiles(room.id).sort((a, b) => octile(b, room.center) - octile(a, room.center));
-    const spot = (o.piece ? objectiveMarks.shift() : undefined) ?? spots[Math.min(spots.length - 1, 2)];
+    const spot = mark ?? spots[Math.min(spots.length - 1, 2)];
     if (!spot) return null;
     taken.add(vecKey(spot));
     objectives.push({ id: o.id, pos: spot, room: room.id });
   }
 
-  // Crew start next to the airlock.
-  const startField = floodFill(map, airlock, { budget: 6 });
+  // The crew starts on and around the start tile.
+  const startField = floodFill(map, start, { budget: 6 });
   const spawn = [...startField.values()]
     .filter((n) => !taken.has(vecKey(n.pos)))
     .sort((a, b) => a.cost - b.cost)
     .map((n) => n.pos);
   if (spawn.length < 6) return null;
-  // Nobody may see the airlock: the crew always starts unseen.
-  const airlockArea = [airlock, ...spawn.slice(0, 6)];
+  // Nobody may see the start: the crew always starts unseen.
+  const startArea = [start, ...spawn.slice(0, 6)];
   for (const g of groups) {
     for (const m of g.members) {
-      if (airlockArea.some((p) => octile(p, m.pos) <= SITE_SIGHT_MARGIN && hasLineOfSight(map, p, m.pos))) return null;
+      if (startArea.some((p) => octile(p, m.pos) <= SITE_SIGHT_MARGIN && hasLineOfSight(map, p, m.pos))) return null;
     }
   }
 
-  // Patrols walk to the nearest room no other group holds (never the airlock room) and
-  // back. A beat stops short of other groups: a patrol must not drag its neighbours into
-  // every fight (JOIN_RADIUS), so it turns before it gets within reach of them.
+  // Patrols walk to the nearest room no other group holds (never the airlock's or the
+  // start's room) and back. A beat stops short of other groups: a patrol must not drag
+  // its neighbours into every fight (JOIN_RADIUS), so it turns before it gets within reach.
   const held = new Set(groups.map((g) => g.room));
+  const startRoom = zone[start.y * width + start.x]!;
   for (const g of groups) {
     if (!contract.groups[g.id]!.patrol) continue;
     const home = rooms[g.room]!;
-    const dest = byRank.filter((r) => r.rank >= 1 && !held.has(r.id)).sort((a, b) => octile(a.center, home.center) - octile(b.center, home.center))[0];
+    const dest = byRank.filter((r) => r.rank >= 1 && !held.has(r.id) && r.id !== startRoom).sort((a, b) => octile(a.center, home.center) - octile(b.center, home.center))[0];
     if (!dest) continue;
     const others = groups.filter((o) => o.id !== g.id).flatMap((o) => o.members.map((m) => m.pos));
     const tooClose = (p: Vec) => others.some((o) => octile(o, p) <= PATROL_CLEARANCE);
@@ -727,23 +793,7 @@ function tryGenerate(recipe: SiteRecipe, contract: ContractDef, attempt: number)
     }
     if (routes.some((r) => r.length > 1)) g.routes = routes;
   }
-
-  placeDoors(map, zone, rooms, new Set(spawn.slice(0, 6).map(vecKey)), createRng(recipe.seed * 131 + 7));
-
-  // Supply caches in side rooms (their own RNG stream, so nothing else moves).
-  const cacheRng = createRng(recipe.seed * 977 + 3);
-  const caches: Site['caches'] = [];
-  for (const p of spawn.slice(0, 6)) taken.add(vecKey(p));
-  const sideRooms = byRank.slice(1, -1);
-  const wanted = Math.min(sideRooms.length, 1 + Math.floor(recipe.rooms / 4));
-  for (const room of shuffle(cacheRng, sideRooms).slice(0, wanted)) {
-    const spots = freeTiles(room.id).filter((p) => !map.doors?.[vecKey(p)]);
-    if (spots.length === 0) continue;
-    const pos = pick(cacheRng, spots);
-    taken.add(vecKey(pos));
-    caches.push({ pos, item: pick(cacheRng, CACHE_ITEMS), count: nextInt(cacheRng, 1, 2) });
-  }
-  return crop({ map, rooms, zone, airlock, spawn, groups, objectives, caches });
+  return { groups, objectives, spawn, taken, freeTiles, byRank };
 }
 
 /** How close (octile) a patrol's beat may come to another group: past the fight join radius. */
@@ -873,11 +923,99 @@ function crop(site: Site): Site {
     })),
     objectives: site.objectives.map((o) => ({ ...o, pos: o.pos ? shift(o.pos) : null })),
     caches: site.caches.map((c) => ({ ...c, pos: shift(c.pos) })),
+    ...(site.marks ? { marks: site.marks.map(shift) } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Hand-made sites
+// ---------------------------------------------------------------------------
+
+/** Open space around a hand-made site's hull. */
+const LAYOUT_PAD = 2;
+
+/**
+ * A whole site drawn by hand (content/sites.ts). Rooms are the floor between walls, doors
+ * and corridors; they are ranked by walking distance from the airlock like generated ones.
+ * Throws when the drawing breaks a rule (wrong room count, a guard who can see the start),
+ * so a bad layout fails the content tests rather than a game.
+ */
+function layoutSite(contract: ContractDef): Site {
+  const def = getSiteLayout(contract.site.layout!);
+  const parsed = parseSetPiece({ id: def.id, rows: def.rows });
+  const width = parsed.width + LAYOUT_PAD * 2;
+  const height = parsed.height + LAYOUT_PAD * 2;
+  const at = (c: { x: number; y: number }): Vec => ({ x: c.x + LAYOUT_PAD, y: c.y + LAYOUT_PAD });
+  const map = createMap(width, height, 'void');
+  for (let y = 0; y < parsed.height; y++) for (let x = 0; x < parsed.width; x++) setTile(map, at({ x, y }), parsed.tiles[y * parsed.width + x]!);
+  for (const s of parsed.surfaces) map.surfaces[vecKey(at(s))] = { surface: s.surface, turnsLeft: null };
+  for (const d of parsed.doors) (map.doors ??= {})[vecKey(at(d))] = { open: false };
+  for (const pr of parsed.props) placeProp(map, at(pr), pr.prop);
+  const start = parsed.starts[0];
+  if (!start || parsed.starts.length > 1) throw new Error(`Site layout ${def.id}: needs exactly one start (@)`);
+  const startPos = at(start);
+  const airlock = parsed.exits[0] ? at(parsed.exits[0]) : startPos;
+
+  // Rooms: 4-connected floor that is not a corridor or a door.
+  const notRoom = new Set([...parsed.corridors, ...parsed.doors].map((c) => vecKey(at(c))));
+  const inRoom = (p: Vec) => {
+    const t = getTile(map, p);
+    return t !== 'wall' && t !== 'void' && !notRoom.has(vecKey(p));
+  };
+  const zone = new Array<number>(width * height).fill(-1);
+  const members: Vec[][] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = { x, y };
+      if (zone[y * width + x] !== -1 || !inRoom(p)) continue;
+      const id = members.length;
+      const tiles: Vec[] = [];
+      const stack = [p];
+      zone[y * width + x] = id;
+      while (stack.length) {
+        const q = stack.pop()!;
+        tiles.push(q);
+        for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+          const n = { x: q.x + d.x, y: q.y + d.y };
+          if (n.x < 0 || n.y < 0 || n.x >= width || n.y >= height || zone[n.y * width + n.x] !== -1 || !inRoom(n)) continue;
+          zone[n.y * width + n.x] = id;
+          stack.push(n);
+        }
+      }
+      members.push(tiles);
+    }
+  }
+  if (members.length !== contract.site.rooms) throw new Error(`${contract.id}: layout ${def.id} has ${members.length} rooms, the recipe says ${contract.site.rooms}`);
+
+  const field = floodFill(map, airlock, { budget: Infinity });
+  const dists = members.map((tiles) => Math.min(...tiles.map((p) => field.get(vecKey(p))?.cost ?? Infinity)));
+  if (dists.some((d) => d === Infinity)) throw new Error(`Site layout ${def.id}: a room cannot be reached`);
+  const order = members.map((_, i) => i).sort((a, b) => dists[a]! - dists[b]! || a - b);
+  const themes: RoomTheme[] = contract.site.themes.length > 0 ? ['airlock', ...contract.site.themes] : def.themes;
+  const rooms: SiteRoom[] = members.map((tiles, i) => {
+    const rank = order.indexOf(i);
+    const cx = tiles.reduce((n, p) => n + p.x, 0) / tiles.length;
+    const cy = tiles.reduce((n, p) => n + p.y, 0) / tiles.length;
+    const center = tiles.reduce((best, p) => (octile(p, { x: cx, y: cy }) < octile(best, { x: cx, y: cy }) ? p : best), tiles[0]!);
+    return { id: i, shape: 'rect', theme: themes[Math.min(rank, themes.length - 1)]!, center, rank };
+  });
+
+  // Marks that come in order are ordered by walking distance from the start.
+  const fromStart = floodFill(map, startPos, { budget: Infinity });
+  const byDistance = (cells: { x: number; y: number }[]) =>
+    cells.map(at).sort((a, b) => (fromStart.get(vecKey(a))?.cost ?? Infinity) - (fromStart.get(vecKey(b))?.cost ?? Infinity) || a.y - b.y || a.x - b.x);
+  const placed = populate({ contract, map, zone, rooms, airlock, start: startPos, guardMarks: parsed.guards.map(at), objectiveMarks: byDistance(parsed.objectives) });
+  if (!placed) throw new Error(`${contract.id}: layout ${def.id} does not work (a guard sees the start, or the start is too cramped)`);
+  const { groups, objectives, spawn } = placed;
+  const cachePos = byDistance(parsed.caches);
+  if (cachePos.length !== (def.caches?.length ?? 0)) throw new Error(`Site layout ${def.id}: ${cachePos.length} caches drawn, ${def.caches?.length ?? 0} filled`);
+  const caches = cachePos.map((pos, i) => ({ pos, ...def.caches![i]! }));
+  return crop({ map, rooms, zone, airlock, spawn, groups, objectives, caches, marks: byDistance(parsed.marks) });
 }
 
 /** Generate the site for a contract. Deterministic: same contract, same site. */
 export function generateSite(contract: ContractDef): Site {
+  if (contract.site.layout) return layoutSite(contract);
   for (let attempt = 0; attempt < 40; attempt++) {
     const site = tryGenerate(contract.site, contract, attempt);
     if (site) return site;

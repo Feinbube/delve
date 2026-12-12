@@ -2,8 +2,9 @@
  * Story beats (content/stories.ts) during an expedition: each fires once, as a `story`
  * event, when its trigger happens. Beats whose speaker is not in the party are skipped.
  */
-import { CREW, getContract, STORIES, type BeatSpeaker, type BeatTrigger } from '../content';
+import { CREW, getContract, STORIES, type BeatSpeaker, type BeatTrigger, type StoryBeat } from '../content';
 import { DISCIPLINES, type CrewId } from '../types';
+import { CAPTAIN_ID } from '../progression/captain';
 import type { ExpeditionState, ExploreEvent } from './state';
 import { visibleTiles } from './vision';
 
@@ -27,11 +28,26 @@ export function beatSpeaker(exp: ExpeditionState, speaker: BeatSpeaker): { name:
     return c ? { name: c.name, crewId: c.id } : null;
   };
   if (speaker === 'lead') return crewSpeaker(exp.crew[0]?.id);
+  if (speaker === 'captain') return crewSpeaker(exp.captain ? CAPTAIN_ID : undefined);
   if ((DISCIPLINES as string[]).includes(speaker)) return crewSpeaker(exp.crew.find((c) => c.discipline === speaker)?.id);
   if (CREW.some((s) => s.id === speaker)) return crewSpeaker(speaker);
   // A named character. If it is a crew member who is along (Taro on his own contract), show them.
   const along = exp.crew.find((c) => c.name === speaker || c.name.split(' ')[0] === speaker);
   return along ? { name: speaker, crewId: along.id } : { name: speaker };
+}
+
+/** Does the beat's life-path condition hold for this party's captain? */
+export function beatApplies(exp: ExpeditionState, beat: StoryBeat): boolean {
+  const want = beat.if;
+  if (!want) return true;
+  const c = exp.captain;
+  if (!c) return false;
+  return (
+    (!want.origin || want.origin === c.origin) &&
+    (!want.career || want.career === c.career) &&
+    (!want.break || want.break === c.break) &&
+    (!want.companion || want.companion === c.companion)
+  );
 }
 
 /** Fire the unseen beats whose trigger matches, in order. */
@@ -42,6 +58,7 @@ function fire(exp: ExpeditionState, match: (t: BeatTrigger) => boolean): Explore
     const seen = (exp.beatsSeen ??= []);
     if (seen.includes(i) || !match(beat.trigger)) return;
     seen.push(i);
+    if (!beatApplies(exp, beat)) return;
     const who = beatSpeaker(exp, beat.speaker);
     if (!who) return;
     events.push({ type: 'story', beat: i, speaker: who.name, ...(who.crewId ? { crewId: who.crewId } : {}), line: beat.line });
@@ -68,6 +85,10 @@ export function collectBeats(exp: ExpeditionState, objectiveId: string): Explore
   return fire(exp, (t) => t.on === 'collect' && t.objective === objectiveId);
 }
 
+export function reachBeats(exp: ExpeditionState, mark: number): ExploreEvent[] {
+  return fire(exp, (t) => t.on === 'reach' && t.mark === mark);
+}
+
 export function defeatBeats(exp: ExpeditionState, groups: number[]): ExploreEvent[] {
   return fire(exp, (t) => t.on === 'defeat' && groups.includes(t.group));
 }
@@ -76,7 +97,7 @@ export function defeatBeats(exp: ExpeditionState, groups: number[]): ExploreEven
 export function epilogue(exp: ExpeditionState): StoryLine[] {
   const out: StoryLine[] = [];
   for (const beat of STORIES[exp.contractId] ?? []) {
-    if (beat.trigger.on !== 'extract') continue;
+    if (beat.trigger.on !== 'extract' || !beatApplies(exp, beat)) continue;
     const who = beatSpeaker(exp, beat.speaker);
     if (who) out.push({ speaker: who.name, ...(who.crewId ? { crewId: who.crewId } : {}), line: beat.line });
   }

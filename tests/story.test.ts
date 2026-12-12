@@ -11,9 +11,13 @@ import {
   startExpedition,
   STORIES,
   visibleTiles,
+  quickStart,
+  type Appearance,
   type CrewId,
   type ExpeditionState,
 } from '../src/core';
+
+const APPEARANCE: Appearance = { skin: '#c48e6a', hair: 'crop', hairColor: '#2a1a12', eyes: '#3a2a18', facial: null, eyewear: null, mark: null, outfit: '#4a6a96', trim: '#d08a3a' };
 
 function launch(contractId: string, recruits: CrewId[] = []): { exp: ExpeditionState; meta: ReturnType<typeof createNewMeta> } {
   const meta = createNewMeta();
@@ -34,12 +38,27 @@ describe('story beats', () => {
   });
 
   it('arrival lines fire once, client first', () => {
-    const { exp } = launch('shakedown');
+    const { exp } = launch('firebug_nest');
     const first = arrivalBeats(exp);
-    expect(lines(first)[0]).toMatch(/^Magpie ops: /);
-    expect(first.find((e) => e.type === 'story' && e.crewId === 'rook')).toBeDefined();
+    expect(lines(first)[0]).toMatch(/^Dock Authority: /);
     expect(arrivalBeats(exp)).toEqual([]);
     expect(JSON.parse(JSON.stringify(exp.beatsSeen))).toEqual(exp.beatsSeen);
+  });
+
+  it('lines can depend on the captain: who speaks, and which companion came along', () => {
+    const path = { name: 'Ash', appearance: APPEARANCE, origin: 'dockside', career: 'marine', break: 'debt', livery: 'magpie', repair: 'lockers' } as const;
+    const withSabine = quickStart({ ...path, companion: 'sabine' });
+    const a = startExpedition(withSabine, 'shakedown', withSabine.roster.map((m) => m.id));
+    const said = arrivalBeats(a);
+    expect(said.find((e) => e.type === 'story' && e.crewId === 'captain')).toBeDefined();
+    expect(lines(said).some((l) => l.startsWith('Sabine Kessler: Hold on, Rook'))).toBe(true);
+    expect(lines(said).some((l) => l.includes('keep your head down'))).toBe(false);
+    expect(lines(collectBeats(a, 'nav'))[0]).toMatch(/^Rook: /);
+    // Without a captain (a save from before the life path), captain lines are skipped.
+    const legacy = launch('shakedown').exp;
+    const old = lines(arrivalBeats(legacy));
+    expect(old).toHaveLength(1);
+    expect(old[0]).toMatch(/^Magpie ops: /);
   });
 
   it('a class line is skipped when nobody of that class came along', () => {

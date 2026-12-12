@@ -1,8 +1,10 @@
 import type { ParleyId } from './parleys';
 import type { SetPieceId } from './setpieces';
+import type { SiteLayoutId } from './sites';
 import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
 import type { CoreTier, ImplantId, ModuleId, PlantId } from './items';
+import { PROLOGUE_CONTRACTS } from './prologue';
 
 export type ContractId = string;
 
@@ -39,6 +41,11 @@ export interface SiteRecipe {
   target: RoomTheme;
   /** The target room is this hand-made set piece instead of a generated room. */
   piece?: SetPieceId;
+  /**
+   * The whole site is hand-made (content/sites.ts): `rooms` must match its room count,
+   * and its own themes replace `themes` and `target`. Used by the prologue's chapters.
+   */
+  layout?: SiteLayoutId;
 }
 
 export interface GroupMember {
@@ -72,7 +79,9 @@ export type Reward =
   | { kind: 'recruit'; crew: CrewId }
   | { kind: 'plant'; plant: PlantId }
   | { kind: 'module'; module: ModuleId }
-  | { kind: 'core'; tier: Exclude<CoreTier, 1> };
+  | { kind: 'core'; tier: Exclude<CoreTier, 1> }
+  /** Whoever stayed behind at the end of the prologue joins (nothing on saves without a captain). */
+  | { kind: 'companion' };
 
 interface ObjectiveBase {
   id: string;
@@ -88,7 +97,19 @@ export type ObjectiveDef =
   /** Walk onto the item / the stranded crew member. */
   | (ObjectiveBase & { kind: 'retrieve' | 'rescue'; at: number; item: string; piece?: boolean });
 
-export type HintTrigger = 'start' | 'spotted' | 'fight' | 'prop' | 'hunt' | 'windup' | 'objective' | 'collected';
+/**
+ * When a tutorial hint shows: the start, being spotted, a fight, a prop or a Hunt carrier in
+ * a fight, a wind-up, an objective in sight or collected; and for the prologue (M6) a closed
+ * door or a patrol in sight, a parley, picking up supplies, or reaching a walk-here mark.
+ */
+export type HintTrigger = 'start' | 'spotted' | 'fight' | 'prop' | 'hunt' | 'windup' | 'objective' | 'collected' | 'door' | 'patrol' | 'parley' | 'supplied' | 'reach';
+
+export interface HintDef {
+  on: HintTrigger;
+  /** For 'reach': which walk-here mark (0 = nearest the airlock). */
+  mark?: number;
+  text: string;
+}
 
 export interface ContractDef {
   id: ContractId;
@@ -103,7 +124,9 @@ export interface ContractDef {
   /** 1-8. */
   threat: number;
   /** Tutorial contracts teach one thing each. */
-  tutorial?: { lesson: string; hints: { on: HintTrigger; text: string }[] };
+  tutorial?: { lesson: string; hints: HintDef[] };
+  /** A chapter of the life-path prologue: never on the board, a wipe replays it. */
+  prologue?: boolean;
   site: SiteRecipe;
   groups: GroupDef[];
   objectives: ObjectiveDef[];
@@ -117,22 +140,22 @@ export const CONTRACTS: ContractDef[] = [
   // Tier 1: Core Mk I, small sites. The first four are tutorials.
   // ---------------------------------------------------------------------------
   {
+    // Was the Shakedown Run before the life path (M6). The id and the objective id stay, so
+    // old saves that finished it do not collect its rewards twice.
     id: 'shakedown',
-    name: 'Shakedown Run',
+    name: 'Back for them',
     client: 'Magpie ops',
     briefing:
-      'A gutted freighter drifting off the lane. Scav squatters moved in, but the nav core should still be aboard. Get it, get out, and see how the crew moves together.',
+      'Whoever stayed behind to hold the shuttle door was sold on to a scav crew squatting in a gutted freighter. They are aboard, alive, and waiting. Go and bring them home.',
     faction: 'scavengers',
     tier: 1,
     threat: 1,
     tutorial: {
-      lesson: 'Moving, cover, attacking and extracting.',
+      lesson: 'Your first contract: rescues, and a crew at level 2.',
       hints: [
-        { on: 'start', text: 'Click the floor to move the party. Select a crew portrait first to move one crew member alone.' },
-        { on: 'spotted', text: 'The red area around an enemy is what it can see. Step into it and the fight starts.' },
-        { on: 'fight', text: 'Pick a skill (keys 1-8), then click a target. Hover a target to see the hit chance. Crates give cover: +2 Defense.' },
-        { on: 'objective', text: 'The gold marker is your objective. Walk onto it to take it.' },
-        { on: 'collected', text: 'Got it. Walk back to the airlock (the green hatch) and press Extract.' },
+        { on: 'start', text: 'Rescue: walk onto the captive and they join the crew when you extract. Everyone reached level 2 at the end of the prologue: new skills, new choices.' },
+        { on: 'objective', text: 'There they are. Walk onto them to cut them loose.' },
+        { on: 'collected', text: 'Got them. Back to the airlock (the green hatch) and Extract.' },
       ],
     },
     site: { seed: 1101, rooms: 3, themes: ['cargo'], target: 'cargo' },
@@ -140,7 +163,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.5, members: ['scav_rat', 'scav_rat'] },
       { at: 1, members: ['scav_rat', 'scav_gunner'] },
     ],
-    objectives: [{ id: 'nav', kind: 'retrieve', primary: true, label: 'Recover the nav core', item: 'Nav core', at: 1, xp: 80, rewards: [{ kind: 'psi', count: 1 }, { kind: 'artifact', artifact: 'ambush_lens' }] }],
+    objectives: [{ id: 'nav', kind: 'rescue', primary: true, label: 'Bring your crewmate home', item: 'Captive', at: 1, xp: 80, rewards: [{ kind: 'companion' }, { kind: 'psi', count: 1 }, { kind: 'artifact', artifact: 'ambush_lens' }] }],
     requires: { core: 1, contracts: [] },
   },
   {
@@ -1489,4 +1512,6 @@ export const CONTRACTS: ContractDef[] = [
     ],
     requires: { core: 5, contracts: ['company_blockade', 'vault_of_stars', 'last_hymn'] },
   },
+  // The life-path prologue (M6): never on the board.
+  ...PROLOGUE_CONTRACTS,
 ];

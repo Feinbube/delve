@@ -3,6 +3,8 @@ import {
   applyCommand,
   applyResult,
   ARTIFACTS,
+  BREAKS,
+  REPAIRS,
   BASE_MEDGEL,
   contractMedgel,
   CONTRACTS,
@@ -36,9 +38,10 @@ function metaWith(plants: string[], modules: string[]): MetaState {
 describe('collectibles are all on the board', () => {
   it('pays every implant, plant, module and artifact on some contract', () => {
     for (const i of IMPLANTS) expect(paid((r) => r.kind === 'implant' && r.implant === i.id), i.id).toBe(true);
-    for (const p of PLANTS) expect(paid((r) => r.kind === 'plant' && r.plant === p.id), p.id).toBe(true);
+    // The patch fern comes from the captain's first repair (the life path) instead.
+    for (const p of PLANTS) expect(paid((r) => r.kind === 'plant' && r.plant === p.id) || REPAIRS.some((r) => r.plant === p.id), p.id).toBe(true);
     for (const m of MODULES) expect(paid((r) => r.kind === 'module' && r.module === m.id), m.id).toBe(true);
-    for (const a of ARTIFACTS) expect(paid((r) => r.kind === 'artifact' && r.artifact === a.id), a.id).toBe(true);
+    for (const a of ARTIFACTS) expect(paid((r) => r.kind === 'artifact' && r.artifact === a.id) || BREAKS.some((b) => b.keepsake === a.id), a.id).toBe(true);
   });
 });
 

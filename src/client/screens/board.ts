@@ -73,7 +73,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
         'div',
         null,
         h('b', null, o.label),
-        h('small', null, `${o.primary ? 'Primary · ' : ''}${paid ? 'Reward already collected: XP only' : o.rewards.map(rewardLabel).join(', ')} · ${o.xp} XP`),
+        h('small', null, `${o.primary ? 'Primary · ' : ''}${paid ? 'Reward already collected: XP only' : o.rewards.map((r) => rewardLabel(r, meta)).join(', ')} · ${o.xp} XP`),
       ),
     );
   });

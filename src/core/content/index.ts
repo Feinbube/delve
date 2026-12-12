@@ -5,6 +5,8 @@ import { CONTRACTS, type ContractDef, type ContractId, type Reward } from './con
 import { CREW, STARTING_ROSTER, type CrewSeed } from './crew';
 import { ENEMIES } from './enemies';
 import { IMPLANTS, MODULES, PLANTS, type ImplantDef, type ModuleDef, type PlantDef } from './items';
+import { BREAKS, CAREERS, CLAIM_CHAPTER, COMPANIONS, LIVERIES, ORIGINS, REPAIRS, type BreakDef, type BreakId, type CareerDef, type CareerId, type LiveryDef, type LiveryId, type OriginDef, type OriginId, type RepairDef, type RepairId } from './lifepath';
+import { SITE_LAYOUTS, type SiteLayoutDef, type SiteLayoutId } from './sites';
 import { PARLEYS, type ParleyDef, type ParleyId } from './parleys';
 import { STORIES } from './stories';
 import { PROPS } from './props';
@@ -28,6 +30,8 @@ export * from './setpieces';
 export * from './supplies';
 export * from './parleys';
 export * from './stories';
+export * from './lifepath';
+export * from './sites';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -52,6 +56,12 @@ const contracts = indexById(CONTRACTS, 'contract');
 const artifacts = indexById(ARTIFACTS, 'artifact');
 const setPieces = indexById(SET_PIECES, 'set piece');
 const parleys = indexById(PARLEYS, 'parley');
+const origins = indexById(ORIGINS, 'origin');
+const careers = indexById(CAREERS, 'career');
+const breaks = indexById(BREAKS, 'break');
+const liveries = indexById(LIVERIES, 'livery');
+const repairs = indexById(REPAIRS, 'repair');
+const siteLayouts = indexById(SITE_LAYOUTS, 'site layout');
 const nodes = indexById(
   TREES.flatMap((t) => t.nodes),
   'tree node',
@@ -80,6 +90,14 @@ export const getArtifact = (id: string): ArtifactDef => lookup(artifacts, id, 'a
 export const getSetPiece = (id: SetPieceId): SetPieceDef => lookup(setPieces, id, 'set piece');
 export const getParley = (id: ParleyId): ParleyDef => lookup(parleys, id, 'parley');
 export const getNode = (id: string): TreeNode => lookup(nodes, id, 'tree node');
+export const getOrigin = (id: OriginId): OriginDef => lookup(origins, id, 'origin');
+export const getCareer = (id: CareerId): CareerDef => lookup(careers, id, 'career');
+export const getBreak = (id: BreakId): BreakDef => lookup(breaks, id, 'break');
+export const getLivery = (id: LiveryId): LiveryDef => lookup(liveries, id, 'livery');
+export const getRepair = (id: RepairId): RepairDef => lookup(repairs, id, 'repair');
+export const getSiteLayout = (id: SiteLayoutId): SiteLayoutDef => lookup(siteLayouts, id, 'site layout');
+/** Contracts on the bounty board (the prologue's chapters never are). */
+export const BOARD_CONTRACTS: ContractDef[] = CONTRACTS.filter((c) => !c.prologue);
 export const getTree = (discipline: Discipline): ClassTree => TREES.find((t) => t.discipline === discipline)!;
 
 /** Patterns the ship knows from the start: every class's starting skills. */
@@ -94,14 +112,14 @@ export function treeSkills(discipline: Discipline): SkillId[] {
 
 /** Contracts whose enemies carry this skill (a pattern can be siphoned there). */
 export function patternSources(skill: SkillId): ContractDef[] {
-  return CONTRACTS.filter((c) =>
+  return BOARD_CONTRACTS.filter((c) =>
     c.groups.some((g) => g.members.some((m) => getEnemy(typeof m === 'string' ? m : m.template).skills.includes(skill))),
   );
 }
 
 /** Contracts that reward this key: a schematic or pattern for a skill, a void rune or psi points. */
 export function keySources(key: { kind: 'pattern'; skill: SkillId } | { kind: 'rune' } | { kind: 'psi' }): ContractDef[] {
-  return CONTRACTS.filter((c) =>
+  return BOARD_CONTRACTS.filter((c) =>
     c.objectives.some((o) =>
       o.rewards.some((r) => {
         if (key.kind === 'pattern') return (r.kind === 'pattern' || r.kind === 'schematic') && r.skill === key.skill;
@@ -113,7 +131,7 @@ export function keySources(key: { kind: 'pattern'; skill: SkillId } | { kind: 'r
 
 /** Contracts that pay a reward matching `match` (implants, plants, modules, artifacts...). */
 export function rewardSources(match: (r: Reward) => boolean): ContractDef[] {
-  return CONTRACTS.filter((c) => c.objectives.some((o) => o.rewards.some(match)));
+  return BOARD_CONTRACTS.filter((c) => c.objectives.some((o) => o.rewards.some(match)));
 }
 
 /** Skills every unit has without slotting them. */
@@ -192,6 +210,39 @@ export function validateContent(): string[] {
     }
   }
   problems.push(...validateProgression());
+  problems.push(...validateLifePath());
+  return problems;
+}
+
+/** The life path: every choice points at content that exists, every chapter is a prologue contract. */
+function validateLifePath(): string[] {
+  const problems: string[] = [];
+  const chapter = (owner: string, id: ContractId) => {
+    const c = contracts.get(id);
+    if (!c) problems.push(`${owner}: unknown chapter ${id}`);
+    else if (!c.prologue) problems.push(`${owner}: chapter ${id} is not marked prologue`);
+  };
+  for (const c of CAREERS) chapter(`career ${c.id}`, c.chapter);
+  for (const b of BREAKS) {
+    chapter(`break ${b.id}`, b.chapter);
+    if (!artifacts.has(b.keepsake)) problems.push(`break ${b.id}: unknown keepsake ${b.keepsake}`);
+    if (contracts.get(b.chapter) && contracts.get(b.chapter)!.faction !== b.faction) problems.push(`break ${b.id}: chapter is not ${b.faction}`);
+  }
+  chapter('chapter 3', CLAIM_CHAPTER);
+  for (const r of REPAIRS) {
+    if (r.plant && !plants.has(r.plant)) problems.push(`repair ${r.id}: unknown plant ${r.plant}`);
+    for (const item of Object.keys(r.supplies ?? {})) if (skills.get(item)?.slot !== 'item') problems.push(`repair ${r.id}: ${item} is not an item`);
+  }
+  for (const id of COMPANIONS) if (!crewSeeds.has(id)) problems.push(`companion ${id}: unknown crew`);
+  const used = new Set([...CAREERS.map((c) => c.chapter), ...BREAKS.map((b) => b.chapter), CLAIM_CHAPTER]);
+  for (const c of CONTRACTS) {
+    if (c.prologue && !used.has(c.id)) problems.push(`${c.id}: prologue contract no step plays`);
+    if (c.prologue && c.objectives.some((o) => o.kind === 'hunt' || o.rewards.length > 0)) problems.push(`${c.id}: prologue chapters pay nothing (the quick start must match)`);
+  }
+  for (const l of SITE_LAYOUTS) {
+    if (!CONTRACTS.some((c) => c.site.layout === l.id)) problems.push(`site layout ${l.id}: no contract uses it`);
+  }
+  for (const c of CONTRACTS) if (c.site.layout && !siteLayouts.has(c.site.layout)) problems.push(`${c.id}: unknown site layout ${c.site.layout}`);
   return problems;
 }
 
@@ -270,6 +321,7 @@ function validateProgression(): string[] {
       const r = o.requires;
       if (r?.skill && !skills.has(r.skill)) problems.push(`parley ${p.id}: unknown skill ${r.skill}`);
       if (r?.crew && !crewSeeds.has(r.crew)) problems.push(`parley ${p.id}: unknown crew ${r.crew}`);
+      if (r?.origin && !origins.has(r.origin)) problems.push(`parley ${p.id}: unknown origin ${r.origin}`);
       for (const item of [o.cost?.item, o.gift?.item]) if (item && skills.get(item)?.slot !== 'item') problems.push(`parley ${p.id}: ${item} is not an item`);
       if (o.cost?.item && !(o.cost.count && o.cost.count > 0)) problems.push(`parley ${p.id}: item cost needs a count`);
       if (o.desert && o.result === 'standDown') problems.push(`parley ${p.id}: deserting only matters before a fight`);
@@ -283,14 +335,18 @@ function validateProgression(): string[] {
       const t = b.trigger;
       if ((t.on === 'see' || t.on === 'defeat') && !c.groups[t.group]) problems.push(`${c.id}: story beat for missing group ${t.group}`);
       if (t.on === 'collect' && !c.objectives.some((o) => o.id === t.objective)) problems.push(`${c.id}: story beat for unknown objective ${t.objective}`);
+      if (t.on === 'reach' && !(c.site.layout && t.mark < (siteLayouts.get(c.site.layout)?.rows.join('').split('*').length ?? 1) - 1)) problems.push(`${c.id}: story beat for missing mark ${t.mark}`);
+      if (b.if?.origin && !origins.has(b.if.origin)) problems.push(`${c.id}: story beat for unknown origin ${b.if.origin}`);
+      if (b.if?.break && !breaks.has(b.if.break)) problems.push(`${c.id}: story beat for unknown break ${b.if.break}`);
+      if (b.if?.career && !careers.has(b.if.career)) problems.push(`${c.id}: story beat for unknown career ${b.if.career}`);
       const s = b.speaker;
-      const known = s === 'client' || s === 'lead' || disciplines.includes(s) || crewSeeds.has(s) || /^[A-Z]/.test(s);
+      const known = s === 'client' || s === 'lead' || s === 'captain' || disciplines.includes(s) || crewSeeds.has(s) || /^[A-Z]/.test(s);
       if (!known) problems.push(`${c.id}: unknown story speaker ${s}`);
     }
   }
   for (const id of Object.keys(STORIES)) if (!contracts.has(id)) problems.push(`stories: unknown contract ${id}`);
   for (const seed of CREW) {
-    const recruitable = STARTING_ROSTER.includes(seed.id) || CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'recruit' && r.crew === seed.id)));
+    const recruitable = STARTING_ROSTER.includes(seed.id) || COMPANIONS.includes(seed.id) || CONTRACTS.some((c) => c.objectives.some((o) => o.rewards.some((r) => r.kind === 'recruit' && r.crew === seed.id)));
     if (!recruitable) problems.push(`crew ${seed.id}: never joins`);
   }
   return problems;

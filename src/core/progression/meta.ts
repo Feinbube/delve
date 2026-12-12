@@ -4,7 +4,7 @@
  * Crew grow vertically (levels, tree nodes, implants) and horizontally (more skills to
  * choose from for an 8-slot bar). The ship grows through power cores and plants.
  */
-import { BELT_SLOTS, CREW, DEFAULT_BELTS, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, STARTING_SUPPLIES, SUPPLY_IDS, TREES, type ArtifactId, type ContractId, type CoreTier, type ImplantId, type ModuleId, type NodeId, type PlantId } from '../content';
+import { BELT_SLOTS, CREW, DEFAULT_BELTS, getCrewSeed, STARTER_SKILLS, STARTING_ROSTER, STARTING_SUPPLIES, SUPPLY_IDS, TREES, type ArtifactId, type BreakId, type CareerId, type ContractId, type CoreTier, type ImplantId, type LiveryId, type ModuleId, type NodeId, type OriginId, type PlantId, type PrologueStep, type RepairId } from '../content';
 import type { CrewId, Discipline, SkillId } from '../types';
 import { autoFillBar, XP_THRESHOLDS } from './crew';
 
@@ -28,6 +28,40 @@ export interface CrewMember {
   bar: (SkillId | null)[];
   /** Items to pack at launch, BELT_SLOTS kinds (content/supplies.ts). */
   belt: (SkillId | null)[];
+  /** The captain only: where they were born (its trait adds to their stats). */
+  origin?: OriginId;
+}
+
+/**
+ * How the captain looks, as plain strings the client turns into a portrait and a sprite
+ * (client/art/captain.ts lists the options). Colours are hex.
+ */
+export interface Appearance {
+  skin: string;
+  hair: string;
+  hairColor: string;
+  eyes: string;
+  facial: string | null;
+  eyewear: string | null;
+  mark: string | null;
+  outfit: string;
+  trim: string;
+}
+
+/** The player's captain: who they are and the choices of their life path (M6). */
+export interface CaptainRecord {
+  name: string;
+  appearance: Appearance;
+  origin: OriginId;
+  career: CareerId;
+  /** Chosen after Chapter 1. */
+  break: BreakId | null;
+  /** Rook or Sabine, chosen after Chapter 2... */
+  companion: CrewId | null;
+  /** ...and the one who stayed behind (the first contract brings them back). */
+  leftBehind: CrewId | null;
+  livery: LiveryId | null;
+  repair: RepairId | null;
 }
 
 export interface ContractRecord {
@@ -57,6 +91,12 @@ export interface MetaState {
   ship: { core: CoreTier; plants: PlantId[]; modules: ModuleId[] };
   contracts: Record<ContractId, ContractRecord>;
   stats: { launched: number; extractions: number; wipes: number };
+  /** The player's captain (missing on saves from before M6: the captain is optional everywhere). */
+  captain?: CaptainRecord;
+  /** Where the life-path prologue stands (missing on old saves; 'done' once the ship is yours). */
+  prologue?: { step: PrologueStep };
+  /** Tutorial hints already shown on this save (contract:index). */
+  seenHints?: string[];
 }
 
 /** Recruits join at the level of the least experienced crew member, so they can keep up. */

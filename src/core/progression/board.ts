@@ -2,7 +2,7 @@
  * The bounty board: which contracts are offered, what they need, what they pay.
  */
 import {
-  CONTRACTS,
+  BOARD_CONTRACTS,
   CORE_TIERS,
   getContract,
   getCrewSeed,
@@ -50,13 +50,14 @@ export function effectiveThreat(meta: Pick<MetaState, 'difficulty'>, contract: C
 
 /** The board: offered contracts first (new before completed), then locked ones of the next tier. */
 export function boardContracts(meta: MetaState): { contract: ContractDef; status: ContractStatus }[] {
-  const all = CONTRACTS.map((contract) => ({ contract, status: contractStatus(meta, contract) }));
+  const all = BOARD_CONTRACTS.map((contract) => ({ contract, status: contractStatus(meta, contract) }));
   const visible = all.filter((e) => e.status.available || e.contract.tier <= meta.ship.core + 1);
   const rank = (e: (typeof all)[number]) => (e.status.available ? (e.status.completed ? 1 : 0) : 2);
   return visible.sort((a, b) => rank(a) - rank(b) || a.contract.tier - b.contract.tier);
 }
 
-export function rewardLabel(reward: Reward): string {
+/** `meta` names whoever stayed behind for a companion reward. */
+export function rewardLabel(reward: Reward, meta?: MetaState): string {
   switch (reward.kind) {
     case 'pattern':
       return `Pattern: ${getSkill(reward.skill).name}`;
@@ -80,6 +81,12 @@ export function rewardLabel(reward: Reward): string {
       return `Ship module: ${getModule(reward.module).name}`;
     case 'core':
       return `Power core: ${CORE_TIERS.find((c) => c.tier === reward.tier)!.name}`;
+    case 'companion': {
+      const id = meta?.captain?.leftBehind;
+      if (!id) return 'Recruit: whoever stayed behind';
+      const seed = getCrewSeed(id);
+      return `Recruit: ${seed.name} (${seed.discipline})`;
+    }
   }
 }
 

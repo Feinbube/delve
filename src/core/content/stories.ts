@@ -13,35 +13,46 @@
  */
 import type { CrewId, Discipline } from '../types';
 import type { ContractId } from './contracts';
+import type { BreakId, CareerId, OriginId } from './lifepath';
+import { PROLOGUE_STORIES } from './prologue';
 
 export type BeatTrigger =
   | { on: 'arrive' }
   | { on: 'see'; group: number }
   | { on: 'collect'; objective: string }
   | { on: 'defeat'; group: number }
-  | { on: 'extract' };
+  | { on: 'extract' }
+  /** A crew member reaches a walk-here mark of a hand-made site (0 = nearest the airlock). */
+  | { on: 'reach'; mark: number };
 
-export type BeatSpeaker = 'client' | 'lead' | Discipline | CrewId;
+/** 'captain': the player's captain, if they are in the party. */
+export type BeatSpeaker = 'client' | 'lead' | 'captain' | Discipline | CrewId;
 
 export interface StoryBeat {
   trigger: BeatTrigger;
   speaker: BeatSpeaker;
   line: string;
+  /** Only when the captain is in the party and their life path matches (`{}`: any captain). */
+  if?: { origin?: OriginId; career?: CareerId; break?: BreakId; companion?: CrewId };
 }
 
-const arrive = (speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'arrive' }, speaker, line });
+const arrive = (speaker: BeatSpeaker, line: string, cond?: StoryBeat['if']): StoryBeat => ({ trigger: { on: 'arrive' }, speaker, line, ...(cond ? { if: cond } : {}) });
 const see = (group: number, speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'see', group }, speaker, line });
-const got = (objective: string, speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'collect', objective }, speaker, line });
+const got = (objective: string, speaker: BeatSpeaker, line: string, cond?: StoryBeat['if']): StoryBeat => ({ trigger: { on: 'collect', objective }, speaker, line, ...(cond ? { if: cond } : {}) });
 const beaten = (group: number, speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'defeat', group }, speaker, line });
 const home = (speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'extract' }, speaker, line });
 
 export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
+  ...PROLOGUE_STORIES,
   // --- Tier 1 ------------------------------------------------------------------------------
   shakedown: [
-    arrive('Magpie ops', 'Shakedown run. Squatters aboard, nothing you can\'t handle. Nav core is aft. Keep together.'),
-    arrive('lead', 'Copy. Stay on my shoulder, everyone.'),
-    got('nav', 'Magpie ops', 'Core\'s reading clean. Bring it home.'),
-    home('Magpie ops', 'Good first run. The board has more work when you\'re ready.'),
+    arrive('Magpie ops', 'Scav squatters, a gutted freighter, and one of ours in the hold. Bring them home.'),
+    arrive('captain', 'We left them holding a door. We don\'t leave them anywhere else.'),
+    arrive('sabine', 'Hold on, Rook. We\'re coming.', { companion: 'sabine' }),
+    arrive('rook', 'Sabine, if you can hear this: keep your head down. We\'re coming.', { companion: 'rook' }),
+    got('nav', 'Rook', 'Took you long enough. I held that door for an hour, you know.', { companion: 'sabine' }),
+    got('nav', 'Sabine', 'You came back. I had a bet with myself that you would.', { companion: 'rook' }),
+    home('Magpie ops', 'Everyone\'s aboard. The board has more work when you\'re ready.'),
   ],
   firebug_nest: [
     arrive('Dock Authority', 'They\'ve torched two of our tugs. Mind the fuel cells, and mind the oil.'),

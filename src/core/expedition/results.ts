@@ -6,6 +6,7 @@ import { getContract, getModule, type CoreTier, type ObjectiveDef, type Reward }
 import { levelOf } from '../progression/crew';
 import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
 import { benchXpShare, psiPerContract, restock, wipeKeepsKillXp, xpBonusPercent } from '../progression/ship';
+import { advancePrologue } from '../progression/captain';
 import type { CrewId, SkillId } from '../types';
 import type { ExpeditionState } from './state';
 import { epilogue, type StoryLine } from './story';
@@ -35,6 +36,8 @@ export interface ExpeditionResult {
   supplies: Record<SkillId, number>;
   /** Closing lines of the contract's story (only when the primary objective came home). */
   epilogue?: StoryLine[];
+  /** A prologue chapter: it pays no XP (the prologue's end does), and a wipe replays it. */
+  prologue?: boolean;
 }
 
 /** Leftover belt charges plus the quartermaster's restock. */
@@ -60,15 +63,17 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
           const to = levelOf(member.xp + gain);
           return to > from ? [{ crewId: id, from, to }] : [];
         });
+  const prologue = contract.prologue ? { prologue: true } : {};
   if (outcome === 'wiped') {
     // Escape pods: the haul is lost, but what the crew learned in the fights comes home.
-    const xp = wipeKeepsKillXp(meta) ? withBonus(exp.killXp) : 0;
-    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: party, xp, benchXp: 0, levelUps: levelUpsFor(party, xp), supplies: {} };
+    const xp = wipeKeepsKillXp(meta) && !contract.prologue ? withBonus(exp.killXp) : 0;
+    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: party, xp, benchXp: 0, levelUps: levelUpsFor(party, xp), supplies: {}, ...prologue };
   }
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
     .map((def) => ({ def, paid: !record.collected.includes(def.id) }));
-  const xp = withBonus(objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp);
+  // Prologue chapters pay no XP: the prologue's end brings everyone to level 2.
+  const xp = contract.prologue ? 0 : withBonus(objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp);
   const benchXp = Math.floor(xp * benchXpShare(meta));
   const bench = meta.roster.map((m) => m.id).filter((id) => !party.includes(id));
   const levelUps = [...levelUpsFor(party, xp), ...levelUpsFor(bench, benchXp)];
@@ -85,6 +90,7 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
     supplies: returnedSupplies(meta, exp),
     // The closing lines assume the job got done.
     epilogue: objectives.some((o) => o.def.primary) ? epilogue(exp) : [],
+    ...prologue,
   };
 }
 
@@ -121,6 +127,11 @@ export function grantReward(meta: MetaState, reward: Reward): void {
     case 'core':
       meta.ship.core = Math.max(meta.ship.core, reward.tier) as CoreTier;
       return;
+    case 'companion': {
+      const id = meta.captain?.leftBehind;
+      if (id && !meta.roster.some((m) => m.id === id)) meta.roster.push(newCrewMember(id, recruitXp(meta)));
+      return;
+    }
   }
 }
 
@@ -156,6 +167,7 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
     meta.inventory.psi += psiPerContract(meta);
   }
   for (const member of meta.roster) member.xp += result.crew.includes(member.id) ? result.xp : result.benchXp;
+  advancePrologue(meta, exp.contractId, result.completed);
   return result;
 }
 

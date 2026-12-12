@@ -64,6 +64,8 @@ export const PLANTS: PlantDef[] = [
   { id: 'memory_fern', name: 'Memory Fern', description: 'Its spores sharpen recall: +10% XP from contracts.', xpPercent: 10 },
   { id: 'redbean', name: 'Redbean Shrub', description: 'Ironmark field coffee, grown in a bucket: every crew member +2 initiative.', crewBonus: { initiative: 2 } },
   { id: 'prism_lily', name: 'Prism Lily', description: 'A glass flower from the Lattice tombs that bends light around whoever wears it: every crew member +1 Defense.', crewBonus: { defense: 1 } },
+  // M6: the first repair on the Magpie (life path), never paid by a contract.
+  { id: 'patch_fern', name: 'Patch Fern', description: 'A hardy fern the last owner left in the grow bay: +1 med-gel on every contract.', medgel: 1 },
 ];
 
 export type ModuleId = string;

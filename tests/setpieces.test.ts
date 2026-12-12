@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, generateSite, getEnemy, getSetPiece, getTile, parseSetPiece, SET_PIECES, TILE_INFO, type Vec } from '../src/core';
+import { CONTRACTS, generateSite, getEnemy, getSetPiece, getSiteLayout, getTile, parseSetPiece, SET_PIECES, TILE_INFO, type Vec } from '../src/core';
 
 describe('set pieces', () => {
   it('are well-formed: a floor ring, everything walkable reachable from it, marks in order', () => {
@@ -35,11 +35,11 @@ describe('set pieces', () => {
     for (const c of CONTRACTS) {
       const wanted = c.groups.filter((g) => g.piece).reduce((n, g) => n + g.members.length, 0);
       const items = c.objectives.filter((o) => o.kind !== 'hunt' && o.piece).length;
-      if (!c.site.piece) {
+      if (!c.site.piece && !c.site.layout) {
         expect(wanted + items, `${c.id} asks for marks but has no set piece`).toBe(0);
         continue;
       }
-      const piece = parseSetPiece(getSetPiece(c.site.piece));
+      const piece = c.site.layout ? parseSetPiece(getSiteLayout(c.site.layout)) : parseSetPiece(getSetPiece(c.site.piece!));
       expect(piece.guards.length, c.id).toBeGreaterThanOrEqual(wanted);
       expect(piece.objectives.length, c.id).toBeGreaterThanOrEqual(items);
     }

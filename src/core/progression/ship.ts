@@ -2,7 +2,7 @@
  * The Magpie's plants, modules and power core, turned into numbers for contracts.
  * Everything a plant, module or upgrade does is read here, so the rules stay in one place.
  */
-import { BASE_MEDGEL, BELT_CHARGES, getPlant, RESTOCK, type ModuleId } from '../content';
+import { BASE_MEDGEL, BELT_CHARGES, getPlant, getRepair, RESTOCK, type ModuleId } from '../content';
 import type { SkillId, StatBonus } from '../types';
 import type { MetaState } from './meta';
 
@@ -79,9 +79,15 @@ export function wipeKeepsKillXp(meta: MetaState): boolean {
   return hasModule(meta, 'escape_pods');
 }
 
+/** Patched scanners (the captain's first repair) see further until a Sensor Suite replaces them. */
+function scannerVision(meta: MetaState): number {
+  if (!meta.captain?.repair || hasModule(meta, 'sensor_suite')) return 0;
+  return getRepair(meta.captain.repair).vision ?? 0;
+}
+
 export function expeditionPerks(meta: MetaState): ExpeditionPerks {
   return {
-    vision: 2 * count(meta, 'sensor_suite') + count(meta, 'sensor_suite_2'),
+    vision: 2 * count(meta, 'sensor_suite') + count(meta, 'sensor_suite_2') + scannerVision(meta),
     downedHp: hasModule(meta, 'med_bay_2') ? 0.5 : hasModule(meta, 'med_bay') ? 0.25 : 0,
     summonTurns: count(meta, 'fabricator', 'fabricator_2'),
     ...(hasModule(meta, 'sensor_suite_2') ? { layout: true } : {}),

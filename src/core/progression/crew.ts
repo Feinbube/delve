@@ -2,7 +2,7 @@
  * Crew levels, derived stats and skill bars. Level, skill points, sockets and stats are
  * computed from XP, nodes and implants; only those are stored.
  */
-import { DISCIPLINE_DEFS, getImplant, getNode, getSkill, hasSkill, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getImplant, getNode, getOrigin, getSkill, hasSkill, type TreeNode } from '../content';
 import type { Affinity, DamageType, SkillId, StatBonus, UnitStats } from '../types';
 import type { CrewMember } from './meta';
 
@@ -72,8 +72,8 @@ export function addBonus(stats: UnitStats, bonus: StatBonus): void {
 
 const AFFINITY_RANK: Record<Affinity, number> = { vulnerable: 0, resist: 1, immune: 2 };
 
-/** Combat stats: class base + levels + tree passives + implants. */
-export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants'>): UnitStats {
+/** Combat stats: class base + levels + tree passives + implants (+ the captain's origin trait). */
+export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants' | 'origin'>): UnitStats {
   const stats = structuredClone(DISCIPLINE_DEFS[member.discipline].stats);
   const level = levelOf(member.xp);
   stats.maxHp += (level - 1) * HP_PER_LEVEL;
@@ -83,6 +83,7 @@ export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes'
     if (grant.kind === 'stats') addBonus(stats, grant.bonus);
   }
   for (const id of member.implants) addBonus(stats, getImplant(id).bonus);
+  if (member.origin) addBonus(stats, getOrigin(member.origin).trait.bonus);
   return stats;
 }
 

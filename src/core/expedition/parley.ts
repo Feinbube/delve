@@ -2,7 +2,8 @@
  * Parleys (content/parleys.ts): a group that talks spotted the crew and the expedition
  * waits in the 'parley' phase until the player picks an option.
  */
-import { DISCIPLINE_DEFS, getCrewSeed, getParley, getSkill, type ParleyDef, type ParleyOption } from '../content';
+import { DISCIPLINE_DEFS, getCrewSeed, getOrigin, getParley, getSkill, type ParleyDef, type ParleyOption } from '../content';
+import { CAPTAIN_ID } from '../progression/captain';
 import type { SkillId } from '../types';
 import { engage, startFight, startParleyAmbush } from './fight';
 import type { ExpeditionCrew, ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
@@ -25,7 +26,11 @@ export function parleySpeaker(exp: ExpeditionState, option: ParleyOption): Exped
   const spotted = exp.crew.find((c) => c.id === exp.parley?.crewId) ?? exp.crew[0] ?? null;
   const r = option.requires;
   if (!r) return spotted;
-  const fits = (c: ExpeditionCrew) => (!r.crew || c.id === r.crew) && (!r.discipline || c.discipline === r.discipline) && (!r.skill || c.skills.includes(r.skill));
+  const fits = (c: ExpeditionCrew) =>
+    (!r.crew || c.id === r.crew) &&
+    (!r.discipline || c.discipline === r.discipline) &&
+    (!r.skill || c.skills.includes(r.skill)) &&
+    (!r.origin || (c.id === CAPTAIN_ID && exp.captain?.origin === r.origin));
   if (spotted && fits(spotted)) return spotted;
   return exp.crew.find(fits) ?? null;
 }
@@ -40,6 +45,7 @@ export function parleyBlocker(exp: ExpeditionState, option: ParleyOption): strin
       return `Needs ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name} in the party`;
     }
     if (r.skill) return `Needs ${getSkill(r.skill).name} on someone's bar`;
+    if (r.origin) return `Needs a captain from ${getOrigin(r.origin).name}`;
   }
   const cost = option.cost;
   if (cost?.medgel && exp.medgel < cost.medgel) return `Needs ${cost.medgel} med-gel`;

@@ -331,7 +331,9 @@ export const SET_PIECES: SetPieceDef[] = [
 const TILES: Record<string, TileKind> = { '.': 'floor', '#': 'wall', c: 'cover', '^': 'platform', _: 'void', O: 'platform' };
 const PROPS: Record<string, PropId> = { f: 'fuel_cell', p: 'power_node', k: 'coolant_tank', t: 'toxic_vat', v: 'coolant_valve', a: 'ammo_crate', r: 'resonance_crystal', z: 'cryo_pod' };
 const SURFACES: Record<string, SurfaceId> = { '~': 'oil', '%': 'toxic' };
-const LEGEND = new Set([...Object.keys(TILES), ...Object.keys(PROPS), ...Object.keys(SURFACES), '+', 'o', ...'123456789ABCDEFGHI']);
+/** Marks only whole-site layouts use (content/sites.ts): start, airlock, corridor, cache, walk-here. */
+const LAYOUT_MARKS = ['@', '=', ',', '$', '*'];
+const LEGEND = new Set([...Object.keys(TILES), ...Object.keys(PROPS), ...Object.keys(SURFACES), '+', 'o', ...'123456789ABCDEFGHI', ...LAYOUT_MARKS]);
 
 /** A set piece read into tiles and marks, in coordinates relative to its top-left corner. */
 export interface ParsedSetPiece {
@@ -345,12 +347,18 @@ export interface ParsedSetPiece {
   /** Guard spots in order (index 0 = mark 1 or A). */
   guards: { x: number; y: number }[];
   objectives: { x: number; y: number }[];
+  /** Layouts only: the crew's start (@), the airlock (=), corridor floor (,), caches ($), walk-here marks (*). */
+  starts: { x: number; y: number }[];
+  exits: { x: number; y: number }[];
+  corridors: { x: number; y: number }[];
+  caches: { x: number; y: number }[];
+  marks: { x: number; y: number }[];
 }
 
-export function parseSetPiece(def: SetPieceDef): ParsedSetPiece {
+export function parseSetPiece(def: { id: string; rows: string[] }): ParsedSetPiece {
   const height = def.rows.length;
   const width = def.rows[0]!.length;
-  const out: ParsedSetPiece = { width, height, tiles: [], props: [], surfaces: [], doors: [], guards: [], objectives: [] };
+  const out: ParsedSetPiece = { width, height, tiles: [], props: [], surfaces: [], doors: [], guards: [], objectives: [], starts: [], exits: [], corridors: [], caches: [], marks: [] };
   const ranked: { rank: number; x: number; y: number }[] = [];
   def.rows.forEach((row, y) => {
     if (row.length !== width) throw new Error(`Set piece ${def.id}: row ${y} is ${row.length} wide, not ${width}`);
@@ -364,6 +372,11 @@ export function parseSetPiece(def: SetPieceDef): ParsedSetPiece {
       if (SURFACES[ch]) out.surfaces.push({ x, y, surface: SURFACES[ch]! });
       if (ch === '+') out.doors.push({ x, y });
       if (ch === 'o' || ch === 'O') out.objectives.push({ x, y });
+      if (ch === '@') out.starts.push({ x, y });
+      if (ch === '=') out.exits.push({ x, y });
+      if (ch === ',') out.corridors.push({ x, y });
+      if (ch === '$') out.caches.push({ x, y });
+      if (ch === '*') out.marks.push({ x, y });
       if (digit >= 0 || raised >= 0) ranked.push({ rank: Math.max(digit, raised) + 1, x, y });
     }
   });

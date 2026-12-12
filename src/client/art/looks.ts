@@ -89,6 +89,11 @@ const PEOPLE: Record<string, Partial<Look> & { outfit: string; trim: string }> =
   'Salvage Guild': { hair: { style: 'crop', color: '#4a3020' }, eyewear: 'goggles', glass: '#ffd24a', outfit: '#8a4a2a', trim: '#c9d3e0', collar: 'coat' },
   'A rival salvage crew': { hair: { style: 'mohawk', color: '#c23b2b' }, eyewear: 'goggles', glass: '#ffd24a', outfit: '#5f6a4c', trim: '#8a9870', collar: 'coat', plate: PLATE.hostile },
   Ilse: { hair: { style: 'long', color: '#c87a3a' }, marks: ['freckles'], outfit: '#3a6a3a', trim: '#e0c070', collar: 'open', plate: PLATE.ally },
+  // M6: voices of the prologue.
+  'Lieutenant Vasquez': { hair: { style: 'bun', color: '#1a1410' }, gear: ['headset'], marks: ['scar'], markColor: '#c08a7a', outfit: '#4a5a3a', trim: '#c9a24a', collar: 'armor' },
+  'Yard Boss Hennig': { hair: { style: 'bald', color: '#6a6a6a' }, facial: 'beard', eyewear: 'goggles-up', glass: '#ffb347', outfit: '#8a4a2a', trim: '#c9d3e0', collar: 'jumpsuit' },
+  'Doctor Amsel': { hair: { style: 'crop', color: '#d6d0c4' }, eyewear: 'glasses', outfit: '#d3dae6', trim: '#e03a48', collar: 'coat' },
+  Patient: { hair: { style: 'swept', color: '#7a5a3a' }, facial: 'stubble', outfit: '#b8c8d8', trim: '#8aa0b8', collar: 'open', plate: PLATE.ally },
   Moll: { hair: { style: 'bun', color: '#8a2a3a' }, marks: ['tattoo'], markColor: '#2a4a6a', gear: ['earring'], outfit: '#3a2a22', trim: '#d6d0c4', collar: 'open' },
 };
 /** Long names on the board, short names on the comms. */
@@ -96,6 +101,10 @@ const ALIASES: Record<string, string> = { 'Botanist Ilse Varga': 'Ilse', 'Barten
 
 /** Named hostiles: the template they are drawn from. */
 export const NAMED_HOSTILES: Record<string, string> = {
+  // M6: the prologue.
+  'Silas Varr': 'scav_gunner',
+  'Elder Thessaly': 'cult_acolyte',
+  Gutter: 'scav_thug',
   Knuckles: 'scav_thug',
   Slice: 'scav_cutter',
   'Gorran the Wall': 'scav_warlord',

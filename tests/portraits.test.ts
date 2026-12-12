@@ -4,7 +4,7 @@ import { drawFace, FACE, type Look } from '../src/client/art/faces';
 import { CREW_LOOKS, hasOwnLook, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from '../src/client/art/looks';
 
 const crewIds = new Set(CREW.map((c) => c.id));
-const special = new Set<string>(['client', 'lead', ...DISCIPLINES]);
+const special = new Set<string>(['client', 'lead', 'captain', ...DISCIPLINES]);
 
 function wellFormed(look: Look): void {
   const { rows, palette } = drawFace(look);

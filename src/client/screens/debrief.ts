@@ -36,7 +36,7 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
                   'div',
                   { class: 'debrief-list' },
                   ...result.objectives.map((o) =>
-                    h('div', { class: 'objective done' }, h('span', { class: 'obj-mark' }, '✓'), h('div', null, h('b', null, o.def.label), h('small', null, o.paid ? o.def.rewards.map(rewardLabel).join(', ') : 'Collected before: XP only'))),
+                    h('div', { class: 'objective done' }, h('span', { class: 'obj-mark' }, '✓'), h('div', null, h('b', null, o.def.label), h('small', null, o.paid ? o.def.rewards.map((r) => rewardLabel(r, app.meta)).join(', ') : 'Collected before: XP only'))),
                   ),
                 )
               : h('p', { class: 'muted' }, 'No objectives came home.'),
