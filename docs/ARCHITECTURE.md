@@ -56,16 +56,33 @@ src/
   client/                  Browser UI (DOM + Canvas 2D), no game rules
     app.ts                 Screen router and the actions screens call (launch, go, ...)
     save.ts                Versioned localStorage save (meta and a running expedition)
+    prefs.ts               Display preferences (screen shake), kept in localStorage
     screens/
+      title.ts             Title: the ship, the logo, Continue / New game / help / settings
       ship.ts              The Magpie hub: clickable cross-section, resources, tabs
       board.ts             Bounty board, contract brief, party selection
       crew.ts              Crew screen: stats, skill tree, implants, 8-slot bar
       stations.ts          Pattern archive and ship status (reactor, hydroponics, stores)
       expedition.ts        The site: camera, fog, exploring, fights in place
       combatHud.ts         Combat controls: skill bar, initiative, inspector, tooltips
-      debrief.ts           What came home: rewards, XP, level-ups
-    art/                   Pixel art built in code: sprites, icons, font, terrain,
-                           ship.ts (the hub cross-section, drawn from the save)
+      debrief.ts           What came home: rewards, crew XP bars, level-ups
+      settings.ts          Settings panel (volumes, mute, shake, new game), M to mute
+      help.ts              How to play overlay with every key (? anywhere)
+    art/                   Pixel art built in code: sprites, icons, font, terrain
+      sprites.ts           Unit templates and palettes; poses (walk, breathe, lean, recoil)
+      faces.ts             Draws a 32 px face from a `Look` (pure, testable)
+      looks.ts             Looks for crew, clients, story speakers and named foes
+      portraits.ts         Portrait canvases and <img> crops for the screens
+      ship.ts              The hub cross-section, drawn from the save
+      shiplife.ts          The crew's day aboard (stations, ladder, barks), cat, drone
+      space.ts             Nebula, gas giant, passing traffic, thruster puffs
+    audio/                 Sound and music made in code (Web Audio, no files)
+      engine.ts            AudioContext, buses, reverb, settings, play(id) with panning
+      synth.ts             Tone and noise voices with envelopes, glides and filters
+      sfx.ts               The sound effect recipes
+      cues.ts              Which sound a skill, status, surface or hit makes (pure)
+      compose.ts           Seeded bar-by-bar composer: moods, scales, stings (pure)
+      music.ts             Lookahead sequencer, crossfades between moods, stings
     render/
       view.ts              ViewModel: what the screen shows (lags the rules while animating)
       director.ts          Turns events into a timed show on the ViewModel
@@ -385,3 +402,17 @@ canvases for the ship and the site.
   each after the previous one has finished animating.
 - Rule numbers in tooltips all come from core queries. `Math.random` is fine in the client,
   for cosmetic jitter only.
+- **Sound is code too.** `audio/sfx.ts` holds a recipe per sound (oscillators and noise
+  through envelopes and filters). The director and screens call `audio.play(id, { pan })`;
+  the expedition screen pans and attenuates by the camera. The AudioContext starts on the
+  first click or key press (browsers require it). `audio/compose.ts` writes each bar of
+  music from a seed (mood, bar number), so loops vary but replay the same; `music.ts`
+  schedules notes 120 ms ahead and crossfades between moods. The screen picks the mood:
+  title, hub, exploring, combat, or boss when a live boss is in the fight.
+- **Poses.** `poseRows()` derives frames from a sprite template (the top body shifts or
+  sinks a pixel, one foot lifts), so every unit animates without hand-drawn frames. The
+  director holds a pose on the `UnitView` (`pose`, `poseUntil`) for attacks and hits and
+  sets `casting` during wind-ups; `world.ts` picks walk or breathe frames otherwise.
+- **Portraits** are drawn from a `Look` (`art/faces.ts`). Crew have hand-picked looks;
+  enemies get one from their faction and palette, varied by name; clients and story
+  speakers are listed in `looks.ts` (the portrait test checks that every one has a look).

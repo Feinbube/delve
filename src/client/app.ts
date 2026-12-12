@@ -14,6 +14,7 @@ import { loadExpedition, loadMeta, saveExpedition, saveMeta, wipeSave } from './
 import { renderDebrief } from './screens/debrief';
 import { ExpeditionScreen } from './screens/expedition';
 import { ShipScreen, type Station } from './screens/ship';
+import { TitleScreen } from './screens/title';
 
 export interface Screen {
   el: HTMLElement;
@@ -36,7 +37,10 @@ export class App {
   party: CrewId[] = [];
   /** Tutorial hints already shown this session. */
   hintsShown = new Set<string>();
+  /** The title shows once per visit, until the player picks something. */
+  title = true;
   private screen: Screen | null = null;
+  private lastKind = '';
 
   constructor(private readonly root: HTMLElement) {
     const loaded = loadMeta();
@@ -62,21 +66,33 @@ export class App {
     this.screen?.dispose?.();
     clear(this.root);
     this.screen = this.buildScreen();
+    // Fade in when the kind of screen changes, not on every re-render within one.
+    const kind = this.title ? 'title' : this.result ? 'debrief' : this.exp ? 'expedition' : 'ship';
+    if (kind !== this.lastKind) this.screen.el.classList.add('screen-enter');
+    this.lastKind = kind;
     this.root.append(this.screen.el);
   }
 
   private buildScreen(): Screen {
+    if (this.title) return new TitleScreen(this);
     if (this.result) return { el: renderDebrief(this, this.result) };
     if (this.exp) return new ExpeditionScreen(this, this.exp);
     return new ShipScreen(this);
   }
 
   go(station: Station): void {
+    this.title = false;
     this.station = station;
     this.refresh();
   }
 
+  leaveTitle(): void {
+    this.title = false;
+    this.refresh();
+  }
+
   launch(contractId: ContractId, party: CrewId[]): void {
+    this.title = false;
     const seed = this.meta.stats.launched;
     this.exp = startExpedition(this.meta, contractId, party, seed);
     recordLaunch(this.meta);
@@ -109,6 +125,7 @@ export class App {
   }
 
   resetSave(): void {
+    this.title = false;
     wipeSave();
     this.meta = loadMeta().meta;
     this.exp = null;

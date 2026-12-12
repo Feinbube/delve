@@ -1,12 +1,14 @@
 import { App } from './app';
 import { audio, installAudio } from './audio/engine';
 import { music } from './audio/music';
+import { installHelpKey } from './screens/help';
 import { installMuteKey } from './screens/settings';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app missing');
 installAudio();
 installMuteKey();
+installHelpKey();
 const app = new App(root);
 app.refresh();
 

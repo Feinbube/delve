@@ -4,6 +4,7 @@
  * from the rules and change nothing in them.
  */
 import { textSprite } from '../art/font';
+import { prefs } from '../prefs';
 
 export interface Pt {
   x: number;
@@ -121,7 +122,7 @@ export class Effects {
 
   /** Current camera offset from screen shake. */
   shake(): Pt {
-    if (this.shakeAge >= this.shakeLife) return { x: 0, y: 0 };
+    if (this.shakeAge >= this.shakeLife || !prefs.shake) return { x: 0, y: 0 };
     const k = this.shakeAmp * (1 - this.shakeAge / this.shakeLife);
     return { x: Math.round(rand(-k, k)), y: Math.round(rand(-k, k)) };
   }

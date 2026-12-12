@@ -128,6 +128,8 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | UX-6 | Tutorial contracts each introduce one mechanic, with a short in-game hint when it first matters. | Must | ✅ |
 | UX-7 | The contract brief shows objectives, rewards, threat and what is lost on a wipe. | Must | ✅ |
 | UX-8 | The crew screen shows the tree, node requirements (points, parent, key and its contract), the bar and stats. | Must | ✅ |
+| UX-9 | A title screen, and a How to play overlay listing every key, reachable from anywhere. | Should | ✅ |
+| UX-10 | Settings: sound volumes, mute, screen shake; preferences survive a reload. | Should | ✅ |
 
 ## ART
 
@@ -137,7 +139,9 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | ART-2 | The ship hub is a pixel-art cross-section with clickable stations and idle crew. | Must | ✅ |
 | ART-3 | Fog of war, starfield outside the hull, objective markers and sight-range overlays. | Must | ✅ |
 | ART-4 | Larger crew portraits on the crew screen. | Should | ✅ |
-| ART-5 | Sound effects and music. | Could | 🔭 |
+| ART-5 | Sound effects and music, made in code; volumes and mute in settings. | Could | ✅ |
+| ART-6 | Portraits for crew, enemies, named characters and clients, shown wherever they speak or act. | Should | ✅ |
+| ART-7 | Units animate: walk, breathe, lean into attacks, recoil from hits, glow while winding up. | Should | ✅ |
 
 ## TEC: Technical
 

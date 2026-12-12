@@ -24,6 +24,8 @@ export interface ExpeditionResult {
   objectives: ResultObjective[];
   /** Patterns siphoned on the contract; `isNew` if the ship did not know them. */
   patterns: { skill: SkillId; isNew: boolean }[];
+  /** Who went on the contract. */
+  crew: CrewId[];
   /** XP for each crew member on the contract. */
   xp: number;
   levelUps: { crewId: CrewId; from: number; to: number }[];
@@ -45,7 +47,7 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
   const contract = getContract(exp.contractId);
   const record = contractRecord(meta, contract.id);
   if (outcome === 'wiped') {
-    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], xp: 0, levelUps: [], supplies: {} };
+    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: exp.crew.map((c) => c.id), xp: 0, levelUps: [], supplies: {} };
   }
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
@@ -65,6 +67,7 @@ export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'e
     completed: objectives.some((o) => o.def.primary),
     objectives,
     patterns: exp.haul.patterns.map((skill) => ({ skill, isNew: !meta.known.includes(skill) })),
+    crew: exp.crew.map((c) => c.id),
     xp,
     levelUps,
     supplies: returnedSupplies(exp),

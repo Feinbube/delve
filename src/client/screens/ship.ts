@@ -1,6 +1,6 @@
-import { contractMedgel, CORE_TIERS, MODULES, partySize, SKILLS } from '../../core';
+import { contractMedgel, CORE_TIERS, MODULES, partySize, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
-import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipStation } from '../art/ship';
+import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
 import { h } from '../dom';
@@ -10,6 +10,20 @@ import { settingsButton } from './settings';
 import { renderArchive, renderShipStatus } from './stations';
 
 export type Station = ShipStation;
+
+/** What the ship picture shows of the save. */
+export function shipLook(meta: MetaState): ShipLook {
+  return {
+    crew: meta.roster.map((m) => ({ id: m.id, name: m.name, discipline: m.discipline })),
+    core: meta.ship.core,
+    plants: meta.ship.plants.length,
+    patterns: meta.known.length,
+    patternsTotal: SKILLS.filter((s) => s.capturable).length,
+    implants: meta.inventory.implants.length,
+    runes: meta.inventory.runes,
+    psi: meta.inventory.psi,
+  };
+}
 
 const TABS: { station: Station; label: string }[] = [
   { station: 'board', label: 'Bounty board' },
@@ -34,16 +48,7 @@ export class ShipScreen implements Screen {
   constructor(app: App) {
     const meta = app.meta;
     music.setMood('hub');
-    this.art = new ShipArt({
-      crew: meta.roster.map((m) => ({ id: m.id, name: m.name, discipline: m.discipline })),
-      core: meta.ship.core,
-      plants: meta.ship.plants.length,
-      patterns: meta.known.length,
-      patternsTotal: SKILLS.filter((s) => s.capturable).length,
-      implants: meta.inventory.implants.length,
-      runes: meta.inventory.runes,
-      psi: meta.inventory.psi,
-    });
+    this.art = new ShipArt(shipLook(meta));
     const c = this.art.canvas;
     c.className = 'ship-canvas';
     c.addEventListener('mousemove', (ev) => {
@@ -82,17 +87,7 @@ export class ShipScreen implements Screen {
           res('Patterns', String(meta.known.length), 'known'),
         ),
         h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),
-        settingsButton(),
-        h(
-          'button',
-          {
-            class: 'small danger',
-            onclick: () => {
-              if (window.confirm('Start over with a fresh crew? Everything is lost.')) app.resetSave();
-            },
-          },
-          'New game',
-        ),
+        settingsButton({ onNewGame: () => app.resetSave() }),
       ),
       app.notice ? h('div', { class: 'notice' }, h('span', null, app.notice), h('button', { class: 'small', onclick: () => app.dismissNotice() }, 'OK')) : null,
       this.stage,

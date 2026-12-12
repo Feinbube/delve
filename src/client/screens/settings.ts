@@ -1,9 +1,17 @@
 /**
- * The settings panel: sound volumes and mute. Opened from a small button in the hub and
- * expedition headers; closes on Escape or a click outside.
+ * The settings panel: sound volumes and mute, screen shake, help, and (in the hub) a new
+ * game. Opened from a small button in the title, hub and expedition headers; closes on
+ * Escape or a click outside.
  */
 import { audio, type AudioSettings } from '../audio/engine';
 import { h } from '../dom';
+import { prefs, setPrefs } from '../prefs';
+import { showHelp } from './help';
+
+export interface SettingsOptions {
+  /** Offer "New game" (wipes the save after a confirmation). */
+  onNewGame?: () => void;
+}
 
 let open: HTMLElement | null = null;
 
@@ -44,7 +52,7 @@ function slider(label: string, key: 'master' | 'sfx' | 'music'): HTMLElement {
   return h('label', { class: 'set-row' }, h('span', null, label), input, value);
 }
 
-function panel(anchor: HTMLElement): HTMLElement {
+function panel(anchor: HTMLElement, opts: SettingsOptions): HTMLElement {
   const mute = h('input', {
     type: 'checkbox',
     checked: audio.settings.muted,
@@ -59,6 +67,44 @@ function panel(anchor: HTMLElement): HTMLElement {
     slider('Music', 'music'),
     h('label', { class: 'set-row check' }, mute, h('span', null, 'Mute everything'), h('span', { class: 'key' }, 'M')),
     audio.ctx ? null : h('p', { class: 'muted' }, 'Sound starts with your first click or key press.'),
+    h('h4', null, 'Display'),
+    h(
+      'label',
+      { class: 'set-row check' },
+      h('input', { type: 'checkbox', checked: prefs.shake, onchange: (ev: Event) => setPrefs({ shake: (ev.target as HTMLInputElement).checked }) }),
+      h('span', null, 'Screen shake'),
+      h('span', null),
+    ),
+    h(
+      'div',
+      { class: 'set-actions' },
+      h(
+        'button',
+        {
+          class: 'small',
+          onclick: () => {
+            closePanel();
+            showHelp();
+          },
+        },
+        'How to play ',
+        h('span', { class: 'key' }, '?'),
+      ),
+      opts.onNewGame
+        ? h(
+            'button',
+            {
+              class: 'small danger',
+              onclick: () => {
+                if (!window.confirm('Start over with a fresh crew? Everything is lost.')) return;
+                closePanel();
+                opts.onNewGame?.();
+              },
+            },
+            'New game',
+          )
+        : null,
+    ),
   );
   const r = anchor.getBoundingClientRect();
   el.style.top = `${Math.round(r.bottom + 6)}px`;
@@ -67,7 +113,7 @@ function panel(anchor: HTMLElement): HTMLElement {
 }
 
 const buttons = new Set<HTMLElement>();
-const label = (btn: HTMLElement) => (btn.textContent = audio.settings.muted ? '♪ Off' : '♪ Sound');
+const label = (btn: HTMLElement) => (btn.textContent = audio.settings.muted ? '⚙ Settings ♪ off' : '⚙ Settings');
 audio.onChange(() => {
   for (const b of buttons) {
     if (b.isConnected) label(b);
@@ -76,8 +122,8 @@ audio.onChange(() => {
 });
 
 /** A button that opens the settings panel; its label shows whether sound is muted. */
-export function settingsButton(): HTMLElement {
-  const btn = h('button', { class: 'small settings-btn', title: 'Sound settings (M mutes)' });
+export function settingsButton(opts: SettingsOptions = {}): HTMLElement {
+  const btn = h('button', { class: 'small settings-btn', title: 'Settings (M mutes)' });
   label(btn);
   buttons.add(btn);
   btn.addEventListener('click', () => {
@@ -85,7 +131,7 @@ export function settingsButton(): HTMLElement {
       closePanel();
       return;
     }
-    open = panel(btn);
+    open = panel(btn, opts);
     document.body.append(open);
     document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onEscape, true);

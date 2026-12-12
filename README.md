@@ -31,7 +31,12 @@ and **Baldur's Gate 3** (explore a place, pick how the fight starts, use the roo
 - **Environment and chain reactions:** fuel cells, power nodes, oil, coolant, steam, valves,
   and hull breaches to shove enemies into.
 - **Pixel art built in code:** the ship hub, sites, sprites, lighting, and every event
-  animated in order.
+  animated in order. Units walk, breathe, lean into attacks and flinch; the crew go about
+  their day aboard the Magpie, with a ship's cat.
+- **Portraits for everyone:** crew, named foes, clients and story speakers, drawn in code.
+- **Sound and music made in code:** synthesised effects for every action and a composer
+  that writes each bar of music from a seed, with moods for the hub, exploring, fights
+  and bosses. No audio files.
 
 The design is in [docs/DESIGN.md](docs/DESIGN.md), with numbered requirements, user stories
 and a roadmap next to it.
@@ -69,6 +74,9 @@ npm run build      # typecheck + production build into dist/
    target's friends from breaking the channel until your next turn.
 6. **Collect and extract:** walk onto items and stranded crew, then return to the airlock.
    A wipe loses everything from the contract.
+
+Press `?` anywhere for the rules and every key, and `M` to mute. Volumes, screen shake and
+New game are in the settings panel (⚙).
 
 ## Project layout
 

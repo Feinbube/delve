@@ -1,8 +1,8 @@
-import { getCrewSeed, getContract, getSkill, rewardLabel, type ExpeditionResult } from '../../core';
+import { getContract, getSkill, levelProgress, rewardLabel, type CrewId, type ExpeditionResult, type MetaState } from '../../core';
 import type { App } from '../app';
 import { audio } from '../audio/engine';
 import { music } from '../audio/music';
-import { portraitImg, speakerPortrait } from '../art/portraits';
+import { crewPortrait, portraitImg, speakerPortrait } from '../art/portraits';
 import { h } from '../dom';
 import { icon } from './combatHud';
 
@@ -58,10 +58,36 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
               : h('p', { class: 'muted' }, 'Nothing came back to the stores.'),
             h('h3', null, 'Experience'),
             h('p', null, `+${result.xp} XP for every crew member on the contract.`),
-            ...result.levelUps.map((l) => h('p', { class: 'levelup' }, `${getCrewSeed(l.crewId).name} reached level ${l.to}! A skill point waits in the crew screen.`)),
+            crewRows(app.meta, result),
           )
         : h('p', { class: 'muted' }, 'The Magpie pulled the crew out of the wreck, but the haul is gone and nobody learned much. Change the bar, level up on an easier contract, and try again.'),
       h('button', { class: 'primary', onclick: () => app.closeDebrief() }, 'Back to the Magpie'),
     ),
   );
+}
+
+/** One row per crew member: face, level, and the XP bar filling up. */
+function crewRows(meta: MetaState, result: ExpeditionResult): HTMLElement {
+  const ids: CrewId[] = result.crew ?? result.levelUps.map((l) => l.crewId);
+  const rows = ids.flatMap((id) => {
+    const m = meta.roster.find((r) => r.id === id);
+    if (!m) return [];
+    const now = levelProgress(m.xp);
+    const before = levelProgress(Math.max(0, m.xp - result.xp));
+    const up = result.levelUps.find((l) => l.crewId === id);
+    const pct = (p: { into: number; needed: number }) => (p.needed > 0 ? Math.min(100, (100 * p.into) / p.needed) : 100);
+    const fill = h('div', { style: { width: `${up ? 0 : pct(before)}%` } });
+    // Let the bar grow once it is on screen.
+    window.setTimeout(() => (fill.style.width = `${pct(now)}%`), 400);
+    return [
+      h(
+        'div',
+        { class: `crew-xp${up ? ' up' : ''}` },
+        portraitImg(crewPortrait(id), 2, true),
+        h('div', { class: 'crew-xp-main' }, h('div', null, h('b', null, m.name), h('small', null, `Level ${now.level}`), up ? h('span', { class: 'badge new' }, 'LEVEL UP') : null), h('div', { class: 'xpbar' }, fill)),
+        h('small', { class: 'crew-xp-gain' }, up ? 'Skill point ready' : now.needed > 0 ? `${now.needed - now.into} XP to go` : 'Max level'),
+      ),
+    ];
+  });
+  return h('div', { class: 'crew-xp-list' }, ...rows);
 }

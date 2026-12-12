@@ -470,11 +470,26 @@ the tether.
   lighting. ✅
 - Starfield outside the hull; fog of war; a camera that pans and zooms across large
   sites (drag, WASD, mouse wheel). ✅
-- The *Magpie* hub as an animated cross-section: crew walk the decks, the archive lights
-  a shelf per known pattern, plants grow in hydroponics, the reactor glows by core tier,
-  the workshop shows what is in stores. Click a room to open its station. ✅
-- Large crew portraits on the crew screen. ✅
-- 🔭 Hand-drawn portraits and per-room props on the hub.
+- The *Magpie* hub as an animated cross-section: the archive lights a shelf per known
+  pattern, plants grow in hydroponics, the reactor glows by core tier, the workshop shows
+  what is in stores. Click a room to open its station. ✅
+- Life aboard: the crew work the consoles, study the archive, tend the planters, weld,
+  check the reactor and sleep in the bunks; they walk and climb the ladder between
+  stations and now and then say something that fits what they are doing and who is
+  aboard. A ship's cat and a maintenance drone; a gas giant, a nebula and passing traffic
+  outside. ✅
+- Portraits drawn in code from a description (head, skin, hair, eyes, eyewear, marks,
+  collar, gear) for all crew, every enemy, named foes, clients and story speakers. They
+  appear wherever someone speaks or acts: comms, parley, the combat bar and inspector,
+  the crew screen, the debrief. ✅
+- Animation frames derived from each sprite: walk, breathe, lean into attacks, recoil
+  from hits; a glow while winding up a telegraphed skill. ✅
+- Sound made in code: a synthesised effect for every combat and exploration event,
+  panned by the camera. Music composed bar by bar from a seed in five moods (title, hub,
+  exploring, combat, boss) with victory and defeat stings. Volumes and mute (M) in the
+  settings panel. ✅
+- A title screen, a How to play overlay with every key (?), fades between screens, and a
+  screen shake switch. ✅
 
 ## Balance targets
 

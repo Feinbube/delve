@@ -125,11 +125,35 @@ Goal: sites that feel like places, and more ways through them than shooting ever
    ignores wind-ups was tried and dropped: it only turned the tier-4 bosses into walls
    (DESIGN.md, Balance).
 
-## M4: Presentation 🔭
+## M4: Presentation ✅
 
-- Sound and music (ART-5).
-- Character portraits, more animation frames, a livelier ship.
-- UI polish from playtests.
+Goal: a game that sounds and moves like one. Everything is still made in code: no audio
+files, no image files.
+
+1. **4a Sound** ✅ (ART-5): 55 sound effects synthesised with Web Audio (oscillators,
+   filtered noise, envelopes, a generated reverb). Every combat event, exploration event
+   and button has one; shots sound like their damage type; sounds pan with the camera.
+   Volume sliders and mute (M) in a settings panel, saved between visits.
+2. **4b Music** ✅ (ART-5): a step sequencer plays music composed bar by bar from a seed:
+   five moods (title, hub, exploring, combat, boss) in their own keys and tempos, 32-bar
+   loops that vary from bar to bar, and victory and defeat stings. The mood follows the
+   game (a live boss switches the fight to the boss theme).
+3. **4c Portraits** ✅ (ART-6): faces drawn in code from a description (head, skin, hair,
+   eyes, eyewear, marks, collar, gear). All 12 crew, every enemy and summon, 18 named
+   foes, and every contract client and story speaker have one. They show on the crew
+   screen, the party picker, the comms box, the parley panel, the combat bar and
+   inspector, and the debrief.
+4. **4d Animation** ✅ (ART-7): every unit sprite gets frames derived from its template:
+   two walk steps, a breathing frame, a lean for attacks and a recoil for hits. A unit
+   winding up a telegraphed skill glows until it fires or is interrupted.
+5. **4e The ship** ✅ (ART-2): the crew go about their day aboard the Magpie (consoles,
+   archive, planters, workbench, reactor, bunks), walk and climb between stations and say
+   the odd line. A ship's cat, a maintenance drone, a gas giant below, a nebula, passing
+   traffic, thruster puffs and a flickering bulb.
+6. **4f Polish** ✅ (UX-9, UX-10): a title screen (Continue / New game / How to play /
+   Settings); a How to play overlay with every key (?); fades between screens; a screen
+   shake switch; New game moved into the settings panel; the debrief shows each crew
+   member's face, level and XP bar filling up.
 
 ## M5: Campaign 🔭
 
