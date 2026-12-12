@@ -69,7 +69,7 @@ describe('weapons and psi techniques', () => {
 
 describe('tier 4 (2f)', () => {
   it('Gate Station Kestrel pays the Core Mk IV, which opens tier 4 and a party of six', () => {
-    expect(CORE_TIERS.at(-1)).toMatchObject({ tier: 4, party: 6 });
+    expect(CORE_TIERS.find((t) => t.tier === 4)).toMatchObject({ tier: 4, party: 6 });
     const meta = createNewMeta();
     meta.ship.core = 3;
     for (const m of meta.roster) m.xp = XP_THRESHOLDS[8]!;

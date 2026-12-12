@@ -37,6 +37,19 @@ recruit or test a build on a map I know.
 - Owned rewards are shown as already collected and are not granted again.
 - Traces to CON-6, CON-8.
 
+**A5. Finish the campaign.** ✅
+As a player, I want the board to build to a last contract and an ending, so that the
+campaign has a shape and a payoff, and I can keep playing after it.
+- Every faction's story closes at tier 5; the Heart of the Gate needs three of them.
+- Bringing the finale home shows the ending; every contract stays on the board.
+- Traces to CON-14.
+
+**A6. Keep improving the ship to the end.** ✅
+As a player, I want ship upgrades to keep coming in the late tiers, so that late
+contracts still pay something that changes how I play.
+- New modules and Mk II refits are paid by tier 3–5 contracts; the Core Mk V by tier 4.
+- Traces to SHP-2, SHP-7.
+
 ## Epic B: Crew progression and builds
 
 **B1. Level up a crew member.** ✅

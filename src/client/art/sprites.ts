@@ -401,6 +401,136 @@ const VOICE = [
   '..a.a.a.a.a.a.a.a...',
 ];
 
+// Ironmark Company (M5): steel plate, signal yellow.
+const SHIELDBEARER = [
+  '.....hhh.........',
+  '....hvvvh........',
+  '....sssSs........',
+  '.....sSs.........',
+  '...abbbbba.gggg..',
+  '..abbbccbbagGGGg.',
+  '..sbbbbbbbsgGeGg.',
+  '..s.ddddd..gGGGg.',
+  '....bb.bb..gGGGg.',
+  '....bb.bb...ggg..',
+  '....kk.kk........',
+  '...kkk.kkk.......',
+];
+
+const EXO = [
+  '......gggg.......',
+  '.....gvvvvg......',
+  '.....gGGGGg......',
+  '.ddd.aaaaaa.ddd..',
+  'dDDDdbbbbbbdDDDd.',
+  'dDeDbbbccbbbDeDd.',
+  '.dddbbbccbbbbddd.',
+  '.gg.abbbbbba..gg.',
+  '.GG..dddddd...GG.',
+  '.gg..bbb.bbb..gg.',
+  '.....bbb.bbb.....',
+  '....dDDd.dDDd....',
+  '....kkkk.kkkk....',
+];
+
+// The Lattice (M5): living crystal around a glowing core.
+const SHARD = [
+  '.....c.....',
+  '....cbb....',
+  '...cbbba...',
+  '..cbbebba..',
+  '..cbeEeba..',
+  '...cbeba...',
+  '....cba....',
+  '.....a.....',
+  '...........',
+  '....k.k....',
+];
+
+const CRYSTAL_SENTINEL = [
+  '......c.......',
+  '.....cba......',
+  '....cbeba.....',
+  '.....cba......',
+  '..c.cbbba.a...',
+  '.cb.cbebba.ba.',
+  '.cbcbbEbbbaba.',
+  '..b.cbebba.a..',
+  '....cbbbba....',
+  '....cb..ba....',
+  '...cbb..bba...',
+  '...dd....dd...',
+];
+
+const COLOSSUS = [
+  '.......cc.........',
+  '......cbba........',
+  '.....cbebba.......',
+  '..c..cbbbba...c...',
+  '.cbbcbbbbbbacbba..',
+  'cbbbcbbeebbbcbbba.',
+  'cbebcbeEEebbcbebba',
+  '.cbbcbbeebbbacbba.',
+  '..cb.cbbbbba..ba..',
+  '.....cbbbbba......',
+  '....cbba.cbba.....',
+  '....cbba.cbba.....',
+  '...cbbba.cbbba....',
+  '...ddddd.ddddd....',
+];
+
+const CURATOR = [
+  '........gg........',
+  '.....c..gg..c.....',
+  '....cb.cbba.ba....',
+  '...cbbcbbbbabba...',
+  '...cbbcbeebbbba...',
+  '..cbbcbeEEebbbba..',
+  '..cbbcbeEEebbbba..',
+  '...cbbcbeebbbba...',
+  '....cbcbbbbaba....',
+  '.....c.cbba.a.....',
+  '........ba........',
+  '.......c..a.......',
+  '......c....a......',
+];
+
+const ARCHITECT = [
+  '.........gg.........',
+  '......c..gg..a......',
+  '.....cbagGGgcba.....',
+  '....cbbacbbacbba....',
+  '..c.cbbbbeebbbba.a..',
+  '.cb.cbbbeEEebbba.ba.',
+  'cbbccbbbeEEebbbbabba',
+  'cbebcbbbbeebbbbbaeba',
+  '.cbbcbbbbbbbbbbbabb.',
+  '..cb.cbbbbbbbbba.b..',
+  '.....cbbbbbbbbba....',
+  '.....cbbba..cbba....',
+  '....cbbbba..cbbba...',
+  '....cbbba....cbba...',
+  '...ddddd......ddddd.',
+];
+
+// The Leviathan (M5): a station-sized xeno, here only its head and forelimbs.
+const LEVIATHAN = [
+  '.......cccc..........',
+  '.....ccbbbbcc........',
+  '....cbbbbbbbbc.......',
+  '...cbbeebbeebbc..c...',
+  '...cbbEebbEebbbc.cc..',
+  '..cbbbbbbbbbbbbbccbc.',
+  '..cbbkkkkkkkkbbbbbbc.',
+  '.cdbkDsDsDsDkbbbbbc..',
+  '.cdbkkkkkkkkkbbbbc...',
+  'cddabbbbbbbbbbbbc....',
+  'cd.aabbbbbbbbbbaa....',
+  'c..aa.ab..ab.aa.aa...',
+  '...a..ab..ab..a..a...',
+  '..kk..kk..kk..kk.kk..',
+];
+
 interface HostileArt {
   rows: string[];
   palette: Palette;
@@ -489,6 +619,28 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   hollow_seer: { rows: HIEROPHANT, palette: { ...HOLLOW, a: '#0e0e1a', b: '#22223a', c: '#9a8cff', d: '#9a8cff', D: '#4a3e9a', e: '#ffffff' } },
   hollow_king: { rows: BOSS_HUMANOID, palette: { ...HOLLOW, h: '#9a8cff', v: '#ffffff', a: '#0e0e16', b: '#2a2c40', c: '#4a4e6a', d: '#14141c', e: '#c0b4ff', g: '#c9d3e0', G: '#4a3e9a', k: '#07070e' } },
   scav_houndmaster: { rows: HUMANOID, palette: { ...SKIN, h: '#5a3a22', v: '#ff9b3d', a: '#3a2e22', b: '#6e5a3e', c: '#9a8058', d: '#2a1e16', k: '#1d1814', g: '#9aa6b8', G: '#5a6576' } },
+  // Ironmark Company: steel plate and signal yellow.
+  ironmark_hireling: { rows: HUMANOID, palette: { ...SKIN, h: '#3a3a30', v: '#ffd23a', a: '#3a3f44', b: '#5a6268', c: '#7a848c', d: '#2a2e33', k: '#14171c', g: '#9aa6b8', G: '#4a5566' } },
+  ironmark_trooper: { rows: HUMANOID, palette: { ...SKIN, h: '#2a3340', v: '#ffd23a', a: '#2a3340', b: '#44546a', c: '#6e8299', d: '#ffd23a', D: '#a88a1a', k: '#14171c', g: '#9aa6b8', G: '#4a5566' } },
+  ironmark_shieldbearer: { rows: SHIELDBEARER, palette: { ...SKIN, h: '#2a3340', v: '#ffd23a', a: '#2a3340', b: '#44546a', c: '#6e8299', d: '#ffd23a', D: '#a88a1a', k: '#14171c', g: '#ffd23a', G: '#44546a', e: '#fff6c8' } },
+  ironmark_marksman: { rows: HUMANOID, palette: { ...SKIN, h: '#1f262e', v: '#ff5a3c', a: '#2a3340', b: '#3a4a3a', c: '#5a6a5a', d: '#ffd23a', k: '#14171c', g: '#5d6676', G: '#2a2f38' } },
+  ironmark_breacher: { rows: HUMANOID_BIG, palette: { ...SKIN, h: '#2a3340', v: '#ff9b3d', a: '#2a3340', b: '#44546a', c: '#6e8299', d: '#c8702a', D: '#ffd23a', k: '#14171c' } },
+  ironmark_corpsman: { rows: HUMANOID, palette: { ...SKIN, h: '#d6d0c4', v: '#6de8ff', a: '#44546a', b: '#c9d3e0', c: '#e9eef5', d: '#ffd23a', k: '#14171c', g: '#e03a48', G: '#7a1f18' } },
+  ironmark_operator: { rows: HUMANOID, palette: { ...SKIN, h: '#3a2a1a', v: '#4fd8ff', a: '#2a3340', b: '#44546a', c: '#6e8299', d: '#ffd23a', k: '#14171c', g: '#4fd8ff', G: '#2a6e85' } },
+  ironmark_exo: { rows: EXO, palette: { h: '#2a3340', v: '#ffd23a', a: '#2a3340', b: '#44546a', c: '#6e8299', d: '#ffd23a', D: '#a88a1a', k: '#14171c', g: '#9aa6b8', G: '#4a5566', e: '#ff9b3d' } },
+  ironmark_officer: { rows: HUMANOID_BIG, palette: { ...SKIN, h: '#1a1a1a', v: '#ffd23a', a: '#1f262e', b: '#2a3340', c: '#ffd23a', d: '#44546a', D: '#6e8299', k: '#0e1014' } },
+  iron_marshal: { rows: BOSS_HUMANOID, palette: { ...SKIN, h: '#d6d0c4', v: '#ffd23a', a: '#1f262e', b: '#44546a', c: '#6e8299', d: '#2a3340', e: '#ffd23a', g: '#ffe58a', G: '#a88a1a', k: '#0e1014' } },
+  // The Lattice: teal crystal, a gold core.
+  lattice_shardling: { rows: SHARD, palette: { a: '#1c3a46', b: '#2f6f80', c: '#7fe0e8', d: '#16262c', e: '#ffe27a', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  lattice_sentinel: { rows: CRYSTAL_SENTINEL, palette: { a: '#1c3a46', b: '#2f6f80', c: '#7fe0e8', d: '#16262c', e: '#ffe27a', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  lattice_resonator: { rows: SHARD, palette: { a: '#1c3a46', b: '#3f5a90', c: '#7fe0e8', d: '#16262c', e: '#c07cff', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  lattice_weaver: { rows: CRYSTAL_SENTINEL, palette: { a: '#1c3a46', b: '#2f8070', c: '#7fe0e8', d: '#16262c', e: '#7dff9a', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  lattice_encaser: { rows: CRYSTAL_SENTINEL, palette: { a: '#1c3a46', b: '#6fa8c0', c: '#e6fbff', d: '#16262c', e: '#bfefff', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  lattice_colossus: { rows: COLOSSUS, palette: { a: '#1c3a46', b: '#2f6f80', c: '#7fe0e8', d: '#16262c', e: '#ffe27a', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  the_curator: { rows: CURATOR, palette: { a: '#1c3a46', b: '#3a8a9a', c: '#7fe0e8', d: '#16262c', e: '#ffe27a', E: '#fffbe0', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  the_architect: { rows: ARCHITECT, palette: { a: '#1c3a46', b: '#24505e', c: '#bff4f8', d: '#16262c', e: '#ffffff', E: '#ffe27a', g: '#ffe27a', G: '#a8862a', k: '#0c1418' } },
+  // Tier-5 xeno boss.
+  xeno_leviathan: { rows: LEVIATHAN, palette: { a: '#2a1a3a', b: '#4a2f5e', c: '#7a5a95', d: '#7a2f4a', D: '#e6e0d0', s: '#e6e0d0', e: '#ff5af0', E: '#ffd6f5', k: '#1c1224' } },
   // Summons (either side can call them).
   autoturret: { rows: TURRET, palette: { a: '#2a2f38', g: '#c9d3e0', G: '#6c7a8f', e: '#ffb347', E: '#fff2c4', d: '#3c4450', D: '#5a6576', k: '#15171c' } },
   combat_drone: { rows: DRONE, palette: { a: '#3a3f2a', b: '#5c6a3a', e: '#ffb347', E: '#fff2c4', g: '#c9d3e0', G: '#6c7a8f', k: '#2a2f38' } },
@@ -640,7 +792,7 @@ export function crewFrameFlash(discipline: Discipline, pose: Pose, flip: boolean
   return frameFlash(classUnit(discipline), pose, flip, color);
 }
 
-const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom']);
+const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom', 'lattice_shardling', 'lattice_resonator', 'the_curator']);
 
 /** Floating units hover instead of standing (no shadow contact, bob animation). */
 export function hovers(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean {
@@ -652,6 +804,51 @@ export function hovers(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean 
 // ---------------------------------------------------------------------------
 
 const PROP_ART: Record<string, HostileArt> = {
+  ammo_crate: {
+    rows: [
+      '..........',
+      '..........',
+      '.dddddddd.',
+      '.dDDDDDDd.',
+      '.daakaaad.',
+      '.dabbkbad.',
+      '.dakakkad.',
+      '.dabbbbad.',
+      '.dddddddd.',
+      '.k......k.',
+    ],
+    palette: { a: '#3a4a2a', b: '#5a6a3a', d: '#c8a12a', D: '#ffd23a', k: '#1d1814' },
+  },
+  resonance_crystal: {
+    rows: [
+      '....c.....',
+      '...cba....',
+      '...cba.c..',
+      '..cbeba.a.',
+      '..cbEbacb.',
+      '.c.cbeacba',
+      '.cbcbebaba',
+      '.cbcbbbaba',
+      '..dddddddd',
+      '..kkkkkkkk',
+    ],
+    palette: { a: '#1c3a46', b: '#2f6f80', c: '#7fe0e8', e: '#ffe27a', E: '#ffffff', d: '#16262c', k: '#0c1418' },
+  },
+  cryo_pod: {
+    rows: [
+      '..gggggg..',
+      '.gGccccGg.',
+      '.gcbbbbcg.',
+      '.gcbwbbcg.',
+      '.gcbsSbcg.',
+      '.gcbSsbcg.',
+      '.gcbbbbcg.',
+      '.gGccccGg.',
+      '.gaeaeaag.',
+      '.GGGGGGGG.',
+    ],
+    palette: { a: '#1f4a66', b: '#6fb8de', c: '#bfeaff', w: '#ffffff', s: '#9aa6b8', S: '#5c6878', e: '#4fd8ff', g: '#c9d3e0', G: '#6c7a8f' },
+  },
   fuel_cell: {
     rows: [
       '...gggg...',

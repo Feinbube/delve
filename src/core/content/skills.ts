@@ -1,6 +1,7 @@
 import { MELEE } from '../geometry';
 import type { SkillDef } from '../types';
 import { ARSENAL } from './arsenal';
+import { CAMPAIGN_SKILLS } from './campaign';
 import { SUMMON_SKILLS } from './summons';
 import { SUPPLY_SKILLS } from './supplies';
 
@@ -1039,4 +1040,4 @@ const CORE_SKILLS: SkillDef[] = [
 ];
 
 /** Every skill: the M1 set plus the Arsenal expansion. */
-export const SKILLS: SkillDef[] = [...CORE_SKILLS, ...ARSENAL, ...SUMMON_SKILLS, ...SUPPLY_SKILLS];
+export const SKILLS: SkillDef[] = [...CORE_SKILLS, ...ARSENAL, ...CAMPAIGN_SKILLS, ...SUMMON_SKILLS, ...SUPPLY_SKILLS];

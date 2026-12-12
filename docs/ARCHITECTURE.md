@@ -10,6 +10,7 @@ src/
     content/               ALL game data
       skills.ts            Every skill: class skills, xeno skills, void skills, the siphon
       arsenal.ts           The M2 skill expansion (~85 skills), written with small helpers
+      campaign.ts          The M5 skills: Ironmark, Lattice and the tier-5 bosses
       summons.ts           Summoned units (turrets, drones, brood...) and the skills that call them
       artifacts.ts         Artifacts: conditional triggers for the one artifact socket
       statuses.ts          Statuses and surfaces
@@ -19,6 +20,7 @@ src/
       trees.ts             Class skill trees: branches, nodes, costs and keys
       items.ts             Implants, plants, ship modules, core tiers
       contracts.ts         The bounty board: sites, enemy groups, objectives, rewards
+      stories.ts           Story beats per contract; FINALE and the ENDING lines
       index.ts             Lookups by id + validateContent()
     combat/
       state.ts             CombatState, CombatUnit, Command and CombatEvent types
@@ -37,8 +39,10 @@ src/
       tree.ts              Node status (unlocked / available / locked and why), unlockNode,
                            respec, secondary class (setSecondary; nodeCost in crew.ts)
       board.ts             Which contracts are offered, requirements, reward summaries
-      ship.ts              Plants and modules as numbers: med-gel, crew bonuses, XP %,
-                           expedition perks (vision, downed HP, summon turns)
+      ship.ts              Plants, modules, refits and the core as numbers: med-gel, crew
+                           bonuses, XP %, bench XP, psi per contract, belt charges,
+                           restock, escape pods, expedition perks (vision, downed HP,
+                           summon turns, known layout)
     expedition/
       mapgen.ts            Site generation from a contract's fixed seed: room shapes,
                            corridors, hull and space, themes, set pieces, doors at
@@ -66,6 +70,7 @@ src/
       expedition.ts        The site: camera, fog, exploring, fights in place
       combatHud.ts         Combat controls: skill bar, initiative, inspector, tooltips
       debrief.ts           What came home: rewards, crew XP bars, level-ups
+      ending.ts            The ending after the finale: closing lines, crew, the campaign's numbers
       settings.ts          Settings panel (volumes, mute, shake, new game), M to mute
       help.ts              How to play overlay with every key (? anywhere)
     art/                   Pixel art built in code: sprites, icons, font, terrain
@@ -317,17 +322,22 @@ union in `content/contracts.ts` (`pattern`, `schematic`, `implant`, `artifact`, 
 `content/index.ts#rewardSources` finds the contracts that pay one.
 
 What plants and modules do is read only in `progression/ship.ts`: med-gel and crew stat
-bonuses are applied in `startExpedition`, XP in `previewResult`, and the rest becomes
-`ExpeditionState.perks` (vision in `vision.ts`, downed HP in `finishFight`, summon turns
-via `UnitSpawn.summonTurns` into `summonUnits`). `tests/ship.test.ts` checks that every
+bonuses are applied in `startExpedition`, XP (and bench XP, escape pods) in
+`previewResult`, belt charges in `startExpedition`, the restock in `returnedSupplies`,
+and the rest becomes `ExpeditionState.perks` (vision in `vision.ts`, downed HP in
+`finishFight`, summon turns via `UnitSpawn.summonTurns` into `summonUnits`, a known
+layout in `startExpedition`). A Mk II refit is a module with `upgrades: <base id>`;
+`grantReward` installs the base room with it. `tests/ship.test.ts` checks that every
 implant, plant, module and artifact is paid by some contract.
 
 ### Add a contract
 
 `content/contracts.ts`: name, briefing, faction, tier, threat, a site recipe (seed,
 room count, themes), enemy groups (templates, which room, optional name), objectives
-(kind, room, XP, rewards) and requirements. Check the map in the browser and run
-`npm run sim`.
+(kind, room, XP, rewards) and requirements. Give it an arrival story beat
+(`content/stories.ts`) and a face for its client (`client/art/looks.ts`); both are
+tested. Check the map in the browser and run `npm run sim`. The contract named by
+`FINALE` shows the ending (`client/screens/ending.ts`) when it comes home.
 
 ### Add a set piece
 
@@ -365,7 +375,10 @@ artifact is paid somewhere. A new trigger kind needs a hook in the rules and a l
   decide where props go.
 - Enemies: `content/enemies.ts`. Elites and bosses carry at least one elite skill (tested).
   Art: `HOSTILE_ART` in `client/art/sprites.ts`; new skills need a glyph in
-  `client/art/icons.ts`.
+  `client/art/icons.ts`. A new faction also needs a terrain theme
+  (`client/art/terrain.ts`), a display name (`client/format.ts`), a face style in
+  `looks.ts#lookForTemplate` (the Lattice use the `crystal` head) and a row in
+  `client/gallery.ts`.
 - Summons: `content/summons.ts` (`SUMMONS`, plus the skill in `SUMMON_SKILLS`). Art goes in
   `HOSTILE_ART` under the summon's id (both sides use it); drones go in `HOVERING`.
 

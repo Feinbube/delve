@@ -27,6 +27,8 @@ export interface ExpeditionPerkState {
   vision: number;
   downedHp: number;
   summonTurns: number;
+  /** The site's layout is known on arrival (Sensor Suite Mk II). */
+  layout?: boolean;
 }
 
 /**
@@ -180,4 +182,7 @@ export const THEME_NAMES: Record<RoomTheme, string> = {
   hive: 'Hive',
   foundry: 'Foundry',
   bridge: 'Bridge',
+  armory: 'Armoury',
+  crystal: 'Crystal hall',
+  cryo: 'Cryo vault',
 };

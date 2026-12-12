@@ -10,10 +10,10 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| PRG-1 | Each crew member has a level (1–10) and XP. Level thresholds: 0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700. | Must | ✅ |
-| PRG-2 | Each level above 1 grants +2 skill points and +2 max HP; levels 4 and 8 grant +1 power; levels 3 and 6 open an implant socket. | Must | ✅ |
-| PRG-3 | XP is awarded on extraction to every crew member on the contract: the XP of each objective brought home, plus 5 XP per threat point of hostiles defeated. No XP on a wipe. | Must | ✅ |
-| PRG-4 | Each class has a skill tree of 28–35 nodes in 3 branches (about 20 skills, 3–4 of them elite). Nodes grant a skill or a passive stat bonus. | Must | ✅ |
+| PRG-1 | Each crew member has a level (1–12) and XP. Level thresholds: 0, 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000, 18000, 26000. | Must | ✅ |
+| PRG-2 | Each level above 1 grants +2 skill points and +2 max HP; levels 4, 8 and 12 grant +1 power; levels 3, 6 and 11 open an implant socket. | Must | ✅ |
+| PRG-3 | XP is awarded on extraction to every crew member on the contract: the XP of each objective brought home, plus 5 XP per threat point of hostiles defeated. No XP on a wipe (with Escape Pods, the kill XP still comes home). | Must | ✅ |
+| PRG-4 | Each class has a skill tree of 39–45 nodes in 3 branches (about 25 skills, 4–6 of them elite). Nodes grant a skill or a passive stat bonus. | Must | ✅ |
 | PRG-5 | Unlocking a node needs its parent node, skill points (skills 1, elites 2, passives 2) and, for many nodes, a key collectible. | Must | ✅ |
 | PRG-6 | Patterns and schematics are shared knowledge: once owned they unlock the node for every crew member of that class. Void runes and psi points are consumed by the crew member who unlocks with them. | Must | ✅ |
 | PRG-7 | Every locked node names the key it needs and the contract that provides it. | Must | ✅ |
@@ -24,7 +24,7 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | PRG-12 | Universal skills (Dash, Shove, Interact, Stabilise) are innate and take no slot. | Must | ✅ |
 | PRG-13 | Skill bars can only be changed on the ship and are locked for a contract. | Must | ✅ |
 | PRG-14 | Respec: refund a crew member's skill points (consumed keys are not refunded). Free, at the crew quarters. | Could | ✅ |
-| PRG-15 | Conditional passives (e.g. "+1d4 damage against Burning targets") so bars have combos: artifacts, one socket per crew member, 21 of them, each paid by a contract. | Should | ✅ |
+| PRG-15 | Conditional passives (e.g. "+1d4 damage against Burning targets") so bars have combos: artifacts, one socket per crew member, 36 of them, each paid by a contract. | Should | ✅ |
 | PRG-16 | A secondary class per crew member from level 4 (Guild Wars dual profession): its skill nodes, not its passives; switching refunds. | Could | ✅ |
 
 ## SHP: The ship (hub)
@@ -32,17 +32,18 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
 | SHP-1 | The hub is the *Magpie*: stations for the bounty board, crew quarters, reactor, hydroponics, modules and archive. | Must | ✅ |
-| SHP-2 | The power core tier (Mk I–III) sets party size (3/4/5) and which contracts are offered. | Must | ✅ |
+| SHP-2 | The power core tier (Mk I–V) sets party size (3/4/5/6/6) and which contracts are offered; the Mk V also gives every crew member +4 shield. | Must | ✅ |
 | SHP-3 | Installing a power core collectible raises the tier. | Must | ✅ |
-| SHP-4 | Plants in hydroponics give every contract med-gel (base 2), crew stats or XP; 8 plants. | Must | ✅ |
+| SHP-4 | Plants in hydroponics give every contract med-gel (base 2), crew stats or XP; 10 plants. | Must | ✅ |
 | SHP-5 | The archive lists every pattern and schematic owned and every one still missing, with its source contract. | Should | ✅ |
 | SHP-6 | Ship modules restored from contract salvage, each a fixed perk: med bay, sensor suite, fabricator (summons last longer), armory, psi lab, training deck. | Could | ✅ |
+| SHP-7 | More modules (machine shop: bigger restock; shuttle bay: 3 charges per belt kind; escape pods: kill XP survives a wipe) and Mk II refits of six modules that add to the base room (a refit found first restores the room too). Training Deck Mk II gives the crew who stayed aboard half the contract's XP; Sensor Suite Mk II shows the site's layout on arrival. | Could | ✅ |
 
 ## CON: Contracts
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5; 6–7 for tier 4), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
+| CON-1 | Contracts are authored data: id, name, briefing, faction, tier, threat rating (1–5; 6–7 for tier 4; 7 for tier 5, 8 for the finale), map recipe with a fixed seed, objectives, rewards, requirements. | Must | ✅ |
 | CON-2 | The bounty board shows available contracts with every reward, its XP, the threat, the named targets and the party size. | Must | ✅ |
 | CON-3 | Objectives are Hunt (capture a pattern from a named foe), Retrieve (pick up an item) or Rescue (reach a recruit). One is primary; others optional. | Must | ✅ |
 | CON-4 | No random rewards. Every reward is listed before the contract starts. | Must | ✅ |
@@ -50,8 +51,9 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 | CON-6 | Completed contracts can be replayed for XP; rewards already owned are marked and not given again. | Should | ✅ |
 | CON-7 | Requirements gate contracts by power core tier and earlier contracts. | Must | ✅ |
 | CON-8 | The same contract always generates the same map. | Must | ✅ |
-| CON-9 | At least 12 contracts across the tiers, including 4 tutorial contracts in tier 1. (Now 39: 9/13/10/7 by tier.) | Must | ✅ |
+| CON-9 | At least 12 contracts across the tiers, including 4 tutorial contracts in tier 1. (Now 55: 9/15/14/10/7 by tier.) | Must | ✅ |
 | CON-11 | A fifth faction, the Hollow, fights with void skills; Gate Station Kestrel pays a Core Mk IV (party of six) that opens a tier-4 endgame ending at the Hollow King. | Should | ✅ |
+| CON-14 | Two more factions with their own skills (Ironmark Company, the Lattice); a tier 5 (Core Mk V) that closes every faction's story; a finale (the Heart of the Gate) whose completion shows an ending. Every contract stays playable afterwards. | Should | ✅ |
 | CON-10 | Schematic skills (weapons and kits no enemy carries) come only from Retrieve objectives; every schematic has a contract. | Must | ✅ |
 | CON-13 | Every contract has story beats: lines from the client, the crew and named characters on arrival, on first sight of a group, on objectives, on defeating a group and after extraction (debrief). Each fires once; lines for absent crew are skipped. | Should | ✅ |
 | CON-12 | A difficulty setting on the ship (Story / Standard / Veteran) shifts every contract's threat by −1 / 0 / +1 (never below 1); the brief shows the threat played. Old saves keep their crew levels when the XP curve changes. | Should | ✅ |

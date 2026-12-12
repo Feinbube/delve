@@ -112,6 +112,8 @@ export const CREW: CrewSeed[] = [
   { id: 'oren', name: 'Oren Haskell', discipline: 'medic', bio: 'Field medic, struck off for treating the wrong side. Still treats everyone.' },
   { id: 'brann', name: 'Brann Okafor', discipline: 'vanguard', bio: 'Breach-team sergeant, the last of his squad. Hits doors and foes the same way.' },
   { id: 'sable', name: 'Sable', discipline: 'psion', bio: 'Choir defector who still hears the hymn at night, and answers it with violence.' },
+  { id: 'hal', name: 'Hal Brask', discipline: 'engineer', bio: 'Ironmark combat engineer, jailed for refusing to breach a hab with families inside. Knows every Company trick.' },
+  { id: 'isolde', name: 'Isolde Rhee', discipline: 'medic', bio: 'Xenoarchaeologist and field surgeon. Went into the Lattice tombs after a drone and came out reading their walls.' },
 ];
 
 /** The crew the Magpie starts with. */

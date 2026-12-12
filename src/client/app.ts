@@ -1,4 +1,5 @@
 import {
+  FINALE,
   applyResult,
   partySize,
   recordLaunch,
@@ -12,6 +13,7 @@ import {
 import { clear } from './dom';
 import { loadExpedition, loadMeta, saveExpedition, saveMeta, wipeSave } from './save';
 import { renderDebrief } from './screens/debrief';
+import { renderEnding } from './screens/ending';
 import { ExpeditionScreen } from './screens/expedition';
 import { ShipScreen, type Station } from './screens/ship';
 import { TitleScreen } from './screens/title';
@@ -39,6 +41,8 @@ export class App {
   hintsShown = new Set<string>();
   /** The title shows once per visit, until the player picks something. */
   title = true;
+  /** The ending shows after the finale's debrief. */
+  ending = false;
   private screen: Screen | null = null;
   private lastKind = '';
 
@@ -67,7 +71,7 @@ export class App {
     clear(this.root);
     this.screen = this.buildScreen();
     // Fade in when the kind of screen changes, not on every re-render within one.
-    const kind = this.title ? 'title' : this.result ? 'debrief' : this.exp ? 'expedition' : 'ship';
+    const kind = this.title ? 'title' : this.result ? 'debrief' : this.ending ? 'ending' : this.exp ? 'expedition' : 'ship';
     if (kind !== this.lastKind) this.screen.el.classList.add('screen-enter');
     this.lastKind = kind;
     this.root.append(this.screen.el);
@@ -76,6 +80,7 @@ export class App {
   private buildScreen(): Screen {
     if (this.title) return new TitleScreen(this);
     if (this.result) return { el: renderDebrief(this, this.result) };
+    if (this.ending) return { el: renderEnding(this) };
     if (this.exp) return new ExpeditionScreen(this, this.exp);
     return new ShipScreen(this);
   }
@@ -112,10 +117,21 @@ export class App {
     this.result = null;
     // Freshly recruited crew and bigger cores change who can come along.
     this.resetParty();
+    if (result?.completed && result.contractId === FINALE) {
+      this.ending = true;
+      this.station = 'board';
+      this.refresh();
+      return;
+    }
     if (result?.levelUps.length) {
       this.station = 'crew';
       this.crewId = result.levelUps[0]!.crewId;
     } else this.station = 'board';
+    this.refresh();
+  }
+
+  closeEnding(): void {
+    this.ending = false;
     this.refresh();
   }
 

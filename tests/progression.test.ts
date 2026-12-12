@@ -83,7 +83,7 @@ describe('levels', () => {
     expect(stats.power).toBe(base.power + 1);
     expect(levelProgress(rook.xp + 10)).toEqual({ level: 4, into: 10, needed: XP_THRESHOLDS[4]! - XP_THRESHOLDS[3]! });
     rook.xp = 99_999;
-    expect(levelOf(rook.xp)).toBe(10);
+    expect(levelOf(rook.xp)).toBe(12);
     expect(levelProgress(rook.xp).needed).toBe(0);
   });
 });

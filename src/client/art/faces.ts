@@ -5,7 +5,7 @@
  * canvas here, so tests can draw every face in the game.
  */
 
-export type HeadKind = 'human' | 'synth' | 'xeno' | 'hooded' | 'hollow';
+export type HeadKind = 'human' | 'synth' | 'xeno' | 'hooded' | 'hollow' | 'crystal';
 export type Hair = 'crop' | 'buzz' | 'swept' | 'long' | 'bun' | 'ponytail' | 'mohawk' | 'afro' | 'braids' | 'bald';
 export type Eyewear = 'goggles' | 'goggles-up' | 'visor' | 'monocle' | 'cyber' | 'glasses' | 'mask';
 export type Facial = 'stubble' | 'beard' | 'mustache';
@@ -474,6 +474,37 @@ function hoodedHead(g: Grid): void {
   g.rect(15, 5, 16, 6, 't');
 }
 
+function crystalHead(g: Grid, look: Look): void {
+  // A faceted prism on a glowing stalk: no face, just a core that looks back.
+  g.rect(14, 20, 17, 23, 'S');
+  g.rect(15, 20, 16, 23, 'c');
+  for (let y = 2; y <= 20; y++) {
+    const half = y <= 9 ? Math.round(((y - 2) / 7) * 8) : Math.round(((20 - y) / 11) * 8);
+    if (half > 0) g.row(y, 16 - half, 15 + half, 's');
+  }
+  // Facets: a lit left face, a shaded right face, bright ridges.
+  for (let y = 3; y <= 19; y++) {
+    for (let x = 16; x <= 24; x++) g.over(x, y, 'S', 's');
+    g.over(16, y, 'c', 'sS');
+  }
+  for (let i = 0; i < 7; i++) {
+    g.over(9 + i, 9 - i, 'c', 'sS');
+    g.over(9 + i, 9 + i, 'c', 'sS');
+  }
+  // Shards jutting from the crown.
+  const tall = (look.eyes.charCodeAt(2) ?? 0) % 2 === 0;
+  for (let i = 0; i < (tall ? 5 : 3); i++) {
+    g.set(11 - Math.floor(i / 2), 6 - i, 'c');
+    g.set(21 + Math.floor(i / 2), 7 - i, 'S');
+  }
+  // The core: a ring of glow around a white heart.
+  g.rect(13, 10, 18, 13, 'G');
+  g.row(9, 14, 17, 'G');
+  g.row(14, 14, 17, 'G');
+  g.rect(15, 11, 16, 12, 'w');
+  if (look.marks?.includes('cracks')) for (let i = 0; i < 5; i++) g.over(19 + Math.floor(i / 2), 14 + i, 'K', 'sS');
+}
+
 /** Draw a face: rows of palette letters plus the palette. */
 export function drawFace(look: Look): { rows: string[]; palette: Record<string, string> } {
   const g = new Grid();
@@ -492,6 +523,9 @@ export function drawFace(look: Look): { rows: string[]; palette: Record<string, 
       break;
     case 'hooded':
       hoodedHead(g);
+      break;
+    case 'crystal':
+      crystalHead(g, look);
       break;
   }
   if (look.head === 'human' || look.head === 'hollow') {
@@ -517,7 +551,7 @@ export function drawFace(look: Look): { rows: string[]; palette: Record<string, 
     o: look.outfit,
     O: tint(look.outfit, 0.72),
     t: look.trim,
-    g: look.head === 'synth' ? tint(skin, 1.25) : '#c9d3e0',
+    g: look.head === 'synth' || look.head === 'crystal' ? tint(skin, 1.25) : '#c9d3e0',
     v: look.glass ?? '#2a4a6a',
     w: '#ffffff',
     x: look.markColor ?? '#c26a6a',

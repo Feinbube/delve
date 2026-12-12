@@ -49,7 +49,7 @@ export const HOTSPOTS: Hotspot[] = [
   { station: 'ship', label: 'Reactor: power core', x: 226, y: LOWER.top, w: 128, h: LOWER.floor - LOWER.top },
 ];
 
-const CORE_COLORS = { 1: ['#ffb347', '#ff7a2f'], 2: ['#7fe4ff', '#4fd8ff'], 3: ['#f3c6ff', '#c07cff'], 4: ['#ffffff', '#9a8cff'] } as const;
+const CORE_COLORS = { 1: ['#ffb347', '#ff7a2f'], 2: ['#7fe4ff', '#4fd8ff'], 3: ['#f3c6ff', '#c07cff'], 4: ['#ffffff', '#9a8cff'], 5: ['#fff6c8', '#ffd23a'] } as const;
 
 export class ShipArt {
   readonly canvas = canvas(SHIP_W, SHIP_H);

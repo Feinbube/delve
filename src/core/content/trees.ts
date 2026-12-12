@@ -110,7 +110,7 @@ const passive = (id: string, branch: number, row: number, name: string, label: s
 
 /**
  * Class skill trees. Each class starts with four skills; skill points (two per level after
- * the first, eighteen in all) cannot buy everything, so two crew of the same class end up
+ * the first, twenty-two by level 12) cannot buy everything, so two crew of the same class end up
  * with different builds. Skills cost 1 point (elites 2), passives 2. The strongest nodes
  * need a key brought home from a contract: a pattern, a schematic, a void rune or psi points.
  */
@@ -156,6 +156,12 @@ export const TREES: ClassTree[] = [
     passive('juggernaut', 2, 3, 'Juggernaut', '+1 power', { power: 1 }, 'slam'),
     pattern('tailsweep', 2, 3, 'Tail Sweep', 'tail_sweep', 'slam'),
     pattern('ram', 2, 3, 'Battering Ram', 'battering_ram', 'groundpound', 2),
+    // M5: the Ironmark Company and the Lattice.
+    pattern('shatter', 0, 3, 'Shatter Strike', 'shatter_strike', 'cleave'),
+    pattern('bash', 1, 3, 'Shield Bash', 'shield_bash', 'shieldwall'),
+    pattern('eruption', 1, 4, 'Crystal Eruption', 'crystal_eruption', 'bash', 2),
+    pattern('holdline', 2, 1, 'Hold the Line', 'hold_the_line', 'warcry'),
+    pattern('maw', 0, 4, 'Maw of the Deep', 'maw_of_the_deep', 'shatter', 2),
   ]),
   tree('marksman', ['Rifles', 'Tactics', 'Field'], [
     start('rail', 0, 0, 'Rail Rifle', 'rail_rifle'),
@@ -199,6 +205,11 @@ export const TREES: ClassTree[] = [
     pattern('retreat', 2, 3, 'Tactical Retreat', 'tactical_retreat', 'camo'),
     pattern('burrow', 2, 3, 'Burrow', 'burrow', 'camo'),
     pattern('instinct', 2, 3, 'Survival Instinct', 'survival_instinct', 'traumakit'),
+    // M5: the Ironmark Company and the Lattice.
+    pattern('shard', 0, 2, 'Crystal Shard', 'crystal_shard', 'scatter'),
+    pattern('pindown', 1, 2, 'Pin Down', 'pin_down', 'suppress'),
+    pattern('hailstorm', 1, 3, 'Hailstorm', 'hailstorm', 'pindown', 2),
+    pattern('killorder', 1, 2, 'Kill Order', 'kill_order', 'mark'),
   ]),
   tree('engineer', ['Weapons', 'Ordnance', 'Systems'], [
     start('arc', 0, 0, 'Arc Caster', 'arc_caster'),
@@ -237,6 +248,13 @@ export const TREES: ClassTree[] = [
     pattern('droneswarm', 2, 4, 'Drone Swarm', 'drone_swarm', 'turret', 2),
     pattern('deflector', 2, 2, 'Deflector Field', 'deflector_field', 'swarm'),
     passive('reactor', 2, 3, 'Reactor Tap', '+4 shield, +1 power', { maxShield: 4, power: 1 }, 'firewall', 2),
+    // M5: the Ironmark Company and the Lattice.
+    pattern('prism', 0, 3, 'Prism Beam', 'prism_beam', 'lance'),
+    pattern('breach', 1, 2, 'Breaching Charge', 'breaching_charge', 'smoke'),
+    pattern('firemission', 1, 3, 'Fire Mission', 'fire_mission', 'breach', 2),
+    pattern('plating', 2, 2, 'Adaptive Plating', 'adaptive_plating', 'harmonics'),
+    pattern('refraction', 2, 3, 'Refraction Ward', 'refraction_ward', 'deflector'),
+    pattern('starfall', 0, 4, 'Starfall', 'starfall', 'prism', 2),
   ]),
   tree('medic', ['Toxins', 'Trauma', 'Augments'], [
     start('needle', 0, 0, 'Needle Pistol', 'needle_pistol'),
@@ -278,6 +296,10 @@ export const TREES: ClassTree[] = [
     passive('glands', 2, 3, 'Adrenal Glands', '+2 initiative, +5 max HP', { initiative: 2, maxHp: 5 }, 'psishield', 1),
     pattern('serum', 2, 3, 'Berserker Serum', 'berserker_serum', 'booster'),
     pattern('regrowth', 2, 3, 'Regrowth', 'regrowth', 'paineditor'),
+    // M5: the Ironmark Company and the Lattice.
+    pattern('encase', 0, 3, 'Encase', 'encase', 'cryo'),
+    pattern('injector', 1, 2, 'Trauma Injector', 'trauma_injector', 'surgeon'),
+    pattern('latticemend', 1, 4, 'Lattice Mend', 'lattice_mend', 'medidrone'),
   ]),
   tree('psion', ['Mind', 'Space', 'Signal'], [
     start('spike', 0, 0, 'Mind Spike', 'mind_spike'),
@@ -317,5 +339,8 @@ export const TREES: ClassTree[] = [
     passive('ascendant', 2, 3, 'Ascendant', '+1 power, +1 Defense', { power: 1, defense: 1 }, 'ward', 2),
     pattern('hymn', 2, 3, 'Signal Hymn', 'signal_hymn', 'link'),
     pattern('faithful', 2, 3, 'Call the Faithful', 'call_the_faithful', 'leech'),
+    // M5: the Lattice.
+    pattern('resonance', 0, 3, 'Resonance Pulse', 'resonance_pulse', 'dread'),
+    pattern('stellar', 1, 4, 'Stellar Lance', 'stellar_lance', 'crush', 2),
   ]),
 ];

@@ -2,13 +2,13 @@
  * Exploring a site: starting a contract, moving the party under fog of war, picking up
  * objectives, med-gel and extraction. Fights start when a hostile sees the crew.
  */
-import { BELT_CHARGES, DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
+import { DISCIPLINE_DEFS, getContract, getEnemy, type ContractId } from '../content';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { isClosedDoor, isWalkable, openDoor } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { createRng } from '../rng';
 import { addBonus, barSkills, crewStats } from '../progression/crew';
-import { contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
+import { beltCharges, contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
 import { effectiveThreat } from '../progression/board';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
@@ -42,13 +42,14 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
   if (party.length === 0) throw new Error('Pick at least one crew member');
   const site = generateSite(contract);
   const stores = meta.inventory.supplies;
+  const charges = beltCharges(meta);
   const crew = party.map((id, i) => {
     const m = getMember(meta, id);
-    // Pack the belt from the ship's stores: up to BELT_CHARGES of each kind asked for.
+    // Pack the belt from the ship's stores: up to BELT_CHARGES (3 with a Shuttle Bay) of each kind asked for.
     const belt: Record<SkillId, number> = {};
     for (const item of m.belt ?? []) {
       if (!item) continue;
-      const take = Math.min(BELT_CHARGES, stores[item] ?? 0);
+      const take = Math.min(charges, stores[item] ?? 0);
       if (take <= 0) continue;
       stores[item] = (stores[item] ?? 0) - take;
       belt[item] = take;
@@ -123,6 +124,8 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     clock: 0,
     sneaking: false,
   };
+  // Sensor Suite Mk II: the layout is known before anyone steps off the ramp.
+  if (exp.perks?.layout) exp.explored.fill(1);
   reveal(exp);
   return exp;
 }

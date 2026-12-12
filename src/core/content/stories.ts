@@ -282,4 +282,139 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
     got('relay', 'Ves\'tari', 'The relay is down. For the first time in my life, my head is quiet.'),
     home('Ves\'tari', 'Thank you. I have nothing else to say. It is quiet.'),
   ],
+  // --- M5: the Ironmark Company --------------------------------------------------------------
+  claim_jumpers: [
+    arrive('Free Traders', 'The Saint Agathe was ours for six years. The Company took her in an afternoon. Get our black box before they wipe it.'),
+    arrive('lead', 'Company troopers. Real armour, real training. Nobody gets careless.'),
+    see(3, 'Sergeant Kade', 'Salvagers. You\'re on a Company claim. That\'s a fine. The fine is lead.'),
+    got('box', 'Free Traders', 'That\'s our box. Six years of logs, and proof of who jumped the claim. Bring it home.'),
+    home('Free Traders', 'The Salvage Court will hear about this. So will every trader on the lane.'),
+  ],
+  payroll: [
+    arrive('Moll', 'Payroll shuttle\'s docked. Every hireling in the Drift gets paid from that box. Drinks on me if you take it.'),
+    see(3, 'Lieutenant Sorrel', 'Mark the leader. Everyone else, fire on my target.'),
+    beaten(3, 'lead', 'Their whole squad shot where she pointed. Remember that trick.'),
+    got('chits', 'Moll', 'Hard chits! The Company\'s hirelings are going to have a very bad month.'),
+    home('Moll', 'Half the Drift\'s hirelings just quit. Turns out loyalty costs money. Who knew.'),
+  ],
+  iron_redoubt: [
+    arrive('Belt Militia', 'The Company calls it a redoubt. We call it a toll booth with guns. Silence it.'),
+    arrive('Hal', 'If anyone\'s on this channel: brig, back of the kill house. They\'re going to space me at shift change.'),
+    see(3, 'Captain Ostrava', 'Shields up. Lock the line. Nobody gets through the Company.'),
+    see(4, 'engineer', 'Kill house. Every line of fire meets in the middle. Stay out of the middle.'),
+    got('hal', 'Hal', 'Hal Brask. I know every trick they use, because I taught half of them. Get me out and I\'ll teach you.'),
+    home('Belt Militia', 'The toll guns are silent. And you picked up a Company engineer. Sleep with one eye open.'),
+  ],
+  exo_yards: [
+    arrive('Mining Consortium', 'Those exo-frames were mining rigs before the Company bolted cannons on. Take Sully\'s rig, or what\'s in its head.'),
+    see(2, 'lead', 'Exo-heavy. When that cannon starts to spin, be somewhere else.'),
+    see(4, 'Big Sully', 'You want my cannon? Come and get it. Stand still while you do.'),
+    got('hailstorm', 'hal', 'Sully\'s targeting suite. He never could shoot without it.'),
+    home('Mining Consortium', 'The yards are shut. The Company will have to buy its next war somewhere else.'),
+  ],
+  iron_marshal: [
+    arrive('Consortium Salvage Court', 'By order of this court the Ironmark charter is revoked. Serve the writ. The Marshal will not accept it.'),
+    arrive('hal', 'The Unbroken. I served on her. The Marshal hasn\'t lost a fight in thirty years. He\'s never fought us.'),
+    see(3, 'Major Vance', 'Coordinates locked. Fire mission inbound. Move or burn.'),
+    see(4, 'The Iron Marshal', 'Thirty years. Forty wars. Not one lost. You will not be the first, salvager.'),
+    got('charter', 'Consortium Salvage Court', 'The charter is void. The Company has no claim in the Drift. Well served.'),
+    home('Consortium Salvage Court', 'The Ironmark fleet is scattering. Its directors, however, have gone quiet. That is never good.'),
+  ],
+  // --- M5: the Lattice ------------------------------------------------------------------------
+  glass_tomb: [
+    arrive('Orbital Survey', 'The whole asteroid is hollow and the walls are growing. Dr. Rhee is somewhere inside. Find her.'),
+    arrive('Isolde', 'This is Rhee. I\'m in the deep hall. The crystals move when you aren\'t looking at them. Please hurry.'),
+    see(0, 'lead', 'Living crystal. Hit it hard. It cracks.'),
+    see(3, 'psion', 'It isn\'t a mind the way we are. It\'s a song. The whole tomb is singing.'),
+    got('isolde', 'Isolde', 'You came. I read the walls while I waited: these are tombs, and the guards never stopped guarding. I\'m coming with you.'),
+    home('Orbital Survey', 'Dr. Rhee is safe, and talking very fast. She says this is the find of the millennium. Of several millennia.'),
+  ],
+  singing_vault: [
+    arrive('Isolde', 'The resonance chamber is how they think together. Break the prism and the whole Lattice goes quiet for a while.'),
+    see(3, 'The Choir of Glass', 'INTRUDERS IN THE SONG. HARMONISE. HARMONISE.'),
+    see(4, 'lead', 'Watch the crystals in that hall. One good knock and they all go off.'),
+    got('prism', 'Isolde', 'The prism. It is still warm. Somebody made this, a very long time ago, for a reason.'),
+    home('Isolde', 'The prism is a map. Of the void gate. The people who built these vaults built the gate.'),
+  ],
+  walking_door: [
+    arrive('Isolde', 'The door has walked forty kilometres toward the lanes in a week. It is looking for something.'),
+    see(2, 'lead', 'Colossus. Let it come to us, and stay out of what it grows.'),
+    see(4, 'The Walking Door', 'THE LOCK FAILS. THE DOOR WALKS. STAND ASIDE.'),
+    got('eruption', 'Isolde', 'It was walking to the gate. To shut it. It knew the King was dead before we did.'),
+    home('Isolde', 'The gate is a lock. With the Hollow King gone, it is coming undone. We need the archive.'),
+  ],
+  curators_archive: [
+    arrive('Isolde', 'The archive. Everything they knew is in here, and the Curator keeps all of it. Including a star.'),
+    see(2, 'medic', 'Another colossus. Keep the encasers off our frontline and we can take it.'),
+    see(4, 'The Curator', 'VISITORS. THE ARCHIVE IS CLOSED. THE ARCHIVE HAS BEEN CLOSED FOR A MILLION YEARS.'),
+    got('star', 'Isolde', 'A star in a jar. A whole star, folded up. Put that in the reactor and the Magpie can go anywhere.'),
+    got('star', 'Magpie ops', 'Core Mk V is reading... we don\'t have a gauge that goes this high.'),
+    home('Isolde', 'The plans are clear. The gate was built to keep something out. And it is failing.'),
+  ],
+  // --- M5: tier 5 -----------------------------------------------------------------------------
+  company_blockade: [
+    arrive('Salvage Guild', 'The Company\'s whole fleet is between us and the gate. The new marshal isn\'t even a man. Break the command ship.'),
+    see(3, 'Exo Pilot', 'More salvagers. You know what this pays? Not enough.'),
+    see(5, 'Marshal Prime', 'TACTICAL MODEL: IRON MARSHAL. ENGAGEMENTS: FORTY. LOSSES: NONE. LOADING.'),
+    got('codes', 'Salvage Guild', 'Command codes in hand. The blockade is just ships now, and ships can be told to go home.'),
+    home('Salvage Guild', 'The fleet stood down. The road to the gate is open.'),
+  ],
+  free_port: [
+    arrive('Kaia', 'Halcyon. My old crew is on those docks. Help them, and keep the Tyrant off the throne.'),
+    see(1, 'lead', 'Company garrison. Clans on one side, Company on the other, and us in the middle.'),
+    see(5, 'The Tyrant of Halcyon', 'The Baron was soft. I am not. Kneel, or be scrap.'),
+    got('deed', 'Kaia', 'The port deed. Halcyon belongs to the people who live there now. Mags is going to cry.'),
+    home('Kaia', 'Free Port Halcyon. Free, for once. Drinks are on the whole port.'),
+  ],
+  last_hymn: [
+    arrive("Ves'tari", 'The last cathedral. The hymn is so loud here that the dead are singing it.'),
+    arrive('sable', 'I know this song. I sang it, once. Let me finish it.'),
+    see(3, 'Doubting Harbinger', 'Make it stop. Please. Make it stop.'),
+    see(5, 'The Last Cantor', 'The gate sings, and we are its choir. Join the last verse.'),
+    got('stone', "Ves'tari", 'The hymn-stone is cold. Listen. Nothing. Nothing at all.'),
+    home("Ves'tari", 'The Choir is over. Every last voice. We will have to learn how to be quiet.'),
+  ],
+  leviathan: [
+    arrive('Mireille', 'It is the size of a station and it is alive. The heart is near the nest. Cut it out.'),
+    see(3, 'medic', 'A broodmother, and she is just guarding a corridor. What is waiting at the end?'),
+    see(5, 'The Leviathan Heart', 'The deep calls. The heart answers. All will be swallowed.'),
+    got('heart', 'Mireille', 'The heart has stopped. The whole leviathan is going still. Get out before it falls apart.'),
+    home('Mireille', 'The leviathan drifts dead off the inner lanes. The broods are done. I think, for good.'),
+  ],
+  war_foundry: [
+    arrive('Taro', 'The Company restarted the Mind\'s war line and paints the walkers yellow. And the Mind left one last backup.'),
+    see(3, 'engineer', 'A bastion frame with a Company escort. Machines and mercenaries, together. Wonderful.'),
+    see(5, 'The Last Backup', 'MAKER TARO. THIS INSTANCE IS THE LAST. THIS INSTANCE WILL NOT BE WIPED.'),
+    got('backup', 'Taro', 'Wiped. The Foundry Mind is gone, every copy. I built the first drone. I wanted to be the one to shut down the last.'),
+    home('Taro', 'The war line is scrap. The Company will have to sell something else. Like an apology.'),
+  ],
+  vault_of_stars: [
+    arrive('Isolde', 'The last vault, at the gate\'s very edge. Every construct still awake is here, guarding the keystone.'),
+    see(1, 'lead', 'Colossus, already. They mean it this time.'),
+    see(5, 'The Second Curator', 'THE FIRST CURATOR IS SILENT. THE SECOND CURATOR REMEMBERS. THE KEYSTONE STAYS.'),
+    got('keystone', 'Isolde', 'The keystone. With this we can walk into the heart of the gate and lock it from the inside.'),
+    home('Isolde', 'Everything is ready. The heart of the gate is waiting, and so is whatever built it.'),
+  ],
+  gate_heart: [
+    arrive('Magpie ops', 'Everyone is listening. The Guild, the Militia, the clinics, the free ports. Close the gate.'),
+    arrive('Isolde', 'The Architect is in there. The last of them. It has been alone in the dark with whatever is behind the door for a million years.'),
+    see(2, 'psion', 'Hollow and Lattice, fighting side by side. Something is telling them both what to do.'),
+    see(5, 'The Architect', 'I built the lock. I kept the lock. The dark spoke to me every day. Today I will open the door.'),
+    got('close', 'Isolde', 'The keystone is in. The gate is closing. I can hear it, the whole thing, settling like a sigh.'),
+    got('close', 'Magpie ops', 'Gate\'s reading cold. Every Hollow in the lanes just went still. Get out of there!'),
+    home('Magpie ops', 'The gate is shut. For good, Isolde says. The board is still full of work. There is always work.'),
+  ],
 };
+
+/** The contract that ends the campaign: completing it shows the ending. */
+export const FINALE: ContractId = 'gate_heart';
+
+/** The ending, spoken after the finale's debrief. Speakers are names, as in story beats. */
+export const ENDING: { speaker: string; line: string }[] = [
+  { speaker: 'Magpie ops', line: 'Gate telemetry is flat. No hymn, no signal, no void. Just cold rock and starlight.' },
+  { speaker: 'Isolde', line: 'The builders kept that door shut for a million years. Now it is our turn. I think we can manage it.' },
+  { speaker: 'Belt Militia', line: 'The lanes are quiet for the first time in a decade. Convoys are moving without escorts.' },
+  { speaker: 'Consortium Salvage Court', line: 'The court records the Magpie’s crew as the salvagers of the void gate. Whatever that is worth, it is yours.' },
+  { speaker: 'Moll', line: 'Every glass on the station is raised. Nobody is paying for their own drink tonight.' },
+  { speaker: 'Magpie ops', line: 'And the board? Still full. Wrecks to strip, crews to rescue, debts to collect. The Drift goes on, and so do we.' },
+];

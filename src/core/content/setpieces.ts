@@ -7,7 +7,7 @@
  *   .  floor              #  wall               c  cover            ^  raised platform
  *   _  open space (a fall) +  closed door        ~  oil              %  toxic sludge
  *   f  fuel cell          p  power node         k  coolant tank     t  toxic vat
- *   v  coolant valve
+ *   v  coolant valve      a  ammo crate         r  resonance crystal  z  cryo pod
  *   1-9  guard spots on the floor, A-I  guard spots on a platform (A = 1, B = 2...). Groups
  *        marked `piece` stand on them in that order.
  *   o  objective spot on the floor, O  on a platform. Objectives marked `piece` lie there.
@@ -16,7 +16,21 @@ import type { PropId, SurfaceId } from '../types';
 import type { TileKind } from '../grid/map';
 import type { RoomTheme } from './contracts';
 
-export type SetPieceId = 'scrap_throne' | 'reactor_core' | 'chapel_altar' | 'hive_nest' | 'null_well' | 'breach_bridge' | 'gun_line' | 'vault';
+export type SetPieceId =
+  | 'scrap_throne'
+  | 'reactor_core'
+  | 'chapel_altar'
+  | 'hive_nest'
+  | 'null_well'
+  | 'breach_bridge'
+  | 'gun_line'
+  | 'vault'
+  // M5
+  | 'kill_house'
+  | 'command_deck'
+  | 'prism_hall'
+  | 'star_vault'
+  | 'gate_heart';
 
 export interface SetPieceDef {
   id: SetPieceId;
@@ -200,10 +214,122 @@ export const SET_PIECES: SetPieceDef[] = [
       .................
     `),
   },
+  {
+    id: 'kill_house',
+    name: 'Kill House',
+    theme: 'armory',
+    // The Company's redoubt: a shooting gallery behind cover lines, a firing step for the officers, and the brig at the back.
+    rows: rows(`
+      ...................
+      .#######...#######.
+      .#c.c.c.....c.c.c#.
+      .#...............#.
+      .#.a..4.....5..a.#.
+      .##.cc.......cc.##.
+      ...................
+      .#..^^^^^A^^^^^..#.
+      .#..^^B^^^^^C^^..#.
+      .#..a.........a..#.
+      .#.#####+#####...#.
+      .#.#....o....#.6.#.
+      .#.#.........#...#.
+      .#.###########...#.
+      .#################.
+      ...................
+    `),
+  },
+  {
+    id: 'command_deck',
+    name: 'Command Deck',
+    theme: 'bridge',
+    // A flagship's bridge: consoles for cover, power nodes on the flanks, the marshal's chair raised over it all.
+    rows: rows(`
+      ...................
+      .#####.......#####.
+      .#a..c.......c..a#.
+      .#...............#.
+      .#.cc..4...5..cc.#.
+      .#...............#.
+      ...p...........p...
+      .#....^^^^^^^....#.
+      .#....^B^A^C^....#.
+      .#....^^^O^^^....#.
+      .#..c....6....c..#.
+      .#####.......#####.
+      ...................
+    `),
+  },
+  {
+    id: 'prism_hall',
+    name: 'Prism Hall',
+    theme: 'crystal',
+    // A round hall of humming crystals around the singing prism. Shatter them and everyone near them reels.
+    rows: rows(`
+      ...................
+      .#####.......#####.
+      .##..r.......r..##.
+      .#...............#.
+      .#..#..2...3..#..#.
+      ...r...^^^^^...r...
+      .#.....^^A^^.....#.
+      .#.....^^O^^.....#.
+      ...r...^^^^^...r...
+      .#..#..4...5..#..#.
+      .#.......6.......#.
+      .##..r.......r..##.
+      .#####.......#####.
+      ...................
+    `),
+  },
+  {
+    id: 'star_vault',
+    name: 'Star Vault',
+    theme: 'crystal',
+    // An antechamber of sleeper pods, and behind a double door the dais where the Curator keeps its star in a jar.
+    rows: rows(`
+      ...................
+      .#######...#######.
+      .#r....6...7....r#.
+      .#...............#.
+      .#..z..4...5..z..#.
+      .#...............#.
+      .########++#######.
+      .#...............#.
+      .#..^^^^^^^^^^^..#.
+      .#..^^B^^A^^C^^..#.
+      .#..^^^^^O^^^^^..#.
+      .#r.............r#.
+      .#################.
+      ...................
+    `),
+  },
+  {
+    id: 'gate_heart',
+    name: 'Heart of the Gate',
+    theme: 'crystal',
+    // An island over nothing, reached by a causeway and two gangways. Foes shoved off are gone.
+    rows: rows(`
+      .....................
+      .#######.....#######.
+      .#r.....4...5.....r#.
+      .#.................#.
+      .#___.__.....__.___#.
+      .#___.___...___.___#.
+      .#___.__^^^^^__.___#.
+      .#___...^B^C^...___#.
+      .#___.__^^A^^__.___#.
+      .#___.__^^O^^__.___#.
+      .#___.__^^^^^__.___#.
+      .#___.___...___.___#.
+      .#r....6..........r#.
+      .###################.
+      .....................
+    `),
+  },
 ];
 
 const TILES: Record<string, TileKind> = { '.': 'floor', '#': 'wall', c: 'cover', '^': 'platform', _: 'void', O: 'platform' };
-const PROPS: Record<string, PropId> = { f: 'fuel_cell', p: 'power_node', k: 'coolant_tank', t: 'toxic_vat', v: 'coolant_valve' };
+const PROPS: Record<string, PropId> = { f: 'fuel_cell', p: 'power_node', k: 'coolant_tank', t: 'toxic_vat', v: 'coolant_valve', a: 'ammo_crate', r: 'resonance_crystal', z: 'cryo_pod' };
 const SURFACES: Record<string, SurfaceId> = { '~': 'oil', '%': 'toxic' };
 const LEGEND = new Set([...Object.keys(TILES), ...Object.keys(PROPS), ...Object.keys(SURFACES), '+', 'o', ...'123456789ABCDEFGHI']);
 

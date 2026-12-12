@@ -1,6 +1,8 @@
 import {
   contractMedgel,
   CORE_TIERS,
+  CORE_V_SHIELD,
+  SOCKET_LEVELS,
   DISCIPLINES,
   DISCIPLINE_DEFS,
   getArtifact,
@@ -79,7 +81,10 @@ export function renderShipStatus(app: App): HTMLElement {
         h('h3', null, 'Reactor'),
         h('b', null, core.name),
         h('p', { class: 'muted' }, `Powers a party of ${partySize(meta)} and the jump drive to tier ${meta.ship.core} contracts.`),
-        next ? h('p', { class: 'muted' }, `Next: ${next.name} (party of ${next.party}). Power cores are contract rewards.`) : h('p', { class: 'muted' }, 'The best core money cannot buy.'),
+        meta.ship.core >= 5 ? h('p', null, `Every crew member starts each fight with ${CORE_V_SHIELD} shield.`) : null,
+        next
+          ? h('p', { class: 'muted' }, `Next: ${next.name} (party of ${next.party}${next.tier >= 5 ? `, +${CORE_V_SHIELD} shield for everyone` : ''}). Power cores are contract rewards.`)
+          : h('p', { class: 'muted' }, 'The best core money cannot buy.'),
       ),
       h(
         'div',
@@ -93,7 +98,16 @@ export function renderShipStatus(app: App): HTMLElement {
         { class: 'ship-card' },
         h('h3', null, 'Modules'),
         h('b', null, `${meta.ship.modules.length} of ${MODULES.length} restored`),
-        ...MODULES.map((m) => h('p', { class: meta.ship.modules.includes(m.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'module' && r.module === m.id) }, `${meta.ship.modules.includes(m.id) ? '✓' : '✗'} ${m.name}: ${m.description}`)),
+        // Base rooms first, each followed by its Mk II refit.
+        ...MODULES.filter((m) => !m.upgrades).flatMap((base) =>
+          [base, ...MODULES.filter((m) => m.upgrades === base.id)].map((m) =>
+            h(
+              'p',
+              { class: `${meta.ship.modules.includes(m.id) ? '' : 'muted'}${m.upgrades ? ' module-upgrade' : ''}`, title: foundOn((r) => r.kind === 'module' && r.module === m.id) },
+              `${m.upgrades ? '↳ ' : ''}${meta.ship.modules.includes(m.id) ? '✓' : '✗'} ${m.name}: ${m.description}`,
+            ),
+          ),
+        ),
       ),
       h(
         'div',
@@ -105,7 +119,7 @@ export function renderShipStatus(app: App): HTMLElement {
           'p',
           null,
           `Implants: ${meta.inventory.implants.length}`,
-          h('small', null, meta.inventory.implants.length ? meta.inventory.implants.map((id) => getImplant(id).name).join(', ') + '. Fit them in the crew screen.' : 'Fit implants at levels 3 and 6.'),
+          h('small', null, meta.inventory.implants.length ? meta.inventory.implants.map((id) => getImplant(id).name).join(', ') + '. Fit them in the crew screen.' : `Fit implants at levels ${SOCKET_LEVELS.join(', ')}.`),
         ),
         h(
           'p',

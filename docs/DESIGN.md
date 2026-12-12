@@ -62,18 +62,20 @@ The *Magpie* is the hub, drawn as a cross-section of the ship. Each station is a
 | Bridge: bounty board | Lists contracts you can take | Power core tier (more and bigger contracts) |
 | Crew quarters | Levels, skill trees, skill bars, implant sockets | Recruited crew |
 | Reactor | Shows the power core tier: party size and contract tier | Power cores |
-| Hydroponics | Med-gel, crew stats or XP on every contract | 8 plants |
-| Modules | Rooms restored with salvage: one fixed perk each | 6 modules |
+| Hydroponics | Med-gel, crew stats or XP on every contract | 10 plants |
+| Modules | Rooms restored with salvage: one fixed perk each | 9 modules, 6 Mk II refits |
 | Archive | Every skill pattern and schematic the ship knows | Captures and finds |
 
 Power core tiers: **Mk I** (party 3, small sites), **Mk II** (party 4, medium sites),
-**Mk III** (party 5, large sites), **Mk IV** (party 6, the tier-4 endgame; only Gate
-Station Kestrel has one).
+**Mk III** (party 5, large sites), **Mk IV** (party 6, tier 4; only Gate Station Kestrel
+has one), **Mk V** (party 6, tier 5, and every crew member starts each fight with +4
+shield; a folded star from the Curator's Archive).
 
 **Hydroponics** grows every plant you bring home; each gives something on every contract:
 Lumen Vine and Ghost Orchid +1 med-gel each, Ironroot +4 max HP, Shield Lichen +2 shield,
 Focus Lotus +1 initiative and Mind saves, Quickthorn +1 Reflex saves, Bitter Kelp +1 Body
-saves (all for every crew member), Memory Fern +10% XP.
+saves, Redbean Shrub +2 initiative, Prism Lily +1 Defense (all for every crew member),
+Memory Fern +10% XP.
 
 **Modules** are rooms of the Magpie restored with salvage, paid by contract objectives:
 
@@ -85,6 +87,21 @@ saves (all for every crew member), Memory Fern +10% XP.
 | Armory | Every crew member +1 accuracy on contracts |
 | Psi Lab | +1 psi point whenever a contract is completed |
 | Training Deck | +15% XP from contracts |
+| Machine Shop | The restock after every extraction adds a stun grenade, an EMP grenade and a shield cell |
+| Shuttle Bay | Each kind on a belt packs 3 charges instead of 2 |
+| Escape Pods | A wipe still brings home the XP for foes defeated (never the haul) |
+
+Six modules have a **Mk II refit**, paid by a tier 3–5 contract. A refit adds to the
+room it improves, and finding the refit first restores the room too:
+
+| Refit | Adds |
+|---|---|
+| Med Bay Mk II | +1 more med-gel; downed crew get up with half their HP |
+| Sensor Suite Mk II | +1 tile of vision; the site's whole layout is known (dimly) on arrival |
+| Fabricator Mk II | Crew summons last another turn longer (2 in all) |
+| Armory Mk II | Every crew member +1 power as well |
+| Psi Lab Mk II | Another +1 psi point per completed contract |
+| Training Deck Mk II | Another +15% XP; crew who stay aboard get half the contract's XP |
 
 All of it is read in one place (`progression/ship.ts`) and frozen onto the expedition at
 launch, so a contract never changes under you.
@@ -98,6 +115,8 @@ launch, so a contract never changes under you.
 | Xenos | Swarms, ambushers, spitters, broods | Xeno skills for any class |
 | The Choir (cult) | Thralls, mind-breakers, priests | Psion skills |
 | **The Hollow** | Crews that came back through the void gate: husks, drifters, wardens, menders, engines, seers, the Hollow King | Void runes and relics (their void skills can't be siphoned) |
+| **Ironmark Company** | Mercenaries in good armour: troopers, shieldbearers, marksmen, breachers, corpsmen, operators with drones, exo-frames, officers calling fire missions, the Iron Marshal | Disciplined squad skills: Pin Down, Kill Order, Shield Bash, Hold the Line, Breaching Charge, Trauma Injector; elites Hailstorm and Fire Mission |
+| **The Lattice** | Precursor crystal constructs guarding the gate's builders' tombs: shardlings, sentinels, resonators, weavers, encasers, colossi, the Curator, the Architect. Hard against energy, brittle against kinetic | Crystal skills: Crystal Shard, Prism Beam, Refraction Ward, Resonance Pulse, Encase and Shatter Strike (freeze, then break), Lattice Mend; elites Stellar Lance, Crystal Eruption and Starfall |
 
 The Hollow arrive at tier 2 (The Pale Regent's Wake) and lead to the endgame: Gate
 Station Kestrel pays the Core Mk IV, then three tier-4 contracts run through the gate to
@@ -105,6 +124,16 @@ the Hollow King. Every other faction gets one tier-4 contract too (Scrap Armada,
 the Foundry, Brood World, Source of the Signal), paying spare implants and artifacts for
 a party of six. A contract can mix factions (the Null Cathedral: a Choir ship the Hollow
 took over).
+
+**The campaign (M5).** The Ironmark Company jumps salvage claims from tier 2 and runs to
+the Iron Marshal at tier 4; the Lattice wake at tier 3 (the Glass Tomb, where Dr. Isolde
+Rhee joins) and lead through the Walking Door to the Curator's Archive, which needs the
+Hollow King dead and pays the Core Mk V. Tier 5 (threat 7) closes every story: the
+Company Blockade, Free Port Halcyon, the Last Hymn, the Leviathan, the War Foundry and
+the Vault of Stars. The Company Blockade, the Vault of Stars and the Last Hymn open the
+finale, **The Heart of the Gate** (threat 8): the Lattice and the Hollow together, the
+Architect at the end. Completing it shows the ending (who said what, the crew, the
+campaign's numbers); every contract stays on the board afterwards.
 
 ## Contracts (bounty board) ✅
 
@@ -118,7 +147,7 @@ A contract is authored data, not a random roll:
   - *Rescue:* reach a stranded crew member, who joins the roster.
 - **Reward list:** every collectible and the XP for each objective, shown in full on the
   board.
-- **Threat:** a 1–7 rating, the enemy groups you'll meet and any named elites or bosses.
+- **Threat:** a 1–8 rating, the enemy groups you'll meet and any named elites or bosses.
   Threat scales the hostiles on site: rank-and-file hostiles get ×(1 + 0.25 × threat) HP,
   elites and bosses ×(1 + 0.1 × threat); every hostile gets +threat−1 power and
   +threat−1 accuracy, and from threat 3 up +1 defense and +1 to every save per two threat
@@ -132,7 +161,8 @@ Rules:
 
 - You can **extract** from the airlock at any time when not in combat and keep what you
   hold. The contract counts as completed when its primary objective came home.
-- A **wipe** sends the crew home with nothing from this contract: no items, no XP.
+- A **wipe** sends the crew home with nothing from this contract: no items, no XP (with
+  Escape Pods, the XP for foes defeated still comes home).
 - Completed contracts can be **replayed** for XP. Rewards already collected stay collected.
 
 ### Story beats and named characters ✅
@@ -155,9 +185,9 @@ in the party. Parleys (above, under Expeditions) add more lines from the other s
 
 ### Crew
 - Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
-- You start with two crew (Rook, Vanguard; Sabine, Marksman). Ten more join through rescue
-  objectives (12 in all: Vanguard Rook, Dutch, Brann; Marksman Sabine, Kaia, Wren; Engineer
-  Taro, Juno; Medic Mireille, Oren; Psion Ves'tari, Sable). A recruit joins at the level of
+- You start with two crew (Rook, Vanguard; Sabine, Marksman). Twelve more join through rescue
+  objectives (14 in all: Vanguard Rook, Dutch, Brann; Marksman Sabine, Kaia, Wren; Engineer
+  Taro, Juno, Hal; Medic Mireille, Oren, Isolde; Psion Ves'tari, Sable). A recruit joins at the level of
   the least experienced crew member, so late rescues can keep up.
 - **Secondary class** (Guild Wars dual profession): from level 4 a crew member may take a
   second class. They can then unlock that class's **skill** nodes (with the same keys),
@@ -171,15 +201,15 @@ in the party. Parleys (above, under Expeditions) add more lines from the other s
 | Level | XP | Gains |
 |---|---|---|
 | 1 | 0 | 4 starting skills |
-| 2–10 | 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000 | +2 skill points and +2 max HP per level; +1 power at 4 and 8; an implant socket at 3 and 6 |
+| 2–12 | 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000, 18000, 26000 | +2 skill points and +2 max HP per level; +1 power at 4, 8 and 12; an implant socket at 3, 6 and 11 |
 
 The curve is steep at the top on purpose: crews reach level 6 around the start of tier 2,
-level 9 around tier 3 and level 10 by tier 4, so the last two tiers are not played at
-the cap.
+level 9 around tier 3, level 10 by tier 4 and 11–12 during tier 5, so the late tiers are
+not played at the cap.
 
 ### Skill trees
-Each class has a tree of 28–35 nodes in three branches (e.g. Marksman: *Rifles*,
-*Tactics*, *Field*): about 20 skills (three or four elites), three void skills and six
+Each class has a tree of 39–45 nodes in three branches (e.g. Marksman: *Rifles*,
+*Tactics*, *Field*): about 25 skills (four to six elites), three void skills and six
 to eight passives. A node can grant a skill or a passive bonus (stats now; conditional
 bonuses 🔭). The crew screen draws each branch as a tree, children under their parent.
 To unlock a node you need:
@@ -203,36 +233,39 @@ To unlock a node you need:
      Thought Spear, Mind Fortress). Consumed.
 
 Locked nodes say exactly which contract provides their key. Skill points are limited
-(18 by level 10, against 40+ points of nodes), so two crew of the same class end up with
+(22 by level 12, against 50+ points of nodes), so two crew of the same class end up with
 very different builds. **Respec** at the crew quarters is free and refunds every point;
 runes and psi points that nodes used up are not refunded.
 
 ### Implants
-Implants go into implant sockets (levels 3 and 6). Installing one consumes it, so you
-choose who gets it. 20 implants in three kinds:
+Implants go into implant sockets (levels 3, 6 and 11). Installing one consumes it, so you
+choose who gets it. 24 implants in three kinds:
 - **Flat stats:** Targeting Eye, Subdermal Plating, Reflex Booster, Neural Lace, Adrenal
   Pump, Cortex Link, Bone Lacing, Shield Capacitor, Reflex Coil, Iron Will Chip, Leg
-  Servos, Nanite Blood.
+  Servos, Nanite Blood, Servo Frame, Combat Reflexes, Prism Eye.
 - **Resistances:** Thermal Lining, Toxin Filter, Faraday Mesh, Psi Damper and Ablative
   Plates halve one damage type (the stronger affinity wins when several apply). Ablative
   Plates cost 1 speed.
 - **Trade-offs:** Synthetic Muscle (+1 power and speed, -4 max HP), Kill Switch (+2 power,
-  -1 Defense), Gyro Stabilizer (+2 accuracy, -1 speed).
+  -1 Defense), Gyro Stabilizer (+2 accuracy, -1 speed), Lattice Graft (+12 max HP, but
+  kinetic hits it harder).
 
 ### Artifacts ✅
 Every crew member has **one artifact socket**. Artifacts are never used up: swap them on
 the ship whenever you like. Where implants add flat stats, artifacts are **conditional**,
-so they reward building around them. 21 artifacts, each paid by a contract's primary
+so they reward building around them. 36 artifacts, each paid by a contract's primary
 objective:
 - **Against a condition:** extra damage dice against Burning (Ember Charm), Poisoned,
-  Bleeding, Marked, Chilled, below-half-HP, shielded or winding-up targets (Breaker Spike).
+  Bleeding, Marked, Chilled, Exposed, Rooted, Frozen, Blinded, below-half-HP, shielded or
+  winding-up targets (Breaker Spike).
   These stack with a skill's own bonus, so a Burning-focused Engineer with an Ember Charm
   and Detonator hits very hard.
 - **While you...:** +2 Defense or +2 power while below half HP (Grit Totem, Berserker
   Tooth), +2 accuracy while unhurt, +1 power and speed while your shield holds.
 - **When something happens:** fight start (Focused, Hasted or Barrier), turn start while
   wounded (Regen Moss heals 1d4), on a kill (heal 1d8; Empowered; War Drum focuses nearby
-  allies), on a critical hit (Hasted).
+  allies), on a critical hit (Hasted; Squad Tags focus nearby allies). The Marshal's Baton
+  fortifies everyone near you at fight start.
 - **Last stand:** once per fight, a blow that would down you leaves you at 1 HP (Phoenix
   Cell).
 Summons are not trophies: on-kill artifacts ignore them. Combat shows a gold flash and
@@ -251,7 +284,7 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   Items are ordinary skills with the *item* slot: they take no bar slot, have no cooldown
   and are spent one charge per use.
 - Each crew member has a **belt of 2 kinds**, set on the crew screen. At launch each kind
-  packs up to **2 charges** from the ship's **stores**. Whatever is left on the belts goes
+  packs up to **2 charges** (3 with a Shuttle Bay) from the ship's **stores**. Whatever is left on the belts goes
   back to the stores on extraction, plus a small restock (a grenade and a stim). A wipe
   loses everything on the belts.
 - **Supply caches** sit in side rooms. Whoever walks onto one takes it onto their belt,
@@ -341,20 +374,26 @@ Sites are generated from a fixed seed per contract, from building blocks that re
   there is more than one way in.
 - **Room themes** decide the setup: a fuel depot (fuel cells, oil), a reactor (power
   nodes, coolant), hydroponics (toxic vats), a cargo bay (crates), a breached hall (open
-  space), a chapel or a hive by faction. Themes make situations you can recognise and
-  exploit: a patrol standing next to fuel cells, a bridge over a hull breach.
+  space), a chapel or a hive by faction, and since M5 an armoury (ammo crates that cook off
+  in a fire), a crystal hall (resonance crystals that burst into a psionic shock when
+  struck) and a cryo vault (cryo pods that freeze whoever stands next to them, coolant on
+  the floor). Themes make situations you can recognise and exploit: a patrol standing next
+  to fuel cells, a bridge over a hull breach, a shieldbearer beside an ammo crate.
 - **Hull breaches** open rooms onto space. Anything shoved through is gone (crew and
   bosses catch the ledge). ✅
 - **Raised platforms** give high ground. ✅ Pillars block line of sight.
 - **Size grows with the power core tier:** about 3–4 rooms on small sites, 6–8 on medium,
   10–12 on large ones with side routes and optional objectives.
 - **Doors** at room mouths block sight until opened (see Stealth). ✅
-- **Set pieces** ✅: ten contracts end in one of eight hand-made rooms instead of a generated one: the
+- **Set pieces** ✅: 24 contracts end in one of 13 hand-made rooms instead of a generated one: the
   Scrap Baron's throne hall behind barricades and fuel cells, a sealed reactor core, a
   high altar with pews and braziers, a brood chamber, the Null Well (a shaft into
   space in the middle of the nave), a breached bridge crossed by one gangway, a gun
-  line over a killing floor, and a core vault behind a double blast door. The guards
-  stand where the designer put them.
+  line over a killing floor, and a core vault behind a double blast door. M5 adds the
+  Ironmark kill house (every line of fire meets in the middle, the brig at the back), a
+  command deck, a prism hall ringed with resonance crystals, the star vault behind its
+  double door, and the Heart of the Gate: a causeway over the void to the Architect. The
+  guards stand where the designer put them.
 
 ## Tactical combat ✅
 

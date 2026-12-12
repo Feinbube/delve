@@ -155,7 +155,45 @@ files, no image files.
    shake switch; New game moved into the settings panel; the debrief shows each crew
    member's face, level and XP bar filling up.
 
-## M5: Campaign 🔭
+## M5: Campaign ✅
 
-- More factions, sites and bosses; contracts past tier 4.
-- Ship upgrades beyond the power core and the six modules.
+Goal: a campaign that ends. Two more factions, a fifth tier that closes every story, a
+finale with an ending, and a ship that keeps growing to the end.
+
+1. **5a Ironmark Company** ✅: mercenaries in good armour. Ten templates (hireling,
+   trooper, shieldbearer, marksman, breacher, corpsman, operator, exo-frame, officer, the
+   Iron Marshal) and nine skills: Pin Down, Kill Order, Shield Bash, Hold the Line,
+   Breaching Charge, Adaptive Plating, Trauma Injector, and the elites Hailstorm and Fire
+   Mission. Five contracts from tier 2 (Claim Jumpers) to tier 4 (the Iron Marshal), with
+   Hal Brask, a Company engineer, rescued from the Iron Redoubt's brig.
+2. **5b The Lattice** ✅: precursor crystal constructs, hard against energy and brittle
+   against kinetic. Seven templates (shardling, sentinel, resonator, weaver, encaser,
+   colossus, the Curator) and nine skills: Crystal Shard, Prism Beam, Refraction Ward,
+   Resonance Pulse, Encase and Shatter Strike (freeze, then break), Lattice Mend, and the
+   elites Stellar Lance and Crystal Eruption. Four contracts from the Glass Tomb (Dr.
+   Isolde Rhee joins) to the Curator's Archive. Faces get a crystal head.
+3. **5c Rooms** ✅: three room themes (armoury with ammo crates, crystal hall with
+   resonance crystals, cryo vault with cryo pods and coolant) and five set pieces (the
+   kill house, a command deck, the prism hall, the star vault, the Heart of the Gate).
+   Thirteen set pieces in all, each used by a contract.
+4. **5d Tier 5 and the ending** ✅: the Curator's Archive pays the Core Mk V (party of
+   six, +4 shield for everyone). Six tier-5 contracts at threat 7 close every faction's
+   story (the Company Blockade, Free Port Halcyon, the Last Hymn, the Leviathan, the War
+   Foundry, the Vault of Stars) with two new bosses (the Leviathan, the Architect) and the
+   elites Maw of the Deep and Starfall. Three of them open the finale, the Heart of the
+   Gate (threat 8). Bringing it home shows an ending: closing lines, the crew, the
+   campaign's numbers; the board stays open. Crew level to 12 (a third implant socket at
+   11, +1 power at 12); 20 tree nodes across the classes, 9 artifacts, 4 implants, 2
+   plants, 7 parleys, 16 contracts with story beats.
+5. **5e The ship** ✅: three modules (Machine Shop: a bigger restock; Shuttle Bay: three
+   charges per belt kind; Escape Pods: kill XP survives a wipe) and six Mk II refits that
+   add to their room (Med Bay: downed crew get up at half HP; Sensor Suite: the site's
+   layout is known on arrival; Fabricator; Armory: +1 power; Psi Lab; Training Deck: the
+   crew aboard get half the XP). The ship screen lists each refit under its room; the
+   debrief shows bench XP and escape-pod XP.
+6. **5f Balance and docs** ✅: see Balance targets in DESIGN.md.
+
+## Later 🔭
+
+- More recruits with personal contracts; crew banter between contracts.
+- A new-game-plus with the board reshuffled and threat raised.

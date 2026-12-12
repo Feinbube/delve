@@ -60,6 +60,14 @@ export const CREW_LOOKS: Record<CrewId, Look> = {
     head: 'human', skin: '#dccabe', hair: { style: 'buzz', color: '#141014' }, eyes: '#ff8ae0', glowEyes: true, marks: ['paint', 'sigil'], markColor: '#2a1a2e', glow: '#ff8ae0',
     outfit: '#2a1a2e', trim: '#c9a24a', collar: 'robe', plate: PLATE.crew,
   },
+  hal: {
+    head: 'human', skin: '#a8704c', hair: { style: 'crop', color: '#8a8a8a' }, eyes: '#3a3a2a', facial: 'mustache', marks: ['scar', 'tattoo'], markColor: '#3a4a6a',
+    outfit: '#44546a', trim: '#ffd23a', collar: 'armor', gear: ['headset'], plate: PLATE.crew,
+  },
+  isolde: {
+    head: 'human', skin: '#f0d2ba', hair: { style: 'braids', color: '#d6d0c4' }, eyes: '#2f8a9a', eyewear: 'glasses', glass: '#7fe0e8', marks: ['freckles'],
+    outfit: '#2f6f80', trim: '#ffe27a', collar: 'coat', plate: PLATE.crew,
+  },
 };
 
 /** Clients and other voices on the comms who are not hostiles. */
@@ -106,6 +114,25 @@ export const NAMED_HOSTILES: Record<string, string> = {
   'The Core Keeper': 'hollow_engine',
   'The Navigator': 'hollow_seer',
   'The Hollow King': 'hollow_king',
+  'Sergeant Kade': 'ironmark_trooper',
+  'Lieutenant Sorrel': 'ironmark_marksman',
+  'Captain Ostrava': 'ironmark_shieldbearer',
+  'Big Sully': 'ironmark_exo',
+  'Exo Pilot': 'ironmark_exo',
+  'Major Vance': 'ironmark_officer',
+  'The Iron Marshal': 'iron_marshal',
+  'Marshal Prime': 'iron_marshal',
+  'The Glass Warden': 'lattice_encaser',
+  'The Choir of Glass': 'lattice_resonator',
+  'The Walking Door': 'lattice_colossus',
+  'The Curator': 'the_curator',
+  'The Second Curator': 'the_curator',
+  'The Tyrant of Halcyon': 'scrap_baron',
+  'Doubting Harbinger': 'cult_harbinger',
+  'The Last Cantor': 'voice_of_the_signal',
+  'The Leviathan Heart': 'xeno_leviathan',
+  'The Last Backup': 'foundry_mind',
+  'The Architect': 'the_architect',
 };
 
 /** Stable hash of a name (for picking hair, eyewear and so on). */
@@ -165,6 +192,24 @@ export function lookForTemplate(templateId: string, name = templateId): Look {
   const faction = factionOf(templateId);
   const h = nameHash(name);
   const boss = templateId === 'scrap_baron' || templateId === 'hollow_king';
+  if (faction === 'lattice') {
+    return {
+      head: 'crystal', skin: p(pal, 'b', 'c'), eyes: p(pal, 'e', 'g'), glow: p(pal, 'e', 'g'), glowEyes: true,
+      marks: h % 3 === 0 ? ['cracks'] : [], outfit: p(pal, 'd', 'b'), trim: p(pal, 'g', 'c'), collar: 'armor',
+      gear: templateId === 'the_curator' || templateId === 'the_architect' ? ['crown'] : [], plate: PLATE.void,
+    };
+  }
+  if (faction === 'ironmark') {
+    const officer = templateId === 'iron_marshal' || templateId === 'ironmark_officer';
+    const helmeted = templateId === 'ironmark_exo' || templateId === 'ironmark_shieldbearer' || templateId === 'ironmark_hireling';
+    return {
+      head: 'human', skin: p(pal, 's'), hair: { style: officer ? 'swept' : pick(['crop', 'buzz', 'bald'] as Hair[], h, 5), color: p(pal, 'h') }, eyes: '#3a3a3a',
+      eyewear: helmeted ? 'visor' : templateId === 'ironmark_marksman' ? 'monocle' : templateId === 'ironmark_breacher' ? 'goggles' : undefined,
+      glass: p(pal, 'v', 'g'), facial: h % 3 === 0 ? 'stubble' : h % 3 === 1 ? 'mustache' : undefined, marks: h % 4 === 0 ? ['scar'] : [], markColor: '#d08a7a',
+      gear: officer ? ['cap'] : templateId === 'ironmark_operator' || templateId === 'ironmark_corpsman' ? ['headset'] : [],
+      outfit: p(pal, 'b'), trim: p(pal, 'g', 'c'), collar: officer ? 'high' : 'armor', plate: PLATE.hostile,
+    };
+  }
   const synth = faction === 'synthetics' || SYNTH_SUMMONS.has(templateId) || templateId === 'hollow_engine';
   if (synth) {
     return {

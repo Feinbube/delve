@@ -74,4 +74,29 @@ export const ARTIFACTS: ArtifactDef[] = [
     description: '+2 power while unhurt, and once per fight a blow that would down you leaves you at 1 HP.',
     triggers: [{ on: 'while', when: 'unhurt', stat: 'power', amount: 2 }, { on: 'lastStand' }],
   },
+  // --- Campaign (M5): the Ironmark Company, the Lattice and the gate --------------
+  { id: 'company_scrip', name: 'Company Scrip', description: '+1d6 damage against Exposed targets.', triggers: [{ on: 'damage', bonus: { when: 'exposed', dice: '1d6' } }] },
+  { id: 'shrapnel_locket', name: 'Shrapnel Locket', description: '+1d6 damage against Rooted targets.', triggers: [{ on: 'damage', bonus: { when: 'rooted', dice: '1d6' } }] },
+  { id: 'squad_tags', name: 'Squad Tags', description: 'A critical hit makes you and allies within 3 tiles Focused for 2 turns.', triggers: [{ on: 'crit', effect: { type: 'status', status: 'focused', duration: 2, allies: 3 } }] },
+  {
+    id: 'marshals_baton',
+    name: "Marshal's Baton",
+    description: 'Fights start with you and allies within 3 tiles Fortified (+2 Defense) for 2 turns.',
+    triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'fortified', duration: 2, allies: 3 } }],
+  },
+  { id: 'frost_glass', name: 'Frost Glass', description: '+1d8 damage against Frozen targets.', triggers: [{ on: 'damage', bonus: { when: 'frozen', dice: '1d8' } }] },
+  { id: 'prism_heart', name: 'Prism Heart', description: '+1 power and +1 accuracy while your shield holds.', triggers: [{ on: 'while', when: 'shielded', stat: 'power', amount: 1 }, { on: 'while', when: 'shielded', stat: 'accuracy', amount: 1 }] },
+  { id: 'resonant_shard', name: 'Resonant Shard', description: 'Fights start with you Empowered (+2 power) for 2 turns.', triggers: [{ on: 'fightStart', effect: { type: 'status', status: 'empowered', duration: 2 } }] },
+  {
+    id: 'curators_eye',
+    name: "The Curator's Eye",
+    description: '+1d6 damage against Blinded targets, and fights start with you Focused (+2 accuracy) for 2 turns.',
+    triggers: [{ on: 'damage', bonus: { when: 'blinded', dice: '1d6' } }, { on: 'fightStart', effect: { type: 'status', status: 'focused', duration: 2 } }],
+  },
+  {
+    id: 'architects_seal',
+    name: "The Architect's Seal",
+    description: '+1 power and +1 Defense while your shield holds, and once per fight a blow that would down you leaves you at 1 HP.',
+    triggers: [{ on: 'while', when: 'shielded', stat: 'power', amount: 1 }, { on: 'while', when: 'shielded', stat: 'defense', amount: 1 }, { on: 'lastStand' }],
+  },
 ];

@@ -275,7 +275,7 @@ export interface PropDef {
 // ---------------------------------------------------------------------------
 
 export type EnemyTier = 'minion' | 'standard' | 'elite' | 'boss';
-export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult' | 'hollow';
+export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult' | 'hollow' | 'ironmark' | 'lattice';
 
 export type SummonId = string;
 

@@ -458,6 +458,28 @@ const THEMES: Record<RoomTheme, (ctx: DressContext) => void> = {
     crateLine(ctx);
     propWithSpill(ctx, 'power_node', null, 0);
   },
+  // M5: a Company armoury (cover lines, a firing step, ammo that cooks off), a Lattice
+  // crystal hall (crystal pillars, humming crystals that shatter), a cryo vault (sleeper
+  // pods that freeze, coolant underfoot).
+  armory: (ctx) => {
+    for (let i = 0, n = nextInt(ctx.rng, 2, 3); i < n; i++) crateLine(ctx);
+    const spots = freeInterior(ctx);
+    if (spots.length > 0) platformPatch(ctx, pick(ctx.rng, spots), 3, 1);
+    for (let i = 0, n = nextInt(ctx.rng, 2, 3); i < n; i++) propWithSpill(ctx, 'ammo_crate', null, 0);
+    if (chance(ctx.rng, 0.4)) propWithSpill(ctx, 'fuel_cell', 'oil', 3);
+  },
+  crystal: (ctx) => {
+    for (let i = 0, n = nextInt(ctx.rng, 2, 4); i < n; i++) pillar(ctx);
+    platformPatch(ctx, { x: ctx.center.x - 1, y: ctx.center.y - 1 }, 3, 3);
+    for (let i = 0, n = nextInt(ctx.rng, 2, 3); i < n; i++) propWithSpill(ctx, 'resonance_crystal', null, 0);
+    if (chance(ctx.rng, 0.4)) propWithSpill(ctx, 'power_node', 'coolant', 3);
+  },
+  cryo: (ctx) => {
+    crateLine(ctx);
+    for (let i = 0, n = nextInt(ctx.rng, 2, 3); i < n; i++) propWithSpill(ctx, 'cryo_pod', null, 0);
+    propWithSpill(ctx, 'coolant_tank', 'coolant', nextInt(ctx.rng, 3, 5));
+    if (chance(ctx.rng, 0.5)) propWithSpill(ctx, 'power_node', null, 0);
+  },
 };
 
 // ---------------------------------------------------------------------------

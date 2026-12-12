@@ -19,6 +19,8 @@ export const FACTION_NAME: Record<EnemyFaction, string> = {
   xenos: 'Xeno brood',
   cult: 'The Choir',
   hollow: 'The Hollow',
+  ironmark: 'Ironmark Company',
+  lattice: 'The Lattice',
 };
 
 

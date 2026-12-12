@@ -2,10 +2,10 @@
  * What comes home: rewards, patterns and XP, applied to the save on extraction.
  * A wipe brings nothing back.
  */
-import { getContract, RESTOCK, type CoreTier, type ObjectiveDef, type Reward } from '../content';
+import { getContract, getModule, type CoreTier, type ObjectiveDef, type Reward } from '../content';
 import { levelOf } from '../progression/crew';
 import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
-import { hasModule, xpBonusPercent } from '../progression/ship';
+import { benchXpShare, psiPerContract, restock, wipeKeepsKillXp, xpBonusPercent } from '../progression/ship';
 import type { CrewId, SkillId } from '../types';
 import type { ExpeditionState } from './state';
 import { epilogue, type StoryLine } from './story';
@@ -28,6 +28,8 @@ export interface ExpeditionResult {
   crew: CrewId[];
   /** XP for each crew member on the contract. */
   xp: number;
+  /** XP for each crew member who stayed aboard (Training Deck Mk II). */
+  benchXp: number;
   levelUps: { crewId: CrewId; from: number; to: number }[];
   /** Items back to the stores: what was left on the belts, plus the restock. */
   supplies: Record<SkillId, number>;
@@ -36,8 +38,8 @@ export interface ExpeditionResult {
 }
 
 /** Leftover belt charges plus the quartermaster's restock. */
-function returnedSupplies(exp: ExpeditionState): Record<SkillId, number> {
-  const out: Record<SkillId, number> = { ...RESTOCK };
+function returnedSupplies(meta: MetaState, exp: ExpeditionState): Record<SkillId, number> {
+  const out: Record<SkillId, number> = restock(meta);
   for (const c of exp.crew) for (const [item, n] of Object.entries(c.belt ?? {})) out[item] = (out[item] ?? 0) + n;
   return out;
 }
@@ -46,31 +48,41 @@ function returnedSupplies(exp: ExpeditionState): Record<SkillId, number> {
 export function previewResult(meta: MetaState, exp: ExpeditionState, outcome: 'extracted' | 'wiped' = 'extracted'): ExpeditionResult {
   const contract = getContract(exp.contractId);
   const record = contractRecord(meta, contract.id);
+  const withBonus = (base: number) => Math.round((base * (100 + xpBonusPercent(meta))) / 100);
+  const party = exp.crew.map((c) => c.id);
+  const levelUpsFor = (ids: CrewId[], gain: number) =>
+    gain <= 0
+      ? []
+      : ids.flatMap((id) => {
+          const member = meta.roster.find((m) => m.id === id);
+          if (!member) return [];
+          const from = levelOf(member.xp);
+          const to = levelOf(member.xp + gain);
+          return to > from ? [{ crewId: id, from, to }] : [];
+        });
   if (outcome === 'wiped') {
-    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: exp.crew.map((c) => c.id), xp: 0, levelUps: [], supplies: {} };
+    // Escape pods: the haul is lost, but what the crew learned in the fights comes home.
+    const xp = wipeKeepsKillXp(meta) ? withBonus(exp.killXp) : 0;
+    return { contractId: contract.id, outcome, completed: false, objectives: [], patterns: [], crew: party, xp, benchXp: 0, levelUps: levelUpsFor(party, xp), supplies: {} };
   }
   const objectives = contract.objectives
     .filter((o) => exp.haul.objectives.includes(o.id))
     .map((def) => ({ def, paid: !record.collected.includes(def.id) }));
-  const base = objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp;
-  const xp = Math.round((base * (100 + xpBonusPercent(meta))) / 100);
-  const levelUps = exp.crew.flatMap((c) => {
-    const member = meta.roster.find((m) => m.id === c.id);
-    if (!member) return [];
-    const from = levelOf(member.xp);
-    const to = levelOf(member.xp + xp);
-    return to > from ? [{ crewId: c.id, from, to }] : [];
-  });
+  const xp = withBonus(objectives.reduce((sum, o) => sum + o.def.xp, 0) + exp.killXp);
+  const benchXp = Math.floor(xp * benchXpShare(meta));
+  const bench = meta.roster.map((m) => m.id).filter((id) => !party.includes(id));
+  const levelUps = [...levelUpsFor(party, xp), ...levelUpsFor(bench, benchXp)];
   return {
     contractId: contract.id,
     outcome,
     completed: objectives.some((o) => o.def.primary),
     objectives,
     patterns: exp.haul.patterns.map((skill) => ({ skill, isNew: !meta.known.includes(skill) })),
-    crew: exp.crew.map((c) => c.id),
+    crew: party,
     xp,
+    benchXp,
     levelUps,
-    supplies: returnedSupplies(exp),
+    supplies: returnedSupplies(meta, exp),
     // The closing lines assume the job got done.
     epilogue: objectives.some((o) => o.def.primary) ? epilogue(exp) : [],
   };
@@ -100,9 +112,12 @@ export function grantReward(meta: MetaState, reward: Reward): void {
     case 'plant':
       if (!meta.ship.plants.includes(reward.plant)) meta.ship.plants.push(reward.plant);
       return;
-    case 'module':
-      if (!meta.ship.modules.includes(reward.module)) meta.ship.modules.push(reward.module);
+    case 'module': {
+      // A Mk II upgrade restores the room it improves too, if that was never found.
+      const base = getModule(reward.module).upgrades;
+      for (const id of base ? [base, reward.module] : [reward.module]) if (!meta.ship.modules.includes(id)) meta.ship.modules.push(id);
       return;
+    }
     case 'core':
       meta.ship.core = Math.max(meta.ship.core, reward.tier) as CoreTier;
       return;
@@ -122,6 +137,10 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
   meta.contracts[exp.contractId] = record;
   if (outcome === 'wiped') {
     meta.stats.wipes += 1;
+    for (const c of exp.crew) {
+      const member = meta.roster.find((m) => m.id === c.id);
+      if (member) member.xp += result.xp;
+    }
     return result;
   }
   meta.stats.extractions += 1;
@@ -134,12 +153,9 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
   }
   if (result.completed) {
     record.completed = true;
-    if (hasModule(meta, 'psi_lab')) meta.inventory.psi += 1;
+    meta.inventory.psi += psiPerContract(meta);
   }
-  for (const c of exp.crew) {
-    const member = meta.roster.find((m) => m.id === c.id);
-    if (member) member.xp += result.xp;
-  }
+  for (const member of meta.roster) member.xp += result.crew.includes(member.id) ? result.xp : result.benchXp;
   return result;
 }
 

@@ -278,4 +278,76 @@ export const PARLEYS: ParleyDef[] = [
       fight('Shoot before the alarm spreads.', 'The pickets charge.'),
     ],
   },
+  // --- The Ironmark Company (M5) ----------------------------------------------------------
+  {
+    id: 'ironmark_picket',
+    speaker: 'Ironmark Picket',
+    opening: 'This hulk is Company property under Consortium charter. Turn around, or be billed for trespass.',
+    options: [
+      { say: 'Pay the trespass fee in med-gel.', reply: "'Receipt's in the post.' They wave you through and go back to their cards.", result: 'standDown', cost: { medgel: 1 } },
+      { say: 'Spoof a Company transponder code.', reply: "'Codes check. Sorry, sir. Deck plan's on your feed.'", result: 'standDown', requires: { discipline: 'engineer' }, reveal: true },
+      fight('Bill this.', "'Hostiles! Form up!'"),
+    ],
+  },
+  {
+    id: 'payroll_guard',
+    speaker: "Paymaster's Guard",
+    opening: 'Payroll stays sealed till the shuttle leaves. Nobody touches it, nobody gets hurt. Company policy.',
+    options: [
+      { say: 'Point out the Company pays no hazard rates.', reply: 'Two of them look at each other, then at the exit, and take it.', result: 'fight', requires: { discipline: 'vanguard' }, desert: true },
+      { say: 'Offer them a cut, in grenades.', reply: "The guard pockets them. 'Payroll's three rooms down. You didn't hear it from me.'", result: 'standDown', cost: { item: 'hand_grenade', count: 2 } },
+      fight('Policy just changed.', "'Contact!'"),
+    ],
+  },
+  {
+    id: 'yard_foreman',
+    speaker: 'Yard Foreman',
+    opening: "Shift change isn't for an hour. Who signed you in?",
+    options: [
+      { say: "Hal steps forward: 'Brask, combat engineering. Remember me, Doyle?'", reply: "'Brask? They said you were dead.' He looks away. 'Sully's in the test bay. I never saw you.'", result: 'standDown', requires: { crew: 'hal' }, reveal: true },
+      { say: 'Claim to be the safety inspector.', reply: 'He turns to fetch the logbook, and never turns back.', result: 'ambush', requires: { discipline: 'engineer' } },
+      fight('Nobody signed us in.', "'Intruders on the floor!'"),
+    ],
+  },
+  {
+    id: 'unbroken_deck',
+    speaker: 'Deck Sergeant',
+    opening: "The writ's no good here, salvager. The Marshal is the law aboard the Unbroken.",
+    options: [
+      { say: "Hal: 'Half of you served under me. He'll spend you like ammo.'", reply: 'Half the squad lowers their weapons and walks off the line.', result: 'fight', requires: { crew: 'hal' }, desert: true },
+      { say: 'Offer your med-gel for their wounded.', reply: "The sergeant hesitates, then takes it. 'We were never here.'", result: 'standDown', cost: { medgel: 2 } },
+      fight('Then we serve it the hard way.', "'For the Marshal!'"),
+    ],
+  },
+  {
+    id: 'blockade_pilots',
+    speaker: 'Exo Pilot',
+    opening: "We're contractors, not martyrs. What's the Company paying us to die here?",
+    options: [
+      { say: "Hal: 'Less than it paid me. And look how that ended.'", reply: "A long pause. 'Fair.' The exo-frames power down and step aside.", result: 'standDown', requires: { crew: 'hal' } },
+      { say: 'Hand them your shield cells for the trip home.', reply: "'Now that's a severance package.' They clear the corridor.", result: 'standDown', cost: { item: 'shield_cell', count: 2 } },
+      fight('Not enough.', "'Then we earn it the hard way.'"),
+    ],
+  },
+  {
+    id: 'halcyon_clans',
+    speaker: 'Clan Lookout',
+    opening: 'You Company? You smell Company.',
+    options: [
+      { say: "Kaia: 'It's Moreno. Tell Mags I'm back.'", reply: "'Moreno!' He tosses you a satchel of stims. 'The Tyrant's on the bridge. Go get him.'", result: 'standDown', requires: { crew: 'kaia' }, gift: { item: 'stim_shot', count: 2 } },
+      { say: "We're here for the Tyrant, not for you.", reply: "'Then be quick. He's got the docks and he's got the Company.'", result: 'standDown' },
+      fight('We smell like whoever pays.', "'Company scum! Get them!'"),
+    ],
+  },
+  {
+    id: 'hymn_doubters',
+    speaker: 'Doubting Harbinger',
+    opening: 'The hymn is in my head and I cannot make it stop. Are you here to make it stop?',
+    options: [
+      { say: 'Sable sings the counter-verse, the one the Choir forbade.', reply: 'The harbinger weeps. The thralls sit down where they stand. The way ahead is open.', result: 'standDown', requires: { crew: 'sable' }, reveal: true },
+      { say: "Ves'tari steps in close: 'Let me help.'", reply: 'She touches its temple, and it never sees what comes next.', result: 'ambush', requires: { crew: 'vestari' } },
+      { say: 'A psion reaches out and quiets the thralls.', reply: 'The thralls wander off, humming. The harbinger screams.', result: 'fight', requires: { discipline: 'psion' }, desert: true },
+      fight('We are here to make it stop.', 'It understands, and it fights anyway.'),
+    ],
+  },
 ];

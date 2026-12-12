@@ -29,6 +29,8 @@ export const THEMES: Record<EnemyFaction, Theme> = {
   xenos: { floor: '#1f1e2a', wallTop: '#0e0c14', wallFace: '#2c2638', platform: '#363245', accent: '#b6ff4a', light: '#c6ff7a', decal: '#4a2a5a', ambient: 'rgba(8,4,14,0.55)' },
   cult: { floor: '#231d24', wallTop: '#100b0f', wallFace: '#3a2630', platform: '#3e3040', accent: '#ff5a5a', light: '#ff7a6a', decal: '#6e2234', ambient: 'rgba(14,4,8,0.55)' },
   hollow: { floor: '#1b1d26', wallTop: '#07080c', wallFace: '#2a2c3c', platform: '#30334a', accent: '#9a8cff', light: '#c0b4ff', decal: '#2a2050', ambient: 'rgba(6,4,16,0.6)' },
+  ironmark: { floor: '#22262c', wallTop: '#0d0f12', wallFace: '#38404a', platform: '#3c4552', accent: '#ffd23a', light: '#ffe58a', decal: '#4a4020', ambient: 'rgba(6,8,10,0.5)' },
+  lattice: { floor: '#1d2224', wallTop: '#0a0d0e', wallFace: '#2c3a3c', platform: '#344648', accent: '#7fe0e8', light: '#ffe9a8', decal: '#3a5a50', ambient: 'rgba(4,10,10,0.5)' },
 };
 
 export interface StaticLight {
@@ -266,6 +268,9 @@ export const ROOM_FLOORS: Record<string, string> = {
   hive: '#261e2c',
   foundry: '#2e2420',
   bridge: '#1f2636',
+  armory: '#272a24',
+  crystal: '#1c2a2c',
+  cryo: '#22303a',
 };
 
 export const tileCenter = (p: Vec): { x: number; y: number } => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });

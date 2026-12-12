@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, CREW, DISCIPLINES, ENEMIES, PARLEYS, STORIES, SUMMONS } from '../src/core';
+import { CONTRACTS, CREW, DISCIPLINES, ENDING, ENEMIES, PARLEYS, STORIES, SUMMONS } from '../src/core';
 import { drawFace, FACE, type Look } from '../src/client/art/faces';
 import { CREW_LOOKS, hasOwnLook, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from '../src/client/art/looks';
 
@@ -46,6 +46,7 @@ describe('portraits', () => {
         if (!hasOwnLook(b.speaker)) missing.add(b.speaker);
       }
     }
+    for (const l of ENDING) if (!hasOwnLook(l.speaker)) missing.add(l.speaker);
     for (const c of CONTRACTS) {
       const client = c.client.replace(/\s*\(.*$/, '');
       if (!hasOwnLook(client)) missing.add(client);

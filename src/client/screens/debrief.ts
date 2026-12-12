@@ -58,22 +58,36 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
               : h('p', { class: 'muted' }, 'Nothing came back to the stores.'),
             h('h3', null, 'Experience'),
             h('p', null, `+${result.xp} XP for every crew member on the contract.`),
-            crewRows(app.meta, result),
+            crewRows(app.meta, result, result.crew, result.xp),
+            ...(result.benchXp > 0
+              ? [
+                  h('p', null, `+${result.benchXp} XP for the crew who trained aboard.`),
+                  crewRows(app.meta, result, app.meta.roster.map((m) => m.id).filter((id) => !result.crew.includes(id)), result.benchXp),
+                ]
+              : []),
           )
-        : h('p', { class: 'muted' }, 'The Magpie pulled the crew out of the wreck, but the haul is gone and nobody learned much. Change the bar, level up on an easier contract, and try again.'),
+        : result.xp > 0
+          ? h(
+              'div',
+              null,
+              h('p', { class: 'muted' }, 'The escape pods got everyone out. The haul is gone, but what the crew learned in the fights came home.'),
+              h('h3', null, 'Experience'),
+              h('p', null, `+${result.xp} XP for every crew member on the contract.`),
+              crewRows(app.meta, result, result.crew, result.xp),
+            )
+          : h('p', { class: 'muted' }, 'The Magpie pulled the crew out of the wreck, but the haul is gone and nobody learned much. Change the bar, level up on an easier contract, and try again.'),
       h('button', { class: 'primary', onclick: () => app.closeDebrief() }, 'Back to the Magpie'),
     ),
   );
 }
 
 /** One row per crew member: face, level, and the XP bar filling up. */
-function crewRows(meta: MetaState, result: ExpeditionResult): HTMLElement {
-  const ids: CrewId[] = result.crew ?? result.levelUps.map((l) => l.crewId);
+function crewRows(meta: MetaState, result: ExpeditionResult, ids: CrewId[], gain: number): HTMLElement {
   const rows = ids.flatMap((id) => {
     const m = meta.roster.find((r) => r.id === id);
     if (!m) return [];
     const now = levelProgress(m.xp);
-    const before = levelProgress(Math.max(0, m.xp - result.xp));
+    const before = levelProgress(Math.max(0, m.xp - gain));
     const up = result.levelUps.find((l) => l.crewId === id);
     const pct = (p: { into: number; needed: number }) => (p.needed > 0 ? Math.min(100, (100 * p.into) / p.needed) : 100);
     const fill = h('div', { style: { width: `${up ? 0 : pct(before)}%` } });

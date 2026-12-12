@@ -7,13 +7,13 @@ import type { Affinity, DamageType, SkillId, StatBonus, UnitStats } from '../typ
 import type { CrewMember } from './meta';
 
 /** XP needed to reach each level (index 0 = level 1). */
-export const XP_THRESHOLDS = [0, 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000];
+export const XP_THRESHOLDS = [0, 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000, 18000, 26000];
 export const MAX_LEVEL = XP_THRESHOLDS.length;
 export const BAR_SIZE = 8;
 /** Levels that open an implant socket. */
-export const SOCKET_LEVELS = [3, 6];
+export const SOCKET_LEVELS = [3, 6, 11];
 /** Levels that add +1 power. */
-export const POWER_LEVELS = [4, 8];
+export const POWER_LEVELS = [4, 8, 12];
 export const HP_PER_LEVEL = 2;
 
 export function levelOf(xp: number): number {

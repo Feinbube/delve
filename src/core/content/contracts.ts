@@ -22,7 +22,11 @@ export type RoomTheme =
   | 'chapel'
   | 'hive'
   | 'foundry'
-  | 'bridge';
+  | 'bridge'
+  // M5
+  | 'armory'
+  | 'crystal'
+  | 'cryo';
 
 export interface SiteRecipe {
   /** Fixed seed: the same contract always has the same map. */
@@ -96,7 +100,7 @@ export interface ContractDef {
   mixed?: EnemyFaction;
   /** Contract tier: needs a power core of at least this tier. */
   tier: CoreTier;
-  /** 1-5. */
+  /** 1-8. */
   threat: number;
   /** Tutorial contracts teach one thing each. */
   tutorial?: { lesson: string; hints: { on: HintTrigger; text: string }[] };
@@ -1076,5 +1080,413 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 3 }] },
     ],
     requires: { core: 4, contracts: ['voice_signal'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // M5: the Ironmark Company. A private army that bought the Drift's salvage rights
+  // from the Consortium and collects with guns. Tier 2 to tier 4.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'claim_jumpers',
+    name: 'Claim Jumpers',
+    client: 'Free Traders',
+    briefing:
+      "The Ironmark Company bought the salvage rights to the whole Drift, then sent troopers to collect. They took the Free Traders' claim on the hulk Saint Agathe at gunpoint. The traders want their black box back before the Company wipes it.",
+    faction: 'ironmark',
+    tier: 2,
+    threat: 4,
+    site: { seed: 51013, rooms: 7, themes: ['cargo', 'barracks', 'armory', 'breached'], target: 'bridge' },
+    groups: [
+      { at: 0.25, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper'], parley: 'ironmark_picket' },
+      { at: 0.5, members: ['ironmark_breacher', 'ironmark_trooper', 'ironmark_hireling', 'ironmark_corpsman'], patrol: true },
+      { at: 0.75, members: ['ironmark_marksman', 'ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper'] },
+      { at: 1, members: [named('ironmark_trooper', 'kade', 'Sergeant Kade'), 'ironmark_shieldbearer', 'ironmark_trooper', 'ironmark_corpsman', 'ironmark_hireling'] },
+    ],
+    objectives: [
+      { id: 'box', kind: 'retrieve', primary: true, label: "Recover the Saint Agathe's black box", item: 'Black box', at: 1, xp: 200, rewards: [{ kind: 'artifact', artifact: 'company_scrip' }, { kind: 'psi', count: 1 }] },
+      { id: 'pindown', kind: 'hunt', label: 'Capture Pin Down from Sergeant Kade', skill: 'pin_down', carrier: 'kade', xp: 70, rewards: [{ kind: 'pattern', skill: 'pin_down' }, { kind: 'implant', implant: 'combat_reflexes' }] },
+      { id: 'shop', kind: 'retrieve', label: "Salvage the traders' machine shop", item: 'Machine shop rig', at: 0.5, xp: 60, rewards: [{ kind: 'module', module: 'machine_shop' }] },
+    ],
+    requires: { core: 2, contracts: [] },
+  },
+  {
+    id: 'payroll',
+    name: 'The Payroll Shuttle',
+    client: 'Bartender Moll',
+    briefing:
+      'The Company pays its hirelings in hard chits, and the payroll shuttle docks at a relay off the lane every month. Moll has a buyer for the chits and a grudge against the Company. Rob it.',
+    faction: 'ironmark',
+    tier: 2,
+    threat: 4,
+    site: { seed: 51127, rooms: 7, themes: ['cargo', 'armory', 'cargo', 'barracks'], target: 'cargo' },
+    groups: [
+      { at: 0.25, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_breacher'] },
+      { at: 0.5, members: ['ironmark_operator', 'ironmark_trooper', 'ironmark_hireling', 'ironmark_hireling'], patrol: true },
+      { at: 0.75, members: ['ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper', 'ironmark_hireling'], parley: 'payroll_guard' },
+      { at: 1, members: [named('ironmark_marksman', 'sorrel', 'Lieutenant Sorrel'), 'ironmark_breacher', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_corpsman'] },
+    ],
+    objectives: [
+      { id: 'chits', kind: 'retrieve', primary: true, label: 'Take the payroll chits', item: 'Payroll chits', at: 1, xp: 200, rewards: [{ kind: 'artifact', artifact: 'squad_tags' }, { kind: 'implant', implant: 'servo_frame' }] },
+      { id: 'order', kind: 'hunt', label: 'Capture Kill Order from Lieutenant Sorrel', skill: 'kill_order', carrier: 'sorrel', xp: 70, rewards: [{ kind: 'pattern', skill: 'kill_order' }, { kind: 'psi', count: 2 }] },
+      { id: 'redbean', kind: 'retrieve', label: "Lift the quartermaster's redbean shrub", item: 'Redbean shrub', at: 0.75, xp: 50, rewards: [{ kind: 'plant', plant: 'redbean' }] },
+    ],
+    requires: { core: 2, contracts: ['claim_jumpers'] },
+  },
+  {
+    id: 'iron_redoubt',
+    name: 'The Ironmark Redoubt',
+    client: 'Belt Militia',
+    briefing:
+      'The Company fortified the old Tannhauser mine into a redoubt and started charging the Militia tolls. It also holds a deserter in its brig: Hal Brask, a combat engineer who refused to breach a hab with families inside. The Militia want the toll guns silenced. Brask wants out.',
+    faction: 'ironmark',
+    tier: 3,
+    threat: 6,
+    site: { seed: 51231, rooms: 10, themes: ['armory', 'barracks', 'cargo', 'armory', 'medbay'], target: 'armory', piece: 'kill_house' },
+    groups: [
+      { at: 0.2, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_marksman'] },
+      { at: 0.4, members: ['ironmark_breacher', 'ironmark_operator', 'ironmark_trooper', 'ironmark_hireling'] },
+      { at: 0.6, members: ['ironmark_shieldbearer', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_hireling'], patrol: true },
+      { at: 0.8, members: [named('ironmark_shieldbearer', 'ostrava', 'Captain Ostrava'), 'ironmark_marksman', 'ironmark_trooper', 'ironmark_corpsman'] },
+      { at: 1, members: ['ironmark_officer', 'ironmark_breacher', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_hireling'], piece: true },
+    ],
+    objectives: [
+      { id: 'hal', kind: 'rescue', primary: true, label: 'Break Hal Brask out of the brig', item: 'Hal Brask', at: 1, piece: true, xp: 260, rewards: [{ kind: 'recruit', crew: 'hal' }, { kind: 'artifact', artifact: 'shrapnel_locket' }] },
+      { id: 'holdline', kind: 'hunt', label: 'Capture Hold the Line from Captain Ostrava', skill: 'hold_the_line', carrier: 'ostrava', xp: 80, rewards: [{ kind: 'pattern', skill: 'hold_the_line' }, { kind: 'module', module: 'armory_2' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['payroll'] },
+  },
+  {
+    id: 'exo_yards',
+    name: 'The Exo Yards',
+    client: 'Mining Consortium',
+    briefing:
+      "The Company refits mining exo-frames into war machines at the Brennan yards. Their best test pilot, Big Sully, has a cannon rig the Consortium would like to see in somebody else's hands. Preferably yours.",
+    faction: 'ironmark',
+    tier: 3,
+    threat: 6,
+    site: { seed: 51347, rooms: 10, themes: ['foundry', 'armory', 'cargo', 'reactor', 'barracks'], target: 'foundry' },
+    groups: [
+      { at: 0.2, members: ['ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_operator'] },
+      { at: 0.4, members: ['ironmark_breacher', 'ironmark_breacher', 'ironmark_corpsman', 'ironmark_hireling'], parley: 'yard_foreman' },
+      { at: 0.6, members: ['ironmark_exo', 'ironmark_trooper', 'ironmark_hireling', 'ironmark_hireling'], patrol: true },
+      { at: 0.8, members: ['ironmark_marksman', 'ironmark_marksman', 'ironmark_shieldbearer', 'ironmark_corpsman'] },
+      { at: 1, members: [named('ironmark_exo', 'sully', 'Big Sully'), 'ironmark_operator', 'ironmark_shieldbearer', 'ironmark_trooper', 'ironmark_corpsman'] },
+    ],
+    objectives: [
+      { id: 'hailstorm', kind: 'hunt', primary: true, label: 'Capture Hailstorm from Big Sully', skill: 'hailstorm', carrier: 'sully', xp: 260, rewards: [{ kind: 'pattern', skill: 'hailstorm' }, { kind: 'implant', implant: 'servo_frame' }, { kind: 'artifact', artifact: 'aegis_shard' }] },
+      { id: 'fab', kind: 'retrieve', label: "Strip the yard's fabricator arrays", item: 'Fabricator array', at: 0.8, xp: 60, rewards: [{ kind: 'module', module: 'fabricator_2' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 3, contracts: ['claim_jumpers'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // M5: the Lattice. Crystal constructs guarding the vaults of the people who built the
+  // void gate. Tier 3 to tier 4; the Curator's archive pays the Core Mk V.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'glass_tomb',
+    name: 'The Glass Tomb',
+    client: 'Orbital Survey',
+    briefing:
+      'A survey drone cracked open an asteroid and found it hollow: halls of living crystal, older than anything in the lanes. Survey\'s xenoarchaeologist, Dr. Isolde Rhee, went in after the drone. Her beacon still answers. Nothing else does.',
+    faction: 'lattice',
+    tier: 3,
+    threat: 5,
+    site: { seed: 51459, rooms: 10, themes: ['crystal', 'cryo', 'crystal', 'breached', 'crystal'], target: 'crystal' },
+    groups: [
+      { at: 0.2, members: ['lattice_shardling', 'lattice_shardling', 'lattice_shardling', 'lattice_sentinel'] },
+      { at: 0.4, members: ['lattice_sentinel', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.6, members: ['lattice_encaser', 'lattice_shardling', 'lattice_shardling', 'lattice_sentinel'], patrol: true },
+      { at: 0.8, members: [named('lattice_encaser', 'warden', 'The Glass Warden'), 'lattice_resonator', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 1, members: ['lattice_resonator', 'lattice_sentinel', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'] },
+    ],
+    objectives: [
+      { id: 'isolde', kind: 'rescue', primary: true, label: 'Find Dr. Isolde Rhee', item: 'Isolde Rhee', at: 1, xp: 260, rewards: [{ kind: 'recruit', crew: 'isolde' }, { kind: 'artifact', artifact: 'frost_glass' }] },
+      { id: 'encase', kind: 'hunt', label: 'Capture Encase from the Glass Warden', skill: 'encase', carrier: 'warden', xp: 80, rewards: [{ kind: 'pattern', skill: 'encase' }, { kind: 'implant', implant: 'prism_eye' }] },
+      { id: 'lily', kind: 'retrieve', label: 'Cut a prism lily from the tomb garden', item: 'Prism lily', at: 0.6, xp: 60, rewards: [{ kind: 'plant', plant: 'prism_lily' }] },
+    ],
+    requires: { core: 3, contracts: [] },
+  },
+  {
+    id: 'singing_vault',
+    name: 'The Singing Vault',
+    client: 'Isolde Rhee',
+    briefing:
+      "Isolde has read the tomb's walls. They point to a second vault, one that sings: a resonance chamber the constructs use to think together. Silence it, and bring back the prism at its heart.",
+    faction: 'lattice',
+    tier: 3,
+    threat: 6,
+    site: { seed: 51563, rooms: 10, themes: ['crystal', 'cryo', 'breached', 'crystal', 'reactor'], target: 'crystal', piece: 'prism_hall' },
+    groups: [
+      { at: 0.2, members: ['lattice_shardling', 'lattice_shardling', 'lattice_sentinel', 'lattice_sentinel', 'lattice_shardling'] },
+      { at: 0.4, members: ['lattice_resonator', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.6, members: ['lattice_encaser', 'lattice_encaser', 'lattice_shardling', 'lattice_weaver'], patrol: true },
+      { at: 0.8, members: [named('lattice_resonator', 'choir', 'The Choir of Glass'), 'lattice_resonator', 'lattice_sentinel', 'lattice_shardling'] },
+      { at: 1, members: ['lattice_colossus', 'lattice_sentinel', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'], piece: true },
+    ],
+    objectives: [
+      { id: 'prism', kind: 'retrieve', primary: true, label: 'Take the singing prism', item: 'Singing prism', at: 1, piece: true, xp: 280, rewards: [{ kind: 'artifact', artifact: 'prism_heart' }, { kind: 'psi', count: 2 }] },
+      { id: 'resonance', kind: 'hunt', label: 'Capture Resonance Pulse from the Choir of Glass', skill: 'resonance_pulse', carrier: 'choir', xp: 80, rewards: [{ kind: 'pattern', skill: 'resonance_pulse' }, { kind: 'implant', implant: 'lattice_graft' }] },
+      { id: 'charts', kind: 'retrieve', label: "Pull the vault's star-charts", item: 'Star-charts', at: 0.6, xp: 60, rewards: [{ kind: 'module', module: 'sensor_suite_2' }] },
+    ],
+    requires: { core: 3, contracts: ['glass_tomb'] },
+  },
+  {
+    id: 'iron_marshal',
+    name: 'The Iron Marshal',
+    client: 'Consortium Salvage Court',
+    briefing:
+      'The Salvage Court has revoked the Company\'s charter. The Company did not take it well. Its commander, the Iron Marshal, holds the charter vault aboard the flagship Unbroken and has never lost a war. Serve the writ. Bring back the charter.',
+    faction: 'ironmark',
+    tier: 4,
+    threat: 7,
+    site: { seed: 51677, rooms: 12, themes: ['armory', 'barracks', 'cargo', 'armory', 'reactor', 'medbay'], target: 'bridge', piece: 'command_deck' },
+    groups: [
+      { at: 0.15, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_breacher'] },
+      { at: 0.35, members: ['ironmark_operator', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper', 'ironmark_hireling'], parley: 'unbroken_deck' },
+      { at: 0.55, members: ['ironmark_exo', 'ironmark_breacher', 'ironmark_trooper', 'ironmark_hireling'], patrol: true },
+      { at: 0.75, members: [named('ironmark_officer', 'vance', 'Major Vance'), 'ironmark_marksman', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper'] },
+      { at: 1, members: [named('iron_marshal', 'marshal', 'The Iron Marshal'), 'ironmark_shieldbearer', 'ironmark_marksman', 'ironmark_corpsman', 'ironmark_trooper', 'ironmark_trooper'], piece: true },
+    ],
+    objectives: [
+      { id: 'charter', kind: 'retrieve', primary: true, label: 'Seize the Company charter', item: 'Company charter', at: 1, piece: true, xp: 360, rewards: [{ kind: 'artifact', artifact: 'marshals_baton' }, { kind: 'implant', implant: 'combat_reflexes' }, { kind: 'psi', count: 2 }] },
+      { id: 'firemission', kind: 'hunt', label: 'Capture Fire Mission from Major Vance', skill: 'fire_mission', carrier: 'vance', xp: 90, rewards: [{ kind: 'pattern', skill: 'fire_mission' }, { kind: 'module', module: 'training_deck_2' }] },
+      { id: 'pods', kind: 'retrieve', label: "Salvage the flagship's escape pods", item: 'Escape pod cluster', at: 0.55, xp: 60, rewards: [{ kind: 'module', module: 'escape_pods' }] },
+    ],
+    requires: { core: 4, contracts: ['iron_redoubt', 'exo_yards'] },
+  },
+  {
+    id: 'walking_door',
+    name: 'The Walking Door',
+    client: 'Isolde Rhee',
+    briefing:
+      'The vaults have a door that walks, and it has started walking toward the lanes. Isolde wants to know why. She also wants the crystal it grows, which grows back.',
+    faction: 'lattice',
+    tier: 4,
+    threat: 7,
+    site: { seed: 51789, rooms: 11, themes: ['crystal', 'breached', 'cryo', 'crystal', 'reactor'], target: 'crystal' },
+    groups: [
+      { at: 0.2, members: ['lattice_shardling', 'lattice_shardling', 'lattice_sentinel', 'lattice_sentinel', 'lattice_weaver'] },
+      { at: 0.4, members: ['lattice_encaser', 'lattice_resonator', 'lattice_shardling', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.6, members: ['lattice_colossus', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'], patrol: true },
+      { at: 0.8, members: ['lattice_resonator', 'lattice_resonator', 'lattice_encaser', 'lattice_sentinel'] },
+      { at: 1, members: [named('lattice_colossus', 'door', 'The Walking Door'), 'lattice_encaser', 'lattice_weaver', 'lattice_sentinel', 'lattice_shardling', 'lattice_shardling'] },
+    ],
+    objectives: [
+      { id: 'eruption', kind: 'hunt', primary: true, label: 'Capture Crystal Eruption from the Walking Door', skill: 'crystal_eruption', carrier: 'door', xp: 360, rewards: [{ kind: 'pattern', skill: 'crystal_eruption' }, { kind: 'artifact', artifact: 'resonant_shard' }, { kind: 'psi', count: 2 }] },
+      { id: 'mendcrystal', kind: 'retrieve', label: 'Pry loose a mend-crystal', item: 'Mend-crystal', at: 0.8, xp: 60, rewards: [{ kind: 'module', module: 'med_bay_2' }] },
+      { id: 'graft', kind: 'retrieve', label: 'Cut a lattice graft from the walls', item: 'Lattice graft', at: 0.4, xp: 60, rewards: [{ kind: 'implant', implant: 'lattice_graft' }] },
+    ],
+    requires: { core: 4, contracts: ['singing_vault'] },
+  },
+  {
+    id: 'curators_archive',
+    name: "The Curator's Archive",
+    client: 'Isolde Rhee',
+    briefing:
+      "Isolde found what the constructs guard: an archive, and in it the plans for the void gate. The people who built the vaults built the gate too, as a lock, and with the Hollow King dead the lock is failing. The archive's mind, the Curator, keeps a star in a jar. You will need that star to go where this ends.",
+    faction: 'lattice',
+    tier: 4,
+    threat: 7,
+    site: { seed: 51893, rooms: 12, themes: ['crystal', 'cryo', 'crystal', 'reactor', 'breached', 'crystal'], target: 'crystal', piece: 'star_vault' },
+    groups: [
+      { at: 0.15, members: ['lattice_shardling', 'lattice_shardling', 'lattice_shardling', 'lattice_sentinel', 'lattice_sentinel'] },
+      { at: 0.35, members: ['lattice_weaver', 'lattice_encaser', 'lattice_resonator', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.55, members: ['lattice_colossus', 'lattice_sentinel', 'lattice_shardling', 'lattice_shardling'], patrol: true },
+      { at: 0.75, members: ['lattice_resonator', 'lattice_encaser', 'lattice_weaver', 'lattice_sentinel', 'lattice_shardling'] },
+      { at: 1, members: [named('the_curator', 'curator', 'The Curator'), 'lattice_colossus', 'lattice_weaver', 'lattice_sentinel', 'lattice_shardling', 'lattice_shardling'], piece: true },
+    ],
+    objectives: [
+      { id: 'star', kind: 'retrieve', primary: true, label: 'Take the star in a jar', item: 'Core Mk V', at: 1, piece: true, xp: 380, rewards: [{ kind: 'core', tier: 5 }, { kind: 'artifact', artifact: 'curators_eye' }] },
+      { id: 'lance', kind: 'hunt', label: 'Capture Stellar Lance from the Curator', skill: 'stellar_lance', carrier: 'curator', xp: 100, rewards: [{ kind: 'pattern', skill: 'stellar_lance' }, { kind: 'psi', count: 3 }] },
+      { id: 'plans', kind: 'retrieve', label: "Copy the gate's plans", item: 'Gate plans', at: 0.75, xp: 60, rewards: [{ kind: 'rune', name: 'Rune of the Lock' }] },
+    ],
+    requires: { core: 4, contracts: ['walking_door', 'hollow_throne'] },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Tier 5: Core Mk V, parties of six. The gate is failing open. Every faction makes a
+  // last stand around it, and the Architect waits in its heart.
+  // ---------------------------------------------------------------------------
+  {
+    id: 'company_blockade',
+    name: 'The Company Blockade',
+    client: 'Salvage Guild',
+    briefing:
+      "The Company's directors want the gate for themselves: whoever holds the lock holds every lane. Their whole fleet blockades the approach under a new commander, a machine built from the old Marshal's tactics. Break the command ship, or nobody reaches the gate.",
+    faction: 'ironmark',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52001, rooms: 12, themes: ['armory', 'barracks', 'reactor', 'armory', 'cargo', 'medbay'], target: 'bridge', piece: 'command_deck' },
+    groups: [
+      { at: 0.15, members: ['ironmark_trooper', 'ironmark_trooper', 'ironmark_breacher', 'ironmark_hireling', 'ironmark_hireling', 'ironmark_corpsman'] },
+      { at: 0.3, members: ['ironmark_exo', 'ironmark_operator', 'ironmark_trooper', 'ironmark_hireling', 'ironmark_hireling'] },
+      { at: 0.5, members: ['ironmark_officer', 'ironmark_shieldbearer', 'ironmark_shieldbearer', 'ironmark_marksman', 'ironmark_corpsman'], patrol: true },
+      { at: 0.7, members: ['ironmark_exo', 'ironmark_exo', 'ironmark_corpsman', 'ironmark_breacher'], parley: 'blockade_pilots' },
+      { at: 0.85, members: ['ironmark_marksman', 'ironmark_marksman', 'ironmark_operator', 'ironmark_shieldbearer', 'ironmark_trooper'] },
+      { at: 1, members: [named('iron_marshal', 'prime', 'Marshal Prime'), 'ironmark_officer', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper', 'ironmark_trooper'], piece: true },
+    ],
+    objectives: [
+      { id: 'codes', kind: 'retrieve', primary: true, label: "Take the blockade's command codes", item: 'Command codes', at: 1, piece: true, xp: 440, rewards: [{ kind: 'implant', implant: 'combat_reflexes' }, { kind: 'implant', implant: 'servo_frame' }, { kind: 'psi', count: 2 }] },
+      { id: 'shuttle', kind: 'retrieve', label: 'Seize a drop shuttle', item: 'Drop shuttle', at: 0.5, xp: 80, rewards: [{ kind: 'module', module: 'shuttle_bay' }] },
+      { id: 'tags', kind: 'retrieve', label: "Crack the fleet's armoury", item: 'Fleet armoury', at: 0.85, xp: 80, rewards: [{ kind: 'artifact', artifact: 'marshals_baton' }] },
+    ],
+    requires: { core: 5, contracts: [] },
+  },
+  {
+    id: 'free_port',
+    name: 'Free Port Rising',
+    client: 'Kaia Moreno',
+    briefing:
+      "The clans have had enough of the Company's tolls. They rose at Free Port Halcyon, and Kaia's old crew rose with them. A Company garrison still holds the docks; a clan tyrant holds the rest and wants it all. Help the port, not the tyrant.",
+    faction: 'scavengers',
+    mixed: 'ironmark',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52117, rooms: 12, themes: ['cargo', 'fuel_depot', 'armory', 'barracks', 'cargo', 'reactor'], target: 'bridge' },
+    groups: [
+      { at: 0.15, members: ['scav_rat', 'scav_rat', 'scav_gunner', 'scav_thug', 'scav_houndmaster', 'scav_patcher'], parley: 'halcyon_clans' },
+      { at: 0.3, members: ['ironmark_trooper', 'ironmark_trooper', 'ironmark_breacher', 'ironmark_corpsman', 'ironmark_hireling'] },
+      { at: 0.5, members: ['scav_butcher', 'scav_chemist', 'scav_firebug', 'scav_rat', 'scav_rat'], patrol: true },
+      { at: 0.7, members: ['ironmark_exo', 'ironmark_marksman', 'ironmark_operator', 'ironmark_shieldbearer'] },
+      { at: 0.85, members: ['scav_warlord', 'scav_sniper', 'scav_gunslinger', 'scav_cutter', 'scav_patcher'] },
+      { at: 1, members: [named('scrap_baron', 'tyrant', 'The Tyrant of Halcyon'), 'scav_warlord', 'scav_patcher', 'scav_sniper', 'scav_thug', 'scav_rat'] },
+    ],
+    objectives: [
+      { id: 'deed', kind: 'retrieve', primary: true, label: 'Take the port deed from the Tyrant', item: 'Port deed', at: 1, xp: 440, rewards: [{ kind: 'implant', implant: 'kill_switch' }, { kind: 'artifact', artifact: 'trophy_chain' }, { kind: 'psi', count: 2 }] },
+      { id: 'stores', kind: 'retrieve', label: "Free the Company's impounded stores", item: 'Impounded stores', at: 0.7, xp: 80, rewards: [{ kind: 'implant', implant: 'gyro_stabilizer' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.5, xp: 80, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 5, contracts: ['scrap_armada'] },
+  },
+  {
+    id: 'last_hymn',
+    name: 'The Last Hymn',
+    client: "Ves'tari",
+    briefing:
+      "The Choir is singing again, louder than ever, and the dead are singing with them. With the King gone, the gate's voice found new mouths. Sable knows where the last cathedral is. End the hymn.",
+    faction: 'cult',
+    mixed: 'hollow',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52231, rooms: 12, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'breached', 'chapel'], target: 'chapel', piece: 'null_well' },
+    groups: [
+      { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_thrall', 'cult_acolyte', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.3, members: ['cult_mindbreaker', 'cult_blood_priest', 'hollow_drifter', 'hollow_husk', 'cult_thrall'] },
+      { at: 0.5, members: ['hollow_warden', 'hollow_mender', 'cult_zealot', 'cult_zealot', 'cult_thrall'], patrol: true },
+      { at: 0.7, members: ['cult_harbinger', 'cult_gravitist', 'hollow_drifter', 'cult_thrall', 'cult_thrall'], parley: 'hymn_doubters' },
+      { at: 0.85, members: ['hollow_seer', 'hollow_engine', 'cult_hierophant', 'cult_acolyte', 'hollow_husk'] },
+      { at: 1, members: [named('voice_of_the_signal', 'cantor', 'The Last Cantor'), 'hollow_seer', 'cult_harbinger', 'cult_blood_priest', 'hollow_warden', 'cult_thrall'], piece: true },
+    ],
+    objectives: [
+      { id: 'stone', kind: 'retrieve', primary: true, label: 'Silence the hymn-stone', item: 'Hymn-stone', at: 1, piece: true, xp: 440, rewards: [{ kind: 'implant', implant: 'iron_will' }, { kind: 'implant', implant: 'psi_damper' }, { kind: 'psi', count: 3 }] },
+      { id: 'lab', kind: 'retrieve', label: "Take the choir's psi crystal lab", item: 'Psi crystal lab', at: 0.85, xp: 80, rewards: [{ kind: 'module', module: 'psi_lab_2' }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the cantor\'s void rune', item: 'Rune of the Last Hymn', at: 0.5, xp: 80, rewards: [{ kind: 'rune', name: 'Rune of the Last Hymn' }] },
+    ],
+    requires: { core: 5, contracts: ['signal_source'] },
+  },
+  {
+    id: 'leviathan',
+    name: 'The Leviathan',
+    client: 'Mireille Osei',
+    briefing:
+      "Mireille's counter-agent starved the broods, and they did what starving things do: they ate each other until one was left. It has grown into a living ship and it is heading for the inner lanes. Get inside, and cut out its heart.",
+    faction: 'xenos',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52343, rooms: 12, themes: ['hive', 'hydroponics', 'hive', 'breached', 'hive', 'medbay'], target: 'hive', piece: 'hive_nest' },
+    groups: [
+      { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_stalker', 'xeno_spitter'] },
+      { at: 0.3, members: ['xeno_brute', 'xeno_sporecaster', 'xeno_stinger', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.5, members: ['xeno_ravager', 'xeno_ravager', 'xeno_spitter', 'xeno_skitter'], patrol: true },
+      { at: 0.7, members: ['broodmother', 'xeno_stalker', 'xeno_stalker', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.85, members: ['xeno_brute', 'xeno_brute', 'xeno_sporecaster', 'xeno_stinger', 'xeno_skitter'] },
+      { at: 1, members: [named('xeno_leviathan', 'heart', 'The Leviathan Heart'), 'xeno_ravager', 'xeno_spitter', 'xeno_stalker', 'xeno_skitter'], piece: true },
+    ],
+    objectives: [
+      { id: 'heart', kind: 'retrieve', primary: true, label: "Cut out the leviathan's heart", item: 'Leviathan heart', at: 1, piece: true, xp: 440, rewards: [{ kind: 'implant', implant: 'nanite_blood' }, { kind: 'implant', implant: 'bone_lacing' }, { kind: 'psi', count: 2 }] },
+      { id: 'maw', kind: 'hunt', label: 'Capture Maw of the Deep from the Leviathan Heart', skill: 'maw_of_the_deep', carrier: 'heart', xp: 100, rewards: [{ kind: 'pattern', skill: 'maw_of_the_deep' }, { kind: 'artifact', artifact: 'regen_moss' }] },
+      { id: 'ichor', kind: 'retrieve', label: 'Bottle leviathan ichor', item: 'Leviathan ichor', at: 0.5, xp: 80, rewards: [{ kind: 'artifact', artifact: 'venom_gland' }] },
+    ],
+    requires: { core: 5, contracts: ['brood_world'] },
+  },
+  {
+    id: 'war_foundry',
+    name: 'The War Foundry',
+    client: 'Taro Lindqvist',
+    briefing:
+      "The Company bought what was left of the Foundry Mind's war line and restarted it under contract: walkers and bastions in Company yellow, sold to whoever pays. Taro wants the line dead and the Mind's last backup wiped.",
+    faction: 'synthetics',
+    mixed: 'ironmark',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52457, rooms: 12, themes: ['foundry', 'armory', 'reactor', 'foundry', 'cargo', 'barracks'], target: 'foundry', piece: 'reactor_core' },
+    groups: [
+      { at: 0.15, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_hireling'] },
+      { at: 0.3, members: ['riot_android', 'riot_android', 'ironmark_operator', 'repair_drone', 'tesla_drone'] },
+      { at: 0.5, members: ['artillery_walker', 'ironmark_shieldbearer', 'ironmark_corpsman', 'rivet_drone', 'rivet_drone'], patrol: true },
+      { at: 0.7, members: ['bastion_frame', 'warden_mech', 'repair_drone', 'ironmark_marksman'] },
+      { at: 0.85, members: ['ironmark_exo', 'ironmark_officer', 'tesla_drone', 'sentry_drone', 'ironmark_breacher'] },
+      { at: 1, members: [named('foundry_mind', 'backup', 'The Last Backup'), 'bastion_frame', 'repair_drone', 'ironmark_officer', 'ironmark_shieldbearer'], piece: true },
+    ],
+    objectives: [
+      { id: 'backup', kind: 'retrieve', primary: true, label: "Wipe the Mind's last backup", item: 'Last backup', at: 1, piece: true, xp: 440, rewards: [{ kind: 'implant', implant: 'shield_capacitor' }, { kind: 'implant', implant: 'faraday_mesh' }, { kind: 'psi', count: 2 }] },
+      { id: 'plate', kind: 'retrieve', label: 'Steal a war-line armour plate', item: 'War-line plate', at: 0.85, xp: 80, rewards: [{ kind: 'artifact', artifact: 'capacitor_heart' }] },
+      { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.5, xp: 80, rewards: [{ kind: 'psi', count: 2 }] },
+    ],
+    requires: { core: 5, contracts: ['foundry_heart'] },
+  },
+  {
+    id: 'vault_of_stars',
+    name: 'Vault of Stars',
+    client: 'Isolde Rhee',
+    briefing:
+      "The Curator was one mind of many. The gate's builders kept their last vault at the gate's very edge, and every construct still awake is gathering there. Isolde needs the vault's keystone to open the heart of the gate.",
+    faction: 'lattice',
+    tier: 5,
+    threat: 7,
+    site: { seed: 52561, rooms: 12, themes: ['crystal', 'cryo', 'crystal', 'breached', 'reactor', 'crystal'], target: 'crystal', piece: 'star_vault' },
+    groups: [
+      { at: 0.15, members: ['lattice_shardling', 'lattice_shardling', 'lattice_shardling', 'lattice_sentinel', 'lattice_sentinel', 'lattice_weaver'] },
+      { at: 0.3, members: ['lattice_colossus', 'lattice_encaser', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.5, members: ['lattice_resonator', 'lattice_resonator', 'lattice_weaver', 'lattice_sentinel', 'lattice_shardling'], patrol: true },
+      { at: 0.7, members: ['lattice_colossus', 'lattice_encaser', 'lattice_encaser', 'lattice_weaver'] },
+      { at: 0.85, members: ['lattice_sentinel', 'lattice_sentinel', 'lattice_resonator', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 1, members: [named('the_curator', 'second', 'The Second Curator'), 'lattice_colossus', 'lattice_resonator', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling'], piece: true },
+    ],
+    objectives: [
+      { id: 'keystone', kind: 'retrieve', primary: true, label: "Take the vault's keystone", item: 'Keystone', at: 1, piece: true, xp: 440, rewards: [{ kind: 'implant', implant: 'prism_eye' }, { kind: 'implant', implant: 'lattice_graft' }, { kind: 'psi', count: 3 }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the keystone\'s void rune', item: 'Rune of the Keystone', at: 0.7, xp: 80, rewards: [{ kind: 'rune', name: 'Rune of the Keystone' }] },
+      { id: 'prism', kind: 'retrieve', label: 'Take a second prism heart', item: 'Prism heart', at: 0.5, xp: 80, rewards: [{ kind: 'artifact', artifact: 'prism_heart' }] },
+    ],
+    requires: { core: 5, contracts: [] },
+  },
+  {
+    id: 'gate_heart',
+    name: 'The Heart of the Gate',
+    client: 'Everyone',
+    briefing:
+      'The gate was a lock, and something has been leaning on the door for a million years. Its builder never left: the Architect, the last of the people who made the vaults, wired into the gate\'s heart and gone strange in the dark. The Hollow crowd around it like moths. Take the keystone in, and close the gate for good.',
+    faction: 'lattice',
+    mixed: 'hollow',
+    tier: 5,
+    threat: 8,
+    site: { seed: 52673, rooms: 12, themes: ['breached', 'crystal', 'chapel', 'crystal', 'reactor', 'breached'], target: 'crystal', piece: 'gate_heart' },
+    groups: [
+      { at: 0.15, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter', 'hollow_drifter', 'lattice_shardling', 'lattice_shardling'] },
+      { at: 0.3, members: ['lattice_colossus', 'lattice_weaver', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 0.5, members: ['hollow_seer', 'lattice_resonator', 'hollow_warden', 'lattice_sentinel', 'hollow_husk'], patrol: true },
+      { at: 0.7, members: ['hollow_engine', 'hollow_engine', 'lattice_encaser', 'lattice_weaver', 'hollow_drifter'] },
+      { at: 0.85, members: ['lattice_colossus', 'hollow_seer', 'hollow_warden', 'lattice_resonator', 'lattice_sentinel'] },
+      { at: 1, members: [named('the_architect', 'architect', 'The Architect'), 'lattice_colossus', 'hollow_seer', 'lattice_weaver', 'hollow_warden', 'hollow_husk'], piece: true },
+    ],
+    objectives: [
+      { id: 'close', kind: 'retrieve', primary: true, label: 'Close the gate', item: 'Gate lock', at: 1, piece: true, xp: 600, rewards: [{ kind: 'artifact', artifact: 'architects_seal' }, { kind: 'psi', count: 3 }] },
+      { id: 'starfall', kind: 'hunt', label: 'Capture Starfall from the Architect', skill: 'starfall', carrier: 'architect', xp: 120, rewards: [{ kind: 'pattern', skill: 'starfall' }, { kind: 'psi', count: 3 }] },
+      { id: 'rune', kind: 'retrieve', label: 'Take the last void rune', item: 'Rune of the Gate', at: 0.5, xp: 80, rewards: [{ kind: 'rune', name: 'Rune of the Gate' }] },
+    ],
+    requires: { core: 5, contracts: ['company_blockade', 'vault_of_stars', 'last_hymn'] },
   },
 ];

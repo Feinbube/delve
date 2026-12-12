@@ -23,6 +23,10 @@ and **Baldur's Gate 3** (explore a place, pick how the fight starts, use the roo
   stores and topped up from caches on site.
 - **Story beats:** every contract has its client, named foes and crew who talk over comms,
   and an epilogue if you bring the job home.
+- **A campaign with an ending:** 55 contracts over five tiers and seven factions
+  (scavengers, synthetics, xenos, the Choir, the Hollow, the Ironmark Company and the
+  Lattice), every story closing at tier 5 and a finale at the Heart of the Gate. The ship
+  grows with it: five power cores, ten plants, nine modules and six Mk II refits.
 - **Tactical fights in place:** action / bonus action / movement / reaction, d20 attacks,
   cover, high ground, saves, shields, statuses, surfaces, opportunity attacks. Elite
   attacks are telegraphed a turn ahead and can be interrupted.
