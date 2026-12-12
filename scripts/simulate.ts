@@ -126,13 +126,18 @@ function eliteHunt(contract: ContractDef): boolean {
   );
 }
 
-/** Pick the party: roster order, but bring someone who can Stun or Root to an elite Hunt. */
+/**
+ * Pick the party: one of each class first (roster order), then the rest in roster order,
+ * as a player who brings a medic would. Bring someone who can Stun or Root to an elite Hunt.
+ */
 function pickParty(meta: MetaState, contract: ContractDef): CrewMember[] {
   const size = partySize(meta);
-  const party = meta.roster.slice(0, size);
+  const party: CrewMember[] = [];
+  for (const m of meta.roster) if (party.length < size && !party.some((p) => p.discipline === m.discipline)) party.push(m);
+  for (const m of meta.roster) if (party.length < size && !party.includes(m)) party.push(m);
   if (eliteHunt(contract) && !party.some(canHold)) {
-    const holder = meta.roster.slice(size).find(canHold);
-    if (holder) party[size - 1] = holder;
+    const holder = meta.roster.find((m) => !party.includes(m) && canHold(m));
+    if (holder) party[party.length - 1] = holder;
   }
   return party;
 }
