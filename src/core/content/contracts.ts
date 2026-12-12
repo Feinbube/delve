@@ -1244,7 +1244,7 @@ export const CONTRACTS: ContractDef[] = [
     threat: 7,
     site: { seed: 51677, rooms: 12, themes: ['armory', 'barracks', 'cargo', 'armory', 'reactor', 'medbay'], target: 'bridge', piece: 'command_deck' },
     groups: [
-      { at: 0.15, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_breacher'] },
+      { at: 0.15, members: ['ironmark_hireling', 'ironmark_hireling', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_breacher', 'ironmark_shieldbearer'] },
       { at: 0.35, members: ['ironmark_operator', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper', 'ironmark_hireling'], parley: 'unbroken_deck' },
       { at: 0.55, members: ['ironmark_exo', 'ironmark_breacher', 'ironmark_trooper', 'ironmark_hireling', 'ironmark_breacher'], patrol: true },
       { at: 0.75, members: [named('ironmark_officer', 'vance', 'Major Vance'), 'ironmark_marksman', 'ironmark_shieldbearer', 'ironmark_corpsman', 'ironmark_trooper'] },
@@ -1370,7 +1370,7 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'cult',
     mixed: 'hollow',
     tier: 5,
-    threat: 7,
+    threat: 8,
     site: { seed: 52231, rooms: 12, themes: ['chapel', 'barracks', 'chapel', 'medbay', 'breached', 'chapel'], target: 'chapel', piece: 'null_well' },
     groups: [
       { at: 0.15, members: ['cult_thrall', 'cult_thrall', 'cult_thrall', 'cult_acolyte', 'hollow_husk', 'hollow_husk'] },
@@ -1395,7 +1395,7 @@ export const CONTRACTS: ContractDef[] = [
       "Mireille's counter-agent starved the broods, and they did what starving things do: they ate each other until one was left. It has grown into a living ship and it is heading for the inner lanes. Get inside, and cut out its heart.",
     faction: 'xenos',
     tier: 5,
-    threat: 7,
+    threat: 8,
     site: { seed: 52343, rooms: 12, themes: ['hive', 'hydroponics', 'hive', 'breached', 'hive', 'medbay'], target: 'hive', piece: 'hive_nest' },
     groups: [
       { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_stalker', 'xeno_spitter'] },
@@ -1421,7 +1421,7 @@ export const CONTRACTS: ContractDef[] = [
     faction: 'synthetics',
     mixed: 'ironmark',
     tier: 5,
-    threat: 7,
+    threat: 8,
     site: { seed: 52457, rooms: 12, themes: ['foundry', 'armory', 'reactor', 'foundry', 'cargo', 'barracks'], target: 'foundry', piece: 'reactor_core' },
     groups: [
       { at: 0.15, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'ironmark_trooper', 'ironmark_trooper', 'ironmark_hireling'] },
