@@ -7,7 +7,8 @@
  *   npm run sim -- --trace voice_signal   # also print each try of one contract
  *   npm run sim -- --stop-tier 2          # stop once every tier 1-2 contract was tried
  *
- * Each campaign starts from a new save and plays like a sensible player: take the next
+ * Each campaign starts from a quick-started captain (origin, career, break, companion and
+ * repair picked from the run number, so runs are repeatable) and plays like a sensible player: take the next
  * contract on the board, slot Neural Siphon when there is a Hunt, spend skill points,
  * install implants, socket artifacts, and replay a finished contract for XP after a wipe. The combat AI
  * plays both sides. Prints, per contract, how often the crew pulls it off and how long
@@ -19,9 +20,11 @@ import {
   autoSpend,
   equipArtifact,
   BAR_SIZE,
+  BOARD_CONTRACTS,
   boardContracts,
-  CONTRACTS,
-  createNewMeta,
+  BREAKS,
+  CAREERS,
+  COMPANIONS,
   getContract,
   getEnemy,
   getSkill,
@@ -30,8 +33,12 @@ import {
   secondaryBlocker,
   setSecondary,
   levelOf,
+  LIVERIES,
+  ORIGINS,
   partySize,
+  quickStart,
   recordLaunch,
+  REPAIRS,
   setBarSlot,
   startExpedition,
   type CombatEvent,
@@ -39,8 +46,27 @@ import {
   type CrewMember,
   type Difficulty,
   type Discipline,
+  type LifePath,
   type MetaState,
 } from '../src/core';
+
+/** Prologue chapters are played before the hub opens: the sim starts after them. */
+const CONTRACTS = BOARD_CONTRACTS;
+
+/** A life path for run `n`: every origin, career, break, companion and repair comes up in turn. */
+function lifePath(n: number): LifePath {
+  const pick = <T>(list: readonly T[], i: number): T => list[i % list.length]!;
+  return {
+    name: `Sim ${n}`,
+    appearance: { skin: '#c48e6a', hair: 'crop', hairColor: '#2a1a12', eyes: '#3a2a18', facial: null, eyewear: null, mark: null, gear: null, outfit: '#4a6a96', trim: '#d08a3a' },
+    origin: pick(ORIGINS, n * 2).id,
+    career: pick(CAREERS, n).id,
+    break: pick(BREAKS, n).id,
+    companion: pick(COMPANIONS, n),
+    livery: pick(LIVERIES, n).id,
+    repair: pick(REPAIRS, n).id,
+  };
+}
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -72,6 +98,7 @@ const counters = { siphons: 0, interrupts: 0, windups: 0, reactions: 0, props: 0
 let finished = 0;
 let expeditionsToFinish = 0;
 const finalLevels: number[] = [];
+const careers: string[] = [];
 
 function countEvents(events: CombatEvent[]): void {
   for (const e of events) {
@@ -152,7 +179,8 @@ function nextContract(meta: MetaState, lastFailed: string | null): ContractDef |
 
 const started = performance.now();
 for (let run = 0; run < runs; run++) {
-  const meta = createNewMeta();
+  const path = lifePath(baseSeed + run);
+  const meta = quickStart(path);
   meta.difficulty = difficulty;
   let lastFailed: string | null = null;
   let expeditions = 0;
@@ -226,12 +254,13 @@ for (let run = 0; run < runs; run++) {
     expeditionsToFinish += expeditions;
   }
   finalLevels.push(...meta.roster.map((m) => levelOf(m.xp)));
+  careers.push(`${path.career}${CONTRACTS.every((c) => meta.contracts[c.id]?.completed) ? '' : ' (unfinished)'}`);
 }
 const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
 const pct = (a: number, b: number) => (b === 0 ? '   -' : `${((100 * a) / b).toFixed(0)}%`.padStart(4));
 const avg = (a: number, b: number) => (b === 0 ? '  -' : (a / b).toFixed(1).padStart(4));
-console.log(`\n${runs} campaigns | ${difficulty} | ${elapsed}s`);
+console.log(`\n${runs} campaigns | ${difficulty} | ${elapsed}s | captains: ${careers.join(', ')}`);
 console.log(
   `finished ${pct(finished, runs)} | expeditions to finish ${avg(expeditionsToFinish, finished)} | final crew level ${avg(finalLevels.reduce((a, b) => a + b, 0), finalLevels.length)}`,
 );

@@ -53,12 +53,12 @@ are in [USER_STORIES.md](USER_STORIES.md).
    Wipe: back to the ship with nothing from this contract.
 ```
 
-## The start: a playable life path 🔭
+## The start: a playable life path ✅
 
-**Today** a new game drops you on the Magpie with Rook and Sabine, a stocked store, the
-starting patterns in the archive and every station open. You never decide who you are, and
-the systems around the fights (skill tree, bar, belt, archive, hydroponics, modules) are
-never introduced: the first lesson waits inside the first contract.
+**Before M6** a new game dropped you on the Magpie with Rook and Sabine, a stocked store, the
+starting patterns in the archive and every station open. You never decided who you were, and
+the systems around the fights (skill tree, bar, belt, archive, hydroponics, modules) were
+never introduced: the first lesson waited inside the first contract.
 
 **Goal:** the first 20–30 minutes make you someone, teach the game by playing it, and end
 with you taking the Magpie. Whatever the prologue teaches, the tier-1 tutorials stop
@@ -119,27 +119,34 @@ faction's contracts mention you (a few extra story lines there):
 
 ### The chapters
 
-Three short contracts on hand-made sites (2–4 rooms, threat 1), never on the board. A wipe
-restarts the chapter; nothing is lost. Each chapter teaches a few things, through hints
+Three short contracts on hand-made sites (3–6 rooms), never on the board. Their hostiles
+come at their template's stats, not scaled by threat or difficulty: they are lessons. A wipe
+restarts the chapter; nothing is lost. Chapters pay no XP and no rewards: the prologue's end
+puts everyone at level 2 (150 XP) and restocks the stores, so the played prologue and the
+quick start give the same save. A pattern siphoned in a chapter is kept, as a bonus. Each chapter teaches a few things, through hints
 that fire when the thing first matters and "walk here" steps marked on the floor:
 
 1. **The last job** (alone): moving, the camera, fog of war, sight cones and being
    spotted; the first fight (action, bonus action, movement, hit chance, cover, ending
    the turn) with your four class skills. One map, five career versions of the job: the
    marine holds a door, the tracker takes the high ground, the engineer sets off a fuel
-   cell, the medic stabilises a downed client, the psion stuns. It ends with the break.
+   cell, the medic stabilises a downed client, the psion stuns. Each version has its own
+   named foe at the back (Silas Varr for the tracker, Elder Thessaly for the psion). It
+   ends with the break.
 2. **Getting out** (with Rook and Sabine, met where the break left you: a Company brig, a
    clan pen, a hulk gone Hollow, a crystal hall): selecting one crew member, doors that
-   block sight, a patrol's beat and sneaking past it, a parley (your origin's tag opens
-   an option), a supply cache and a thrown grenade, a chain reaction. At the end the
+   block sight, a patrol's beat and sneaking past it, a parley (two origins open an
+   option in each break's parley), a supply cache and a thrown grenade, a chain reaction. At the end the
    shuttle has room for two: you choose **Rook or Sabine**. The other holds the door and
    is taken.
 3. **Claiming the Magpie** (the captain and the one you chose): a salvage ship adrift
-   with a dead reactor and scavengers aboard. Objectives and the haul, a named foe, props,
-   restarting the reactor (the Core Mk I) and sealing the airlock. The Magpie is yours.
+   with a dead reactor and scavengers aboard. Objectives and the haul, a named foe
+   (Gutter), props, restarting the reactor (the Core Mk I) and sealing the airlock. The
+   Magpie is yours. No standard scavenger has a wind-up, so wind-ups and interrupts stay
+   with Distress Beacon.
 
 Then **the ship**: pick a livery (hull and trim colours for the hub and title art) and the
-first repair: patch hydroponics (a Lumen Vine: +1 med-gel), stock the lockers (+2 grenades,
+first repair: patch hydroponics (a Patch Fern: +1 med-gel), stock the lockers (+2 grenades,
 +2 stims) or jury-rig the scanners (+1 tile of vision until a Sensor Suite replaces it).
 The name stays *Magpie*: it was painted on the hull when you found her, and the story uses
 it everywhere.
@@ -174,20 +181,31 @@ it everywhere.
 
 ### How it fits the code
 
-- Content: origins, careers, breaks and scenes in `content/lifepath.ts`; keepsakes in
-  `artifacts.ts`; the chapters in `contracts.ts`, marked `prologue` (never on the board).
-  All validated like the rest.
-- Rules: `progression/captain.ts` builds the captain from the choices. `MetaState` gains
-  `captain` (name, appearance as plain strings, choices, traits), `prologue` (the step
-  reached) and `seenHints`. Parley options gain `requires: { trait }`.
-- Maps: a hand-made layout the size of a whole site (the set-piece legend, no generated
-  rooms). New hint triggers (doors, sneaking, parleys, items, selecting a crew member) and
-  a "reach" beat for walk-here steps.
-- Client: the creator (live preview from `art/faces.ts`), a scene screen (narration,
-  portraits, options), the guided-hub overlay and the captain's log. No rules.
-- Tests: every combination of choices gives a valid captain; the autopilot finishes every
-  chapter for every career; quick start and the played prologue give the same save; every
-  scene speaker has a face. The sim starts campaigns from random life paths.
+- Content: origins, careers, breaks, liveries, repairs and scenes in `content/lifepath.ts`;
+  keepsakes in `artifacts.ts`; the chapters, their parleys and story beats in
+  `content/prologue.ts`, marked `prologue` (never on the board: `BOARD_CONTRACTS` leaves
+  them out); whole-site layouts in `content/sites.ts`. All validated like the rest
+  (`validateLifePath`).
+- Rules: `progression/captain.ts` builds the captain from the choices, moves the prologue
+  from step to step (`last_job`, `break`, `getting_out`, `companion`, `claiming`, `ship`,
+  `done`), and answers the first-hour questions (`captainsLog`, `sealedRoom`,
+  `firstVisit`). `MetaState` gains `captain` (name, appearance as plain strings, the
+  choices), `prologue` (the step reached) and `seenHints`. The origin trait is a stat bonus
+  in `crewStats`. Parley options gain `requires: { origin }`, met only by a captain in the
+  party.
+- Maps: a hand-made layout the size of a whole site (the set-piece legend plus `@` start,
+  `=` exit, `,` corridor and `*` walk-here marks). New hint triggers (patrols, doors,
+  parleys, supplies) and a `reach` beat for walk-here steps, drawn on the floor as pulsing
+  brackets.
+- Client: the creator (live preview from `art/faces.ts`, Randomise, a quick-start panel),
+  the prologue screen (chapter cards and the three choice scenes), the guided-hub banner,
+  sealed stations, the captain's log on the bridge and the mirror in the crew quarters. The
+  captain's sprite takes their outfit and trim colours; the hub's hull takes the livery.
+  No rules.
+- Tests (`tests/lifepath.test.ts`): every combination of choices (3,000) gives a valid
+  captain; the autopilot finishes every chapter for every career, break and companion;
+  quick start and the played prologue give the same save; every scene speaker has a face.
+  The sim starts each campaign from a quick start whose choices rotate with the run.
 
 **Risks:** length (each chapter 5–8 minutes, or the start drags); tier-1 balance, since the
 party is full after one contract instead of four and the captain can be any class (retune

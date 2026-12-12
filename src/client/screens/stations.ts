@@ -13,6 +13,7 @@ import {
   MODULES,
   PLANTS,
   rewardSources,
+  REPAIRS,
   sealedRoom,
   SKILLS,
   type Discipline,
@@ -99,7 +100,7 @@ export function renderShipStatus(app: App): HTMLElement {
             { class: 'ship-card' },
             h('h3', null, 'Hydroponics'),
             h('b', null, `${medgel} med-gel per contract`),
-            ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'plant' && r.plant === p.id) }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
+            ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted', title: plantSource(p.id) }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
           ),
       sealedRoom(meta, 'modules')
         ? h('div', { class: 'ship-card' }, h('h3', null, 'Modules'), h('p', { class: 'sealed-room' }, h('b', null, 'Sealed. '), sealedRoom(meta, 'modules')))
@@ -166,6 +167,13 @@ export function renderShipStatus(app: App): HTMLElement {
       ),
     ),
   );
+}
+
+/** Where a plant comes from: a contract, or the first repair of the prologue. */
+function plantSource(id: string): string {
+  const repair = REPAIRS.find((r) => r.plant === id);
+  const contracts = foundOn((r) => r.kind === 'plant' && r.plant === id);
+  return repair && contracts.startsWith('Not') ? `From the first repair: ${repair.name}` : contracts;
 }
 
 function foundOn(match: Parameters<typeof rewardSources>[0]): string {

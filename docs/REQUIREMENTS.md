@@ -31,15 +31,15 @@ that trace to them are in [USER_STORIES.md](USER_STORIES.md); milestones are in
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| ONB-1 | The player is the captain: a crew member with a class, levels, tree, bar, belt, implants and an artifact, who can fight or stay aboard like anyone else. | Must | 🔭 |
-| ONB-2 | A creator sets the captain's name and face (skin, hair, eyes, eyewear, facial hair, marks, gear, outfit and trim colours) with a live preview and Randomise; it can be changed later in the crew quarters. | Must | 🔭 |
-| ONB-3 | A life path of three choices (5 origins, 5 careers, 4 breaks) sets a trait, the class and a keepsake artifact. Every choice and its effect is shown before it is made. | Must | 🔭 |
-| ONB-4 | Origin traits open parley options (`requires: { trait }`). | Should | 🔭 |
-| ONB-5 | Three short playable chapters on hand-made sites teach movement, sight, fighting, cover, class skills, doors, sneaking, parley, items, objectives and extraction, each when it first matters. A wipe restarts the chapter. | Must | 🔭 |
-| ONB-6 | The prologue ends with a choice of first crewmate (Rook or Sabine), a livery and a first repair; the ship stays the Magpie. | Should | 🔭 |
-| ONB-7 | The first visit to the hub is guided (crew quarters, then the bridge); stations open as they first matter; a captain's log lists first goals and ticks them off. | Should | 🔭 |
-| ONB-8 | Tutorial hints are remembered per save, can be switched off and reset; the tier-1 tutorials no longer repeat what the prologue taught. | Should | 🔭 |
-| ONB-9 | Quick start: the creator and the choices on one screen give the same save as playing the prologue. Saves without a captain keep working. | Must | 🔭 |
+| ONB-1 | The player is the captain: a crew member with a class, levels, tree, bar, belt, implants and an artifact, who can fight or stay aboard like anyone else. | Must | ✅ |
+| ONB-2 | A creator sets the captain's name and face (skin, hair, eyes, eyewear, facial hair, marks, gear, outfit and trim colours) with a live preview and Randomise; it can be changed later in the crew quarters. | Must | ✅ |
+| ONB-3 | A life path of three choices (5 origins, 5 careers, 4 breaks) sets a trait, the class and a keepsake artifact. Every choice and its effect is shown before it is made. | Must | ✅ |
+| ONB-4 | Origins open parley options (`requires: { origin }`, met by a captain from there in the party). | Should | ✅ |
+| ONB-5 | Three short playable chapters on hand-made sites teach movement, sight, fighting, cover, class skills, doors, sneaking, parley, items, objectives and extraction, each when it first matters. A wipe restarts the chapter. | Must | ✅ |
+| ONB-6 | The prologue ends with a choice of first crewmate (Rook or Sabine), a livery and a first repair; the ship stays the Magpie. | Should | ✅ |
+| ONB-7 | The first visit to the hub is guided (crew quarters, then the bridge); stations open as they first matter; a captain's log lists first goals and ticks them off. | Should | ✅ |
+| ONB-8 | Tutorial hints are remembered per save, can be switched off and reset; the tier-1 tutorials no longer repeat what the prologue taught. | Should | ✅ |
+| ONB-9 | Quick start: the creator and the choices on one screen give the same save as playing the prologue. Saves without a captain keep working. | Must | ✅ |
 
 ## SHP: The ship (hub)
 

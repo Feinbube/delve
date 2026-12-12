@@ -31,6 +31,14 @@ function prologueDebrief(app: App, result: ExpeditionResult): HTMLElement {
             ? 'Chapters pay no XP of their own: the prologue ends with everyone at level 2.'
             : `The chapter needs its main objective: ${contract.objectives.find((o) => o.primary)?.label ?? 'the job'}. Try again.`,
       ),
+      extracted && result.patterns.some((p) => p.isNew)
+        ? h(
+            'div',
+            { class: 'archive-skills center' },
+            h('span', { class: 'muted' }, 'Kept for the archive:'),
+            ...result.patterns.filter((p) => p.isNew).map((p) => h('span', { class: 'chip huntable' }, icon(p.skill, 2), getSkill(p.skill).name, h('span', { class: 'badge new' }, 'NEW'))),
+          )
+        : null,
       h('button', { class: 'primary', onclick: () => app.closeDebrief() }, extracted && result.completed ? 'Continue' : 'Back to the chapter'),
     ),
   );
