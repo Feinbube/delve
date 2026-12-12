@@ -6,6 +6,7 @@ import {
   DISCIPLINE_DEFS,
   getCrewSeed,
   getParley,
+  getOrigin,
   parleyBlocker,
   parleySpeaker,
   pendingParley,
@@ -69,10 +70,11 @@ const STEP_MS = 95;
 const HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 /** A room's label: a set piece's own name, or its theme. */
-/** The requirement tag shown before a parley option: a class, a skill or a crew member. */
+/** The requirement tag shown before a parley option: a class, a skill, a crew member or the captain's origin. */
 function parleyTag(o: ParleyOption): string | null {
   const r = o.requires;
   if (!r) return null;
+  if (r.origin) return getOrigin(r.origin).name;
   if (r.crew) return getCrewSeed(r.crew).name;
   if (r.discipline) return DISCIPLINE_DEFS[r.discipline].name;
   if (r.skill) return getSkill(r.skill).name;

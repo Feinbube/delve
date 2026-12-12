@@ -78,14 +78,17 @@ describe('parley', () => {
     const def = getParley('drone_scan');
     expect(parleyBlocker(exp, def.options[0]!)).toBe('Needs an Engineer in the party');
     expect(() => chooseParley(exp, 0)).toThrow();
-    expect(parleyBlocker(exp, def.options[2]!)).toBeNull();
+    const fight = def.options.findIndex((o) => o.result === 'fight' && !o.requires);
+    expect(parleyBlocker(exp, def.options[fight]!)).toBeNull();
+    const origin = def.options.find((o) => o.requires?.origin)!;
+    expect(parleyBlocker(exp, origin)).toMatch(/^Needs a captain from /);
   });
 
   it('fighting starts the fight with that group', () => {
     const exp = launch('cold_medbay');
     const g = parleyGroup('cold_medbay');
     faceGroup(exp, g);
-    const events = chooseParley(exp, 2);
+    const events = chooseParley(exp, getParley('drone_scan').options.findIndex((o) => o.result === 'fight' && !o.requires));
     expect(events[0]).toMatchObject({ type: 'parleyed', result: 'fight' });
     expect(events.some((e) => e.type === 'fightStarted')).toBe(true);
     expect(exp.phase).toBe('combat');

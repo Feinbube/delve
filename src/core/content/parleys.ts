@@ -54,6 +54,7 @@ export const PARLEYS: ParleyDef[] = [
     options: [
       { say: 'Toss them a stim shot.', reply: "The rat pockets it. 'Never saw you.'", result: 'standDown', cost: { item: 'stim_shot', count: 1 } },
       { say: 'Step close and crack your knuckles.', reply: 'One of them remembers somewhere else to be.', result: 'fight', requires: { discipline: 'vanguard' }, desert: true },
+      { say: "Captain: 'I grew up in the Drift. Tell Knuckles the toll's on my tab.'", reply: "The rat grins. 'Drift kid, huh? Go on. He'll never know.'", result: 'standDown', requires: { origin: 'dockside' } },
       fight('Draw on them.', "'Knuckles! Company!'"),
     ],
   },
@@ -147,6 +148,7 @@ export const PARLEYS: ParleyDef[] = [
     options: [
       { say: "Answer in the Signal's own voice.", reply: "The acolyte weeps and points you deeper in: 'The hierophant waits at the altar.'", result: 'standDown', requires: { discipline: 'psion' }, reveal: true },
       { say: 'Kneel... and pull the pin on a stun grenade.', reply: 'The flock never sees it coming.', result: 'ambush', cost: { item: 'stun_grenade', count: 1 } },
+      { say: 'Captain: sing the next verse of the hymn, the way the commune taught you.', reply: "The acolyte's eyes go wide. 'A sister of the hymn.' The flock parts and bows its heads.", result: 'standDown', requires: { origin: 'choir' } },
       fight("We don't kneel.", "'Then you will be knelt.'"),
     ],
   },
@@ -208,6 +210,7 @@ export const PARLEYS: ParleyDef[] = [
     options: [
       { say: 'Spoof a clinic staff ID.', reply: 'CLEARANCE ACCEPTED. HAVE A HEALTHY DAY.', result: 'standDown', requires: { discipline: 'engineer' } },
       { say: "Recite the clinic's triage code.", reply: 'CODE ACCEPTED. PATIENT LOCATIONS UPLOADED.', result: 'standDown', requires: { discipline: 'medic' }, reveal: true },
+      { say: 'Captain: recite a Consortium employee number from memory.', reply: 'EMPLOYEE RECOGNISED. WELCOME BACK. FLOOR PLAN UPLOADED.', result: 'standDown', requires: { origin: 'consortium' }, reveal: true },
       fight('Shoot it while it counts.', 'THREAT CONFIRMED.'),
     ],
   },
@@ -270,6 +273,7 @@ export const PARLEYS: ParleyDef[] = [
       { say: 'Throw them a ration pack (one med-gel).', reply: 'They fight over it and forget you.', result: 'standDown', cost: { medgel: 1 } },
       { say: 'Mask your scent with antiseptic.', reply: 'The pack sniffs, loses interest, and goes back to its meal.', result: 'standDown', requires: { discipline: 'medic' } },
       { say: 'Roll a grenade into the feeding pile.', reply: 'Dinner is over.', result: 'ambush', cost: { item: 'hand_grenade', count: 1 } },
+      { say: 'Captain: back away slowly, eyes down, the way you did on the colony.', reply: 'The pack watches you go and decides you are not worth the chase.', result: 'standDown', requires: { origin: 'frontier' } },
       fight('Open fire.', 'The pack screeches and comes on.'),
     ],
   },
@@ -291,6 +295,7 @@ export const PARLEYS: ParleyDef[] = [
     options: [
       { say: 'Pay the trespass fee in med-gel.', reply: "'Receipt's in the post.' They wave you through and go back to their cards.", result: 'standDown', cost: { medgel: 1 } },
       { say: 'Spoof a Company transponder code.', reply: "'Codes check. Sorry, sir. Deck plan's on your feed.'", result: 'standDown', requires: { discipline: 'engineer' }, reveal: true },
+      { say: 'Captain: quote the charter clause that voids their claim on salvage.', reply: "The picket checks it twice. 'Legal says... fine. Your hulk. We were never here.'", result: 'standDown', requires: { origin: 'consortium' } },
       fight('Bill this.', "'Hostiles! Form up!'"),
     ],
   },
@@ -331,6 +336,7 @@ export const PARLEYS: ParleyDef[] = [
     options: [
       { say: "Hal: 'Less than it paid me. And look how that ended.'", reply: "A long pause. 'Fair.' The exo-frames power down and step aside.", result: 'standDown', requires: { crew: 'hal' } },
       { say: 'Hand them your shield cells for the trip home.', reply: "'Now that's a severance package.' They clear the corridor.", result: 'standDown', cost: { item: 'shield_cell', count: 2 } },
+      { say: "Captain: 'I was born on a hauler. Pilots don't die for a Company that bills them for the air.'", reply: "'Spacer's word?' A nod. The frames step aside, and two of the pilots walk off with them.", result: 'standDown', requires: { origin: 'freighter' } },
       fight('Not enough.', "'Then we earn it the hard way.'"),
     ],
   },

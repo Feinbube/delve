@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, CREW, DISCIPLINES, ENDING, ENEMIES, PARLEYS, STORIES, SUMMONS } from '../src/core';
+import { CAREERS, CONTRACTS, CREW, DISCIPLINES, ENDING, ENEMIES, PARLEYS, SCENES, STORIES, SUMMONS } from '../src/core';
+import { appearanceKey, appearanceLook, randomAppearance } from '../src/client/art/captain';
 import { drawFace, FACE, type Look } from '../src/client/art/faces';
 import { CREW_LOOKS, hasOwnLook, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from '../src/client/art/looks';
 
@@ -47,6 +48,7 @@ describe('portraits', () => {
       }
     }
     for (const l of ENDING) if (!hasOwnLook(l.speaker)) missing.add(l.speaker);
+    for (const scene of Object.values(SCENES)) for (const l of scene.lines) if (l.speaker !== 'captain' && !hasOwnLook(l.speaker)) missing.add(l.speaker);
     for (const c of CONTRACTS) {
       const client = c.client.replace(/\s*\(.*$/, '');
       if (!hasOwnLook(client)) missing.add(client);
@@ -59,6 +61,20 @@ describe('portraits', () => {
     }
     // Parleys are spoken by the hostile who spotted the crew: their template has a face.
     for (const p of PARLEYS) expect(p.speaker.length).toBeGreaterThan(0);
+  });
+
+  it('any captain the creator can make has a well-formed face, dressed for their career', () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const keys = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const a = randomAppearance(rand);
+      keys.add(appearanceKey(a));
+      for (const c of CAREERS) wellFormed(appearanceLook(a, c.id));
+    }
+    expect(keys.size).toBeGreaterThan(50);
+    // A broken save (unknown parts) still draws.
+    wellFormed(appearanceLook({ ...randomAppearance(rand), hair: 'nonsense' as never, skin: 'red' }));
   });
 
   it('crew are recognised by the names they use before joining', () => {

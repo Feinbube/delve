@@ -79,7 +79,8 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
       const t = getEnemy(m.template);
       const k = (seen.get(t.id) ?? 0) + 1;
       seen.set(t.id, k);
-      const stats = scaleHostile(t.stats, effectiveThreat(meta, contract), t.tier);
+      // Prologue chapters are lessons: hostiles come at their template's stats, unscaled.
+      const stats = contract.prologue ? structuredClone(t.stats) : scaleHostile(t.stats, effectiveThreat(meta, contract), t.tier);
       n += 1;
       return {
         id: `h${n}`,
