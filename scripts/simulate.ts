@@ -164,7 +164,9 @@ function pickParty(meta: MetaState, contract: ContractDef): CrewMember[] {
   for (const m of meta.roster) if (party.length < size && !party.includes(m)) party.push(m);
   if (eliteHunt(contract) && !party.some(canHold)) {
     const holder = meta.roster.find((m) => !party.includes(m) && canHold(m));
-    if (holder) party[party.length - 1] = holder;
+    // The holder takes a damage dealer's place, not the medic's.
+    const out = party.map((m, i) => (m.discipline === 'medic' ? -1 : i)).filter((i) => i >= 0).at(-1) ?? party.length - 1;
+    if (holder) party[out] = holder;
   }
   return party;
 }
@@ -174,7 +176,9 @@ function slotSiphon(party: CrewMember[], contract: ContractDef): void {
   for (const m of party) if (m.bar.includes('siphon')) setBarSlot(m, m.bar.indexOf('siphon'), null);
   const member = (eliteHunt(contract) ? party.find(canHold) : undefined) ?? party.find((m) => m.bar.includes(null)) ?? party[0]!;
   const free = member.bar.indexOf(null);
-  setBarSlot(member, free >= 0 ? free : BAR_SIZE - 1, 'siphon');
+  // A full bar gives up its last skill that is neither a weapon nor a Stun or Root.
+  const spare = member.bar.map((s, i) => (s !== null && !holdSkill(s) && getSkill(s).slot !== 'weapon' ? i : -1)).filter((i) => i >= 0).at(-1);
+  setBarSlot(member, free >= 0 ? free : (spare ?? BAR_SIZE - 1), 'siphon');
 }
 
 /** The secondary class a sensible player picks at level 4 (PRG-16). */
