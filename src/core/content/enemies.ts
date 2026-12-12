@@ -656,6 +656,7 @@ export const ENEMIES: EnemyTemplate[] = [
     description: 'A contract hire on a short-term deal. Shoots where the sergeant points.',
     stats: stats({ maxHp: 10, defense: 12, accuracy: 4, power: 0, saves: { body: 0, reflex: 1, mind: 0 } }),
     skills: ['rail_rifle'],
+    items: { hand_grenade: 1 },
   },
   {
     id: 'ironmark_trooper',
@@ -665,8 +666,8 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 2,
     glyph: 'T',
     description: 'Company line infantry. Pins you in place so someone else can finish the job.',
-    stats: stats({ maxHp: 16, maxShield: 4, defense: 13, initiative: 1, accuracy: 4, power: 1, saves: { body: 1, reflex: 1, mind: 0 } }),
-    skills: ['burst_carbine', 'pin_down'],
+    stats: stats({ maxHp: 16, maxShield: 4, defense: 13, initiative: 1, accuracy: 4, power: 2, saves: { body: 1, reflex: 1, mind: 0 } }),
+    skills: ['burst_carbine', 'pin_down', 'suppressing_fire'],
     items: { hand_grenade: 1 },
   },
   {
@@ -678,7 +679,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'U',
     description: 'A riot shield the size of a door. The squad forms up behind it.',
     stats: stats({ maxHp: 22, maxShield: 6, defense: 15, speed: 4, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 1 } }),
-    skills: ['shock_maul', 'shield_bash', 'hold_the_line', 'stand_fast'],
+    skills: ['shock_maul', 'shield_bash', 'hold_the_line', 'stand_fast', 'gut_punch'],
   },
   {
     id: 'ironmark_marksman',
@@ -688,8 +689,8 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 2,
     glyph: 'm',
     description: 'Calls the target for the whole squad, then takes the shot herself.',
-    stats: stats({ maxHp: 14, defense: 12, initiative: 3, accuracy: 5, power: 1, saves: { body: 0, reflex: 2, mind: 1 } }),
-    skills: ['rail_rifle', 'kill_order', 'headshot'],
+    stats: stats({ maxHp: 14, defense: 12, initiative: 3, accuracy: 5, power: 2, saves: { body: 0, reflex: 2, mind: 1 } }),
+    skills: ['rail_rifle', 'kill_order', 'headshot', 'ap_round'],
   },
   {
     id: 'ironmark_breacher',
@@ -700,7 +701,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'b',
     description: 'Doors are a suggestion. So is cover.',
     stats: stats({ maxHp: 18, maxShield: 4, defense: 13, accuracy: 4, power: 2, saves: { body: 1, reflex: 1, mind: 0 } }),
-    skills: ['breach_shotgun', 'breaching_charge', 'flashbang'],
+    skills: ['breach_shotgun', 'breaching_charge', 'flashbang', 'thermite_charge'],
     items: { stun_grenade: 1 },
   },
   {
@@ -712,7 +713,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'c',
     description: 'Keeps company assets on their feet. You are not a company asset.',
     stats: stats({ maxHp: 15, maxShield: 4, defense: 12, accuracy: 3, power: 2, saves: { body: 1, reflex: 0, mind: 1 } }),
-    skills: ['needle_pistol', 'trauma_injector', 'triage'],
+    skills: ['needle_pistol', 'trauma_injector', 'triage', 'toxin_dart'],
     items: { stim_shot: 1 },
   },
   {
@@ -724,7 +725,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'o',
     description: 'Flies a gun drone from behind the shieldbearers and hardens her own plating.',
     stats: stats({ maxHp: 15, maxShield: 6, defense: 12, initiative: 2, accuracy: 4, power: 2, saves: { body: 0, reflex: 1, mind: 1 } }),
-    skills: ['arc_caster', 'combat_drone', 'adaptive_plating'],
+    skills: ['arc_caster', 'combat_drone', 'adaptive_plating', 'emp_burst'],
   },
   {
     id: 'ironmark_exo',
@@ -792,7 +793,7 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 2,
     glyph: 'y',
     description: 'A standing prism that splits the room light into a cutting beam.',
-    stats: stats({ maxHp: 18, maxShield: 6, defense: 13, speed: 4, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 3 }, affinities: { energy: 'resist', kinetic: 'vulnerable' } }),
+    stats: stats({ maxHp: 18, maxShield: 6, defense: 13, speed: 4, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 3 }, affinities: { energy: 'resist' } }),
     skills: ['prism_beam', 'crystal_shard'],
   },
   {
@@ -803,7 +804,7 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 3,
     glyph: 'q',
     description: 'It hums one note, louder and louder, until thinking hurts.',
-    stats: stats({ maxHp: 18, maxShield: 8, defense: 13, speed: 4, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 4 }, affinities: { energy: 'resist', kinetic: 'vulnerable' } }),
+    stats: stats({ maxHp: 18, maxShield: 8, defense: 13, speed: 4, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 4 }, affinities: { energy: 'resist' } }),
     skills: ['resonance_pulse', 'mind_spike'],
   },
   {
@@ -814,7 +815,7 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 2,
     glyph: 'v',
     description: 'Spins broken constructs whole again and folds light around the others.',
-    stats: stats({ maxHp: 15, maxShield: 8, defense: 12, initiative: 2, accuracy: 4, power: 2, saves: { body: 0, reflex: 1, mind: 3 }, affinities: { energy: 'resist', kinetic: 'vulnerable' } }),
+    stats: stats({ maxHp: 15, maxShield: 8, defense: 12, initiative: 2, accuracy: 4, power: 2, saves: { body: 0, reflex: 1, mind: 3 }, affinities: { energy: 'resist' } }),
     skills: ['lattice_mend', 'refraction_ward', 'prism_beam'],
   },
   {
@@ -825,7 +826,7 @@ export const ENEMIES: EnemyTemplate[] = [
     threat: 3,
     glyph: 'e',
     description: 'Grows crystal over whatever moves, then breaks it.',
-    stats: stats({ maxHp: 20, maxShield: 4, defense: 13, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 2 }, affinities: { energy: 'resist', kinetic: 'vulnerable' } }),
+    stats: stats({ maxHp: 20, maxShield: 4, defense: 13, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 2 }, affinities: { energy: 'resist' } }),
     skills: ['encase', 'crystal_shard', 'shatter_strike'],
   },
   {
