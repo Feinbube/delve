@@ -412,7 +412,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'K',
     description: 'Keeps a cyber-hound on a short chain and a carbine on a long one.',
     stats: stats({ maxHp: 18, defense: 13, speed: 5, initiative: 2, accuracy: 4, power: 1, saves: { body: 1, reflex: 1, mind: 0 } }),
-    skills: ['burst_carbine', 'hunters_mark', 'unleash_hound'],
+    skills: ['burst_carbine', 'hunters_mark', 'unleash_hound', 'loyal_hound'],
   },
   // Synthetics
   {
@@ -538,7 +538,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'I',
     description: 'Bleeds for its flock and drinks from yours.',
     stats: stats({ maxHp: 16, defense: 12, accuracy: 3, power: 2, saves: { body: 1, reflex: 0, mind: 2 } }),
-    skills: ['psychic_leech', 'vital_scalpel', 'empathic_link', 'psi_barrier', 'signal_hymn'],
+    skills: ['psychic_leech', 'vital_scalpel', 'empathic_link', 'psi_barrier', 'signal_hymn', 'bound_thrall'],
   },
   {
     id: 'cult_harbinger',
@@ -713,7 +713,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'c',
     description: 'Keeps company assets on their feet. You are not a company asset.',
     stats: stats({ maxHp: 15, maxShield: 4, defense: 12, accuracy: 3, power: 2, saves: { body: 1, reflex: 0, mind: 1 } }),
-    skills: ['needle_pistol', 'trauma_injector', 'triage', 'toxin_dart'],
+    skills: ['needle_pistol', 'trauma_injector', 'triage', 'toxin_dart', 'nurse_drone'],
     items: { stim_shot: 1 },
   },
   {
@@ -725,7 +725,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'o',
     description: 'Flies a gun drone from behind the shieldbearers and hardens her own plating.',
     stats: stats({ maxHp: 15, maxShield: 6, defense: 12, initiative: 2, accuracy: 4, power: 2, saves: { body: 0, reflex: 1, mind: 1 } }),
-    skills: ['arc_caster', 'combat_drone', 'adaptive_plating', 'emp_burst'],
+    skills: ['arc_caster', 'combat_drone', 'adaptive_plating', 'emp_burst', 'wingman_drone'],
   },
   {
     id: 'ironmark_exo',

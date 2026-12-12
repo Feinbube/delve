@@ -7,7 +7,7 @@
  *
  * Players, the AI, replays and tests all drive combat through the same three commands.
  */
-import { getSkill, getStatus, UNIVERSAL_SKILLS_CREW, UNIVERSAL_SKILLS_HOSTILE } from '../content';
+import { getSkill, getStatus, isCompanionSkill, UNIVERSAL_SKILLS_CREW, UNIVERSAL_SKILLS_HOSTILE } from '../content';
 import { rollD20, rollDice } from '../dice';
 import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { pathCost, pathTo } from '../grid/path';
@@ -27,7 +27,7 @@ import {
   targetBlocker,
   unitAt,
 } from './queries';
-import { applySurfaceAt, dealDamage, executeSkill, fireArtifact, heal, resolveAgainst, resolveCast, tickSummon } from './resolve';
+import { applySurfaceAt, dealDamage, executeSkill, fireArtifact, heal, resolveAgainst, resolveCast, summonUnits, tickSummon } from './resolve';
 import type { Command, CombatEvent, CombatSetup, CombatState, CombatUnit } from './state';
 
 export function createCombat(setup: CombatSetup): { state: CombatState; events: CombatEvent[] } {
@@ -99,9 +99,25 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
     { type: 'combatStarted', order: [...order], initiative },
     { type: 'roundStarted', round: 1 },
   ];
+  callCompanions(state, events);
   for (const u of units) fireArtifact(state, u, 'fightStart', events);
   if (!checkOutcome(state, events)) advanceTurn(state, events);
   return { state, events };
+}
+
+/**
+ * Companions: every unit with a companion skill on its bar starts the fight with its summon
+ * on a free tile beside it. Free: no action, no cooldown. Downed units call nothing.
+ */
+function callCompanions(state: CombatState, events: CombatEvent[]): void {
+  for (const unit of [...state.units]) {
+    if (!isActive(unit) || unit.summon) continue;
+    for (const skillId of unit.skills) {
+      if (!isCompanionSkill(skillId)) continue;
+      const skill = getSkill(skillId);
+      for (const effect of skill.effects) if (effect.type === 'summon') summonUnits(state, unit, skill, effect, unit.pos, events);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -330,6 +330,27 @@ function checkSpotted(exp: ExpeditionState, events: ExploreEvent[]): boolean {
   return true;
 }
 
+/** Share of max HP each crew member gets back per tick of exploration (at least 1 HP). */
+export const REGEN_PER_TICK = 0.05;
+
+/** HP a crew member recovers on one tick out of combat. */
+export function regenPerTick(maxHp: number): number {
+  return Math.max(1, Math.round(maxHp * REGEN_PER_TICK));
+}
+
+/** Out of combat, wounds close on their own: every tick heals each crew member a little. */
+function recover(exp: ExpeditionState): void {
+  for (const c of exp.crew) c.hp = Math.min(c.stats.maxHp, c.hp + regenPerTick(c.stats.maxHp));
+}
+
+/** One `recovered` event for the HP gained since `before` (crew id -> HP), if any. */
+function recoveredSince(exp: ExpeditionState, before: Map<CrewId, number>): ExploreEvent[] {
+  const amounts = exp.crew.map((c) => ({ crewId: c.id, amount: c.hp - (before.get(c.id) ?? c.hp) })).filter((a) => a.amount > 0);
+  return amounts.length > 0 ? [{ type: 'recovered', amounts }] : [];
+}
+
+const hpNow = (exp: ExpeditionState) => new Map(exp.crew.map((c) => [c.id, c.hp]));
+
 /** Hostile ticks after a crew step (or while waiting). Returns true if a fight started. */
 function hostileTicks(exp: ExpeditionState, events: ExploreEvent[], crewMoves: { id: CrewId; to: Vec }[]): boolean {
   for (let k = 0; k < ticksPerStep(exp); k++) {
@@ -338,6 +359,7 @@ function hostileTicks(exp: ExpeditionState, events: ExploreEvent[], crewMoves: {
       exp.crew.map((c) => c.pos),
     );
     exp.clock = (exp.clock ?? 0) + 1;
+    recover(exp);
     if (k === 0 && crewMoves.length > 0) events.push({ type: 'stepped', moves: crewMoves, ...(moves.length ? { hostiles: moves } : {}) });
     else if (moves.length > 0) events.push({ type: 'stepped', moves: [], hostiles: moves });
     events.push(...doors);
@@ -356,6 +378,12 @@ function hostileTicks(exp: ExpeditionState, events: ExploreEvent[], crewMoves: {
  * so you see the room before you walk in.
  */
 export function moveParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo = false): ExploreEvent[] {
+  const before = hpNow(exp);
+  const events = walkParty(exp, leaderId, to, solo);
+  return [...events, ...recoveredSince(exp, before)];
+}
+
+function walkParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo: boolean): ExploreEvent[] {
   const plan = planMove(exp, leaderId, to, solo);
   if (!plan.reachable) return [];
   const events: ExploreEvent[] = [];
@@ -394,11 +422,12 @@ export function moveParty(exp: ExpeditionState, leaderId: CrewId, to: Vec, solo 
 /** Stand still for `ticks` ticks: hostiles on the move keep walking. */
 export function wait(exp: ExpeditionState, ticks = 1): ExploreEvent[] {
   if (exp.phase !== 'explore') throw new Error('Not while fighting');
+  const before = hpNow(exp);
   const events: ExploreEvent[] = [];
   for (let t = 0; t < ticks; t++) {
     if (hostileTicks(exp, events, [])) break;
   }
-  return events;
+  return [...events, ...recoveredSince(exp, before)];
 }
 
 /** Sneak or walk. Sneaking: hostiles notice the crew only within SNEAK_SIGHT, but patrols move twice per step. */
@@ -447,6 +476,7 @@ export function useMedgel(exp: ExpeditionState, crewId: CrewId): ExploreEvent[] 
 export function extractBlocker(exp: ExpeditionState): string | null {
   if (exp.phase === 'parley') return 'Answer them first';
   if (exp.phase !== 'explore') return 'Not while fighting';
+  if (exp.spoils?.offer) return 'Take your spoils first';
   if (!exp.crew.some((c) => chebyshev(c.pos, exp.airlock) <= 1)) return 'Get someone to the airlock';
   return null;
 }

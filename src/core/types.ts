@@ -152,6 +152,11 @@ export type EffectDef =
 
 export interface SkillDef {
   id: SkillId;
+  /**
+   * A companion (pet, drone, minion): whoever has this skill on their bar starts every fight
+   * with its summon beside them, for free. Using the skill calls it back if it fell.
+   */
+  companion?: boolean;
   name: string;
   description: string;
   slot: SkillSlot;

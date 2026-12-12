@@ -12,6 +12,7 @@ import { isWalkable } from '../grid/map';
 import { floodFill, pathTo } from '../grid/path';
 import { endFight, extract, extractBlocker, moveParty, useMedgel, wait } from './explore';
 import { chooseParley, parleyBlocker, pendingParley } from './parley';
+import { pendingSpoils, preferredSpoils, takeSpoils } from './spoils';
 import type { ExpeditionState, ExploreEvent } from './state';
 
 export interface AutopilotOptions {
@@ -96,7 +97,15 @@ function fightIfNeeded(exp: ExpeditionState, opts: AutopilotOptions): void {
       exp.combat.outcome = 'defeat';
     }
     report(opts, endFight(exp));
+    claimSpoils(exp, opts);
   }
+  // A parley that ended without a fight can leave a won fight's spoils on the table.
+  claimSpoils(exp, opts);
+}
+
+/** Take a won fight's spoils (the autopilot's pick) once the crew is exploring again. */
+function claimSpoils(exp: ExpeditionState, opts: AutopilotOptions): void {
+  if (exp.phase === 'explore' && pendingSpoils(exp)) report(opts, takeSpoils(exp, preferredSpoils(exp)));
 }
 
 function patchUp(exp: ExpeditionState): void {

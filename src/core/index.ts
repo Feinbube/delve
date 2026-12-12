@@ -31,4 +31,5 @@ export * from './expedition/explore';
 export * from './expedition/parley';
 export * from './expedition/story';
 export * from './expedition/results';
+export * from './expedition/spoils';
 export * from './expedition/autopilot';

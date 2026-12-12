@@ -10,6 +10,9 @@ import {
   parleyBlocker,
   parleySpeaker,
   pendingParley,
+  pendingSpoils,
+  spoilsBlocker,
+  takeSpoils,
   endFight,
   extract,
   extractBlocker,
@@ -45,6 +48,7 @@ import {
   type MovePlan,
   type SiteRoom,
   type SkillId,
+  type SpoilsChoice,
   type Vec,
 } from '../../core';
 import type { App, Screen } from '../app';
@@ -122,6 +126,8 @@ export class ExpeditionScreen implements Screen {
   private readonly hintBox = h('div', { class: 'hint hidden' });
   private readonly hintQueue: string[] = [];
   private readonly parleyBox = h('div', { class: 'parley hidden' });
+  /** After a won fight: take a pattern, the loot or the XP. */
+  private readonly spoilsBox = h('div', { class: 'parley spoils hidden' });
   /** Story lines over comms, one at a time. */
   private readonly comms = h('div', { class: 'comms hidden', title: 'Click to skip' });
   private commsQueue: Extract<ExploreEvent, { type: 'story' }>[] = [];
@@ -176,7 +182,7 @@ export class ExpeditionScreen implements Screen {
 
     const canvas = this.world.canvas;
     canvas.className = 'world';
-    this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox, this.comms);
+    this.viewport.append(canvas, this.toasts, this.hintBox, this.parleyBox, this.spoilsBox, this.comms);
     this.comms.addEventListener('click', () => this.nextLine());
     canvas.addEventListener('pointermove', (ev) => this.handleHover(ev));
     canvas.addEventListener('pointerleave', () => {
@@ -462,7 +468,7 @@ export class ExpeditionScreen implements Screen {
   // -------------------------------------------------------------------------
 
   private get busy(): boolean {
-    return this.playback.length > 0 || this.stepUntil > 0 || this.pendingFight !== null || this.director.busy || this.exp.phase === 'parley';
+    return this.playback.length > 0 || this.stepUntil > 0 || this.pendingFight !== null || this.director.busy || this.exp.phase === 'parley' || this.spoilsChoices().length > 0;
   }
 
   /** Snap the view to the expedition: fog, visible hostiles, sight cones. */
@@ -631,6 +637,13 @@ export class ExpeditionScreen implements Screen {
         this.sound('heal', this.tilePt(c.pos));
         return;
       }
+      case 'recovered':
+        // Quiet: wounds close while the crew walks, no sound for every step.
+        for (const a of e.amounts) {
+          const c = this.exp.crew.find((x) => x.id === a.crewId);
+          if (c) this.fx.float(`+${a.amount}`, '#7dff9a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 700);
+        }
+        return;
       case 'parley': {
         const hst = this.exp.hostiles.find((x) => x.id === e.hostileId);
         if (hst) this.fx.float('?', '#ffd24a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 6 }, 1100, 10);
@@ -749,6 +762,12 @@ export class ExpeditionScreen implements Screen {
     }
     if (this.hud) {
       this.hud.key(ev);
+      return;
+    }
+    const spoils = this.spoilsChoices();
+    if (spoils.length > 0) {
+      const i = Number(key) - 1;
+      if (i >= 0 && i < spoils.length && !this.animating()) this.chooseSpoils(spoils[i]!);
       return;
     }
     if (this.exp.phase === 'parley') {
@@ -957,6 +976,69 @@ export class ExpeditionScreen implements Screen {
     this.renderSide();
     this.renderFoot();
     this.renderParley();
+    this.renderSpoils();
+  }
+
+  /** The choices on a pending spoils offer, in panel order (patterns, loot, XP). */
+  private spoilsChoices(): SpoilsChoice[] {
+    const offer = this.exp.phase === 'explore' ? pendingSpoils(this.exp) : null;
+    if (!offer) return [];
+    return [...offer.patterns.map((skill): SpoilsChoice => ({ kind: 'pattern', skill })), { kind: 'loot', crewId: this.selected }, { kind: 'xp' }];
+  }
+
+  /** The spoils panel: one reward from the fight just won. */
+  private renderSpoils(): void {
+    const box = this.spoilsBox;
+    clear(box);
+    const offer = pendingSpoils(this.exp);
+    const choices = this.spoilsChoices();
+    if (!offer || choices.length === 0 || this.animating()) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const who = this.crew().name;
+    const loot = Object.entries(offer.loot).map(([item, n]) => `${n}× ${getSkill(item).name}`).join(', ');
+    const describe = (c: SpoilsChoice): [string, HTMLElement | string, string] => {
+      switch (c.kind) {
+        case 'pattern': {
+          const skill = getSkill(c.skill);
+          return ['Capture', h('span', null, icon(c.skill, 2), ` ${skill.name}`), `Pattern for the archive, secured now. ${skill.description}`];
+        }
+        case 'loot':
+          return ['Loot', loot, `Onto ${who}'s belt now (click a crew card to choose who).`];
+        case 'xp':
+          return ['XP', `+${offer.xp} XP for everyone`, 'Secured now: paid even if the crew falls later.'];
+      }
+    };
+    append(box, [
+      h('div', { class: 'parley-speaker' }, 'Spoils', h('small', null, ' · take one, the rest stays behind')),
+      h(
+        'div',
+        { class: 'parley-options' },
+        ...choices.map((c, i) => {
+          const [tag, what, outcome] = describe(c);
+          return h(
+            'button',
+            { class: `parley-option ${c.kind === 'pattern' ? 'ambush' : c.kind === 'loot' ? 'standDown' : 'xp'}`, onclick: () => this.chooseSpoils(c) },
+            h('span', { class: 'key' }, String(i + 1)),
+            h('span', { class: 'parley-say' }, h('b', { class: 'tag' }, `[${tag}] `), what),
+            h('span', { class: 'parley-outcome' }, outcome),
+          );
+        }),
+      ),
+    ]);
+  }
+
+  private chooseSpoils(choice: SpoilsChoice): void {
+    if (spoilsBlocker(this.exp, choice)) return;
+    takeSpoils(this.exp, choice);
+    this.sound(choice.kind === 'pattern' ? 'objective' : 'click');
+    if (choice.kind === 'xp') this.toast('XP secured for the crew.', 'info');
+    else if (choice.kind === 'loot') this.toast(`Loot packed onto ${this.exp.crew.find((c) => c.id === choice.crewId)?.name ?? 'a belt'}.`, 'info');
+    else this.toast(`${getSkill(choice.skill).name}: pattern secured for the archive.`, 'capture', choice.skill);
+    this.app.persist();
+    this.renderExplore();
   }
 
   /** Playback or a fight opening still on screen. */
@@ -1089,12 +1171,24 @@ export class ExpeditionScreen implements Screen {
     }
     const haul = h('section', { class: 'exp-haul' }, h('h4', null, 'Haul (lost if the crew falls)'));
     const patterns = exp.haul.patterns;
+    const secured = exp.spoils?.patterns ?? [];
     haul.append(
       patterns.length
         ? h('div', { class: 'archive-skills' }, ...patterns.map((id) => h('span', { class: 'chip huntable' }, icon(id, 2), getSkill(id).name)))
         : h('p', { class: 'muted' }, 'No patterns siphoned yet.'),
       h('p', { class: 'muted' }, `XP so far: ${exp.killXp} from fights, plus objectives.`),
     );
+    if (secured.length || exp.spoils?.xp) {
+      haul.append(
+        h(
+          'div',
+          null,
+          h('h4', null, 'Secured spoils (kept even if the crew falls)'),
+          secured.length ? h('div', { class: 'archive-skills' }, ...secured.map((id) => h('span', { class: 'chip huntable' }, icon(id, 2), getSkill(id).name))) : null,
+          exp.spoils?.xp ? h('p', { class: 'muted' }, `+${exp.spoils.xp} XP`) : null,
+        ),
+      );
+    }
     const blocker = extractBlocker(exp);
     const primaryDone = this.contract.objectives.filter((d) => d.primary).every((d) => exp.objectives.find((o) => o.id === d.id)?.done);
     const extractBtn = h(

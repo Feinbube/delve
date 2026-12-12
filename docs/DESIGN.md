@@ -481,7 +481,19 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   cooldowns recover.
 - **Objectives** are marked once seen. Walk onto an item to take it. Captures happen in
   combat.
-- **Med-gel** heals one crew member by half their max HP, out of combat.
+- **Wounds close out of combat:** every tick of exploring (a step, or a Wait) each crew
+  member gets back 5% of their max HP (at least 1). Waiting heals, but patrols keep walking.
+- **Med-gel** heals one crew member by half their max HP at once, out of combat.
+- **Spoils after every won fight:** the crew takes one reward on the spot, the rest stays
+  behind:
+  - *Capture* a skill pattern a beaten rank-and-file foe carried (up to three on offer).
+    Elite, boss and Hunt patterns are not on offer: those still need Neural Siphon.
+  - *Loot*: the beaten foes' leftover items plus a supply find, onto one crew member's belt
+    right away.
+  - *XP*: the fight's kill XP again, for everyone on the contract.
+  Patterns and XP taken as spoils are **secured**: they come home even if the crew is wiped
+  later. Loot follows the belt rules. Extraction waits until the spoils are taken. Prologue
+  chapters offer none.
 - **Extraction:** return to the airlock and extract.
 
 ### Stealth: doors, patrols, sneaking, noise ✅
@@ -601,6 +613,13 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   - It **collapses when its caster goes down**: killing the summoner is the counterplay.
   - It never decides a fight (the last real foe falling ends it), carries nothing to
     siphon and gives no XP. Rooted summons (turret, spore pod) do not move.
+- **Companions** (pets, drones, minions): a summon that stays the whole fight. Whoever has
+  a companion skill on the bar starts every fight with it beside them, for free; using the
+  skill calls it back if it fell. It still collapses when its owner goes down. Wingman Drone
+  (Engineer, a combat drone), Loyal Hound (Marksman, an attack hound), Nurse Drone (Medic, a
+  medi-drone) and Bound Thrall (Psion, a risen faithful). Each is a pattern carried by a
+  hostile that walks in with its own companion: the Houndmaster, the Ironmark Operator and
+  Corpsman, and the Blood Priest.
 - **Reactions:** leaving a foe's melee reach provokes an opportunity attack. While the
   party has Neural Siphon slotted, crew **hold their reaction** against a foe that is below
   half HP and still carries a pattern you lack, so an automatic hit never kills a capture.

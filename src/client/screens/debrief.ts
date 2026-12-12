@@ -86,7 +86,7 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
                   { class: 'archive-skills center' },
                   ...result.patterns.map((p) => h('span', { class: `chip ${p.isNew ? 'huntable' : ''}` }, icon(p.skill, 2), getSkill(p.skill).name, p.isNew ? h('span', { class: 'badge new' }, 'NEW') : null)),
                 )
-              : h('p', { class: 'muted' }, 'None siphoned.'),
+              : h('p', { class: 'muted' }, 'None siphoned or captured.'),
             h('h3', null, 'Supplies'),
             Object.keys(result.supplies).length
               ? h(
@@ -96,7 +96,7 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
                 )
               : h('p', { class: 'muted' }, 'Nothing came back to the stores.'),
             h('h3', null, 'Experience'),
-            h('p', null, `+${result.xp} XP for every crew member on the contract.`),
+            h('p', null, `+${result.xp} XP for every crew member on the contract${result.spoilsXp > 0 ? ` (${result.spoilsXp} of it taken as spoils)` : ''}.`),
             crewRows(app.meta, result, result.crew, result.xp),
             ...(result.benchXp > 0
               ? [
@@ -105,11 +105,27 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
                 ]
               : []),
           )
-        : result.xp > 0
+        : result.xp > 0 || result.patterns.length > 0
           ? h(
               'div',
               null,
-              h('p', { class: 'muted' }, 'The escape pods got everyone out. The haul is gone, but what the crew learned in the fights came home.'),
+              h(
+                'p',
+                { class: 'muted' },
+                result.xp > result.spoilsXp
+                  ? 'The escape pods got everyone out. The haul is gone, but what the crew learned in the fights came home.'
+                  : 'The Magpie pulled the crew out. The haul is gone, but the spoils you secured after each fight came home.',
+              ),
+              ...(result.patterns.length
+                ? [
+                    h('h3', null, 'Secured patterns'),
+                    h(
+                      'div',
+                      { class: 'archive-skills center' },
+                      ...result.patterns.map((p) => h('span', { class: `chip ${p.isNew ? 'huntable' : ''}` }, icon(p.skill, 2), getSkill(p.skill).name, p.isNew ? h('span', { class: 'badge new' }, 'NEW') : null)),
+                    ),
+                  ]
+                : []),
               h('h3', null, 'Experience'),
               h('p', null, `+${result.xp} XP for every crew member on the contract.`),
               crewRows(app.meta, result, result.crew, result.xp),

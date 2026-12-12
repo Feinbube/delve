@@ -1,4 +1,5 @@
 import {
+  WHOLE_FIGHT,
   ENEMIES,
   FACTION_NAMES,
   getArtifact,
@@ -107,7 +108,7 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
     case 'artifactTriggered':
       return `  ${name(e.unitId)}'s ${getArtifact(e.artifactId).name} answers.`;
     case 'summoned':
-      return `  ${name(e.ownerId)} calls ${/^[AEIOU]/i.test(name(e.unitId)) ? 'an' : 'a'} ${name(e.unitId)} (${e.turns} turns).`;
+      return `  ${name(e.ownerId)} calls ${/^[AEIOU]/i.test(name(e.unitId)) ? 'an' : 'a'} ${name(e.unitId)} (${e.turns >= WHOLE_FIGHT ? 'for the fight' : `${e.turns} turns`}).`;
     case 'unsummoned':
       return e.reason === 'expired'
         ? `  ${name(e.unitId)} powers down.`
