@@ -544,6 +544,89 @@ export function unitFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph
   return cached(`${spriteKey(unit)}:${flip}:sil:${color}`, () => silhouette(unitSprite(unit, flip), color));
 }
 
+// ---------------------------------------------------------------------------
+// Poses: extra frames derived from each template
+// ---------------------------------------------------------------------------
+
+/**
+ * idle: the template as drawn. breathe: everything above the legs sinks a pixel.
+ * walkA/walkB: one foot lifts. lean: the upper body tips a pixel forward (attacks).
+ * recoil: it tips back (hits). Every pose is padded the same way, so frames line up
+ * at the feet and the centre.
+ */
+export type Pose = 'idle' | 'breathe' | 'walkA' | 'walkB' | 'lean' | 'recoil';
+export const POSES: Pose[] = ['idle', 'breathe', 'walkA', 'walkB', 'lean', 'recoil'];
+
+export function poseRows(rows: string[], pose: Pose): string[] {
+  const width = Math.max(...rows.map((r) => r.length));
+  const g = ['.'.repeat(width + 2), ...rows.map((r) => `.${r.padEnd(width, '.')}.`)].map((r) => r.split(''));
+  const H = g.length;
+  const W = width + 2;
+  const legs = Math.max(2, Math.round((H - 1) * 0.3));
+  const L = H - legs;
+  const mid = Math.floor(W / 2);
+  const out = g.map((r) => [...r]);
+  const at = (x: number, y: number) => g[y]?.[x] ?? '.';
+  switch (pose) {
+    case 'walkA':
+    case 'walkB': {
+      const left = pose === 'walkA';
+      for (let y = L; y < H; y++) for (let x = 0; x < W; x++) if (x < mid === left) out[y]![x] = at(x, y + 1);
+      break;
+    }
+    case 'breathe':
+      for (let y = 1; y <= L; y++) {
+        for (let x = 0; x < W; x++) {
+          const above = at(x, y - 1);
+          if (y < L || above !== '.') out[y]![x] = above;
+        }
+      }
+      out[0] = Array<string>(W).fill('.');
+      break;
+    case 'lean':
+    case 'recoil': {
+      const dx = pose === 'lean' ? 1 : -1;
+      for (let y = 0; y < L; y++) for (let x = 0; x < W; x++) out[y]![x] = at(x - dx, y);
+      break;
+    }
+    case 'idle':
+      break;
+  }
+  return out.map((r) => r.join(''));
+}
+
+function artOf(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): HostileArt {
+  if (drawnAsCrew(unit)) {
+    const d = crewDiscipline(unit);
+    return { rows: CREW_TEMPLATES[d], palette: CREW_PALETTES[d] };
+  }
+  return HOSTILE_ART[unit.sourceId] ?? FALLBACK;
+}
+
+/** The template a unit is drawn from (its rows, before outline and rim light). */
+export function artRows(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): string[] {
+  return artOf(unit).rows;
+}
+
+/** A unit in a pose, facing right (or left when `flip`). */
+export function unitFrame(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>, pose: Pose, flip = false): HTMLCanvasElement {
+  const key = `${spriteKey(unit)}:pose:${pose}`;
+  const base = cached(key, () => {
+    const art = artOf(unit);
+    return buildSprite(poseRows(art.rows, pose), art.palette);
+  });
+  return flip ? cached(`${key}:flip`, () => flipped(base)) : base;
+}
+
+export function frameFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>, pose: Pose, flip: boolean, color: string): HTMLCanvasElement {
+  return cached(`${spriteKey(unit)}:pose:${pose}:${flip}:sil:${color}`, () => silhouette(unitFrame(unit, pose, flip), color));
+}
+
+/** A crew member's class sprite in a pose (the ship hub). */
+export function crewFrame(discipline: Discipline, pose: Pose, flip = false): HTMLCanvasElement {
+  return unitFrame({ faction: 'crew', sourceId: `class:${discipline}`, glyph: DISCIPLINE_DEFS[discipline].glyph }, pose, flip);
+}
+
 const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom']);
 
 /** Floating units hover instead of standing (no shadow contact, bob animation). */

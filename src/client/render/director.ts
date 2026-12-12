@@ -112,6 +112,14 @@ export class Director {
     });
   }
 
+  /** Hold a pose for a moment (real time, scaled by the playback speed). */
+  private pose(id: string, pose: 'lean' | 'recoil', ms: number): void {
+    const u = this.vm.unit(id);
+    if (!u) return;
+    u.pose = pose;
+    u.poseUntil = this.now + ms / this.speed;
+  }
+
   private sfx(id: SfxId | null, at?: Pt, gain?: number): void {
     if (id) this.hooks.sound?.(id, at, gain);
   }
@@ -159,6 +167,8 @@ export class Director {
           fx.ring(from, 3, 14, siphon ? '#c07cff' : '#ff6b5a', 500);
           fx.light(from, 22, siphon ? '#c07cff' : '#ff5a4a', 700, 0.8);
           this.sfx(siphon ? 'siphon' : 'windup', from);
+          const caster = vm.unit(e.unitId);
+          if (caster) caster.casting = e.skillId;
           if (siphon && e.targetUnitId) fx.beam(from, this.unitPt(e.targetUnitId), '#9a4ae0', '#f3c6ff', 900, 'tether');
         });
         this.advance(520);
@@ -170,6 +180,9 @@ export class Director {
           fx.float('INTERRUPTED', '#ffffff', { x: at.x, y: at.y - 8 }, 1100, 12);
           fx.burst(at, ['#ffffff', '#ffe066'], 10, 40, { life: 350 });
           this.sfx('interrupt', at);
+          const caster = vm.unit(e.unitId);
+          if (caster) caster.casting = null;
+          this.pose(e.unitId, 'recoil', 300);
         });
         this.advance(420);
         return;
@@ -195,6 +208,7 @@ export class Director {
         return;
       }
       case 'forcedMove': {
+        this.at(0, () => this.pose(e.unitId, 'recoil', 200));
         this.tween(0, 170, (p) => {
           const u = vm.unit(e.unitId);
           if (!u) return;
@@ -275,6 +289,7 @@ export class Director {
           u.shield = Math.max(0, u.shield - e.shieldLost);
           u.flash = 1;
           u.flashColor = '#ffffff';
+          if (u.state === 'active') this.pose(e.unitId, 'recoil', e.hpLost >= 8 ? 260 : 180);
           const at = this.unitPt(e.unitId);
           if (e.shieldLost > 0) fx.float(`-${e.shieldLost}`, '#62d7ff', { x: at.x - 5, y: at.y });
           if (e.hpLost > 0 || e.shieldLost === 0) fx.float(`-${e.hpLost}`, e.hpLost >= 10 ? '#ff4b4b' : '#ff8a7a', at, 900, 16);
@@ -535,6 +550,7 @@ export class Director {
   }
 
   private lunge(attackerId: string, targetId: string | null, delay: number, toward?: Vec): void {
+    this.at(delay, () => this.pose(attackerId, 'lean', 240));
     this.tween(delay, 220, (p) => {
       const a = this.vm.unit(attackerId);
       if (!a) return;
@@ -569,6 +585,8 @@ export class Director {
     this.at(0, () => {
       const u = this.vm.unit(e.unitId);
       if (u && e.target.x !== Math.round(u.x)) u.facing = e.target.x > u.x ? 1 : -1;
+      if (u) u.casting = null;
+      if (skill.targeting.kind !== 'self') this.pose(e.unitId, 'lean', 200);
       this.sfx(sound, from);
     });
 

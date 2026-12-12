@@ -9,7 +9,7 @@
 import { doorAt, getProp, getTile, type GridMap, type Vec } from '../../core';
 import { textSprite, textWidth } from '../art/font';
 import { cached, canvas, ctx2d, hash2, shade, silhouette } from '../art/pixels';
-import { coverSprite, hovers, propFlash, propSprite, unitFlash, unitSprite } from '../art/sprites';
+import { coverSprite, frameFlash, hovers, propFlash, propSprite, unitFrame, unitSprite, type Pose } from '../art/sprites';
 import { drawGas, drawSurfaces, surfaceLight } from '../art/surfaces';
 import { drawVoid, PLATFORM_LIFT, renderRoom, TILE, type RoomArt, type Theme } from '../art/terrain';
 import { statusColor } from './director';
@@ -425,14 +425,27 @@ export class WorldRenderer {
   }
 
   private unitAnchor(u: UnitView, now: number): { cx: number; feet: number } {
-    const bob = hovers(u) ? Math.round(Math.sin(now / 300 + u.x) * 1.5) - 3 : u.state === 'active' && Math.floor(now / 500 + u.x * 3 + u.y) % 2 === 0 ? -1 : 0;
+    const bob = hovers(u) ? Math.round(Math.sin(now / 300 + u.x) * 1.5) - 3 : 0;
     return { cx: u.x * TILE + TILE / 2 + u.ox, feet: u.y * TILE + TILE - 2 - this.lift(u.x, u.y) + u.oy + bob };
+  }
+
+  /** Which frame to draw: a held pose (attack, hit), a walk step, or idle and breathing. */
+  private poseOf(u: UnitView, now: number): Pose {
+    if (u.state !== 'active') return 'idle';
+    if (u.poseUntil > now) return u.pose;
+    if (hovers(u)) return 'idle';
+    if (u.x !== Math.round(u.x) || u.y !== Math.round(u.y)) return Math.floor(now / 110) % 2 === 0 ? 'walkA' : 'walkB';
+    // Everyone breathes, each on their own beat.
+    let phase = 0;
+    for (let i = 0; i < u.id.length; i++) phase = (phase * 31 + u.id.charCodeAt(i)) % 1500;
+    return (now + phase) % 1500 < 1000 ? 'idle' : 'breathe';
   }
 
   private drawUnit(now: number, u: UnitView, active: boolean, selected: boolean, core: 'ready' | 'carrier' | undefined): void {
     const ctx = this.ctx;
     const flip = u.facing < 0;
-    const sprite = unitSprite(u, flip);
+    const pose = this.poseOf(u, now);
+    const sprite = unitFrame(u, pose, flip);
     const { cx, feet } = this.unitAnchor(u, now);
     const groundY = u.y * TILE + TILE - 3 - this.lift(u.x, u.y);
 
@@ -464,10 +477,11 @@ export class WorldRenderer {
       const h = Math.round(sprite.height * u.scale);
       const X = Math.round(cx - w / 2);
       const Y = Math.round(feet - h);
+      if (u.casting) this.drawCasting(now, u, pose, flip, X, Y, w, h);
       ctx.drawImage(sprite, X, Y, w, h);
       if (u.flash > 0) {
         ctx.globalAlpha = u.alpha * Math.min(1, u.flash * 1.4);
-        ctx.drawImage(unitFlash(u, flip, u.flashColor), X, Y, w, h);
+        ctx.drawImage(frameFlash(u, pose, flip, u.flashColor), X, Y, w, h);
       }
       if (u.statuses.includes('burning') && Math.random() < 0.3) {
         ctx.fillStyle = Math.random() < 0.5 ? '#ffd24a' : '#ff7a2f';
@@ -479,10 +493,29 @@ export class WorldRenderer {
       }
       if (u.statuses.includes('chilled')) {
         ctx.globalAlpha = 0.25 * u.alpha;
-        ctx.drawImage(unitFlash(u, flip, '#9fe8ff'), X, Y, w, h);
+        ctx.drawImage(frameFlash(u, pose, flip, '#9fe8ff'), X, Y, w, h);
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** A unit winding up a telegraphed skill glows and throws off sparks until it fires. */
+  private drawCasting(now: number, u: UnitView, pose: Pose, flip: boolean, X: number, Y: number, w: number, h: number): void {
+    const ctx = this.ctx;
+    const color = u.casting === 'siphon' ? '#c07cff' : u.faction === 'crew' ? '#62d7ff' : '#ff6b5a';
+    const glow = frameFlash(u, pose, flip, color);
+    const pulse = 0.35 + 0.3 * (Math.sin(now / 140) + 1) * 0.5;
+    ctx.globalAlpha = u.alpha * pulse;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) ctx.drawImage(glow, X + dx, Y + dy, w, h);
+    ctx.globalAlpha = u.alpha;
+    ctx.fillStyle = color;
+    for (let i = 0; i < 3; i++) {
+      const t = ((now / 700 + i / 3 + u.x * 0.37) % 1 + 1) % 1;
+      const sx = X + Math.round(((Math.sin(i * 2.1 + u.y) + 1) * 0.5) * (w - 1));
+      ctx.globalAlpha = u.alpha * (1 - t);
+      ctx.fillRect(sx, Math.round(Y + h * 0.7 - t * (h * 0.9)), 1, 1);
+    }
+    ctx.globalAlpha = u.alpha;
   }
 
   private drawUnitHud(now: number, u: UnitView, active: boolean, core: 'ready' | 'carrier' | undefined, hunted: boolean): void {

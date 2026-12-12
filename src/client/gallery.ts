@@ -1,6 +1,6 @@
 /** Dev-only art gallery (npm run dev, then open /gallery.html). Not part of the build. */
 import { CREW, DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
-import { coverSprite, crewSprite, hostileSprite, propSprite } from './art/sprites';
+import { coverSprite, crewFrame, crewSprite, hostileSprite, POSES, propSprite, unitFrame } from './art/sprites';
 import { spriteImg } from './art/pixels';
 
 const root = document.getElementById('app')!;
@@ -27,6 +27,12 @@ for (const faction of ['scavengers', 'synthetics', 'xenos', 'cult', 'hollow'] as
 section('Summons', SUMMONS.map((s) => [s.id, hostileSprite(s.id)]));
 section('Props', PROPS.map((p) => [p.id, propSprite(p.id)]));
 section('Cover', [0, 1, 2].map((i) => [`crate ${i}`, coverSprite(i)]));
+// Animation frames (M4).
+for (const d of ['vanguard', 'medic'] as const) section(`Poses: ${d}`, POSES.map((p) => [p, crewFrame(d, p)]));
+for (const id of ['scav_thug', 'bastion_frame', 'broodling', 'hollow_king']) {
+  const e = ENEMIES.find((x) => x.id === id);
+  if (e) section(`Poses: ${id}`, POSES.map((p) => [p, unitFrame({ faction: 'hostile', sourceId: id, glyph: e.glyph }, p)]));
+}
 
 const extra = (window as unknown as { galleryExtra?: (root: HTMLElement) => void }).galleryExtra;
 extra?.(root);

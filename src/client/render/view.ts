@@ -4,6 +4,7 @@
  * always ends up exactly where the rules are.
  */
 import { vecKey, type CombatState, type CombatUnit, type ExpeditionHostile, type ExpeditionState, type Faction, type GridMap, type UnitState, type Vec } from '../../core';
+import type { Pose } from '../art/sprites';
 import type { SurfaceView } from '../art/surfaces';
 
 export interface UnitView {
@@ -31,6 +32,11 @@ export interface UnitView {
   statuses: string[];
   /** Hidden from drawing (dead and faded). */
   gone: boolean;
+  /** A held pose (attacking, hit) until `poseUntil`; otherwise idle, breathing or walking. */
+  pose: Pose;
+  poseUntil: number;
+  /** The skill this unit is winding up (it glows until it fires or is interrupted). */
+  casting: string | null;
 }
 
 function unitView(u: CombatUnit, prev: UnitView | undefined): UnitView {
@@ -56,6 +62,9 @@ function unitView(u: CombatUnit, prev: UnitView | undefined): UnitView {
     scale: 1,
     statuses: u.statuses.map((s) => s.id),
     gone: u.state === 'dead',
+    pose: 'idle',
+    poseUntil: 0,
+    casting: u.casting?.skillId ?? null,
   };
 }
 
@@ -82,6 +91,9 @@ function hostileView(h: ExpeditionHostile, pos: Vec, prev: Pick<UnitView, 'facin
     scale: 1,
     statuses: [],
     gone: false,
+    pose: 'idle',
+    poseUntil: 0,
+    casting: null,
   };
 }
 
@@ -150,6 +162,9 @@ export class ViewModel {
         scale: 1,
         statuses: [],
         gone: false,
+        pose: 'idle',
+        poseUntil: 0,
+        casting: null,
       });
     }
     for (const h of exp.hostiles) {
