@@ -1,4 +1,4 @@
-import { contractMedgel, CORE_TIERS, MODULES, partySize, SKILLS, type MetaState } from '../../core';
+import { contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
 import { ShipArt, SHIP_H, SHIP_W, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
@@ -7,13 +7,16 @@ import { h } from '../dom';
 import { renderBoard } from './board';
 import { renderCrew } from './crew';
 import { settingsButton } from './settings';
-import { renderArchive, renderShipStatus } from './stations';
+import { renderArchive, renderShipStatus, sealedPanel } from './stations';
 
 export type Station = ShipStation;
 
 /** What the ship picture shows of the save. */
 export function shipLook(meta: MetaState): ShipLook {
+  const livery = meta.captain?.livery ? getLivery(meta.captain.livery) : null;
   return {
+    hull: livery?.hull,
+    trim: livery?.trim,
     crew: meta.roster.map((m) => ({ id: m.id, name: m.name, discipline: m.discipline })),
     core: meta.ship.core,
     plants: meta.ship.plants.length,
@@ -65,8 +68,26 @@ export class ShipScreen implements Screen {
     this.stage.append(c);
 
     const medgel = contractMedgel(meta);
+    const archiveSealed = sealedRoom(meta, 'archive');
     const panel =
-      app.station === 'board' ? renderBoard(app) : app.station === 'crew' ? renderCrew(app) : app.station === 'archive' ? renderArchive(app) : renderShipStatus(app);
+      app.station === 'board'
+        ? renderBoard(app)
+        : app.station === 'crew'
+          ? renderCrew(app)
+          : app.station === 'archive'
+            ? archiveSealed
+              ? sealedPanel('Pattern archive', archiveSealed)
+              : renderArchive(app)
+            : renderShipStatus(app);
+    // The guided first visit: the crew quarters, then the bridge.
+    const guide = firstVisit(meta);
+    const left = meta.captain?.leftBehind ? getCrewSeed(meta.captain.leftBehind).name.split(' ')[0] : null;
+    const guideText =
+      guide === 'crew'
+        ? 'Everyone is level 2 now. Open the crew quarters: spend the first skill points, put the new skill on the bar and check the belt.'
+        : guide === 'board'
+          ? `Now the bridge: take the first contract from the bounty board.${left ? ` It goes back for ${left}.` : ''}`
+          : null;
     this.el = h(
       'div',
       { class: 'screen ship' },
@@ -86,10 +107,25 @@ export class ShipScreen implements Screen {
           res('Modules', `${meta.ship.modules.length}/${MODULES.length}`, 'restored'),
           res('Patterns', String(meta.known.length), 'known'),
         ),
-        h('nav', { class: 'tabs' }, ...TABS.map((t) => h('button', { class: `tab${app.station === t.station ? ' on' : ''}`, onclick: () => app.go(t.station) }, t.label))),
-        settingsButton({ onNewGame: () => app.resetSave() }),
+        h(
+          'nav',
+          { class: 'tabs' },
+          ...TABS.map((t) =>
+            h(
+              'button',
+              {
+                class: `tab${app.station === t.station ? ' on' : ''}${guide === t.station && app.station !== t.station ? ' glow' : ''}${t.station === 'archive' && archiveSealed ? ' sealed' : ''}`,
+                title: t.station === 'archive' && archiveSealed ? `Sealed. ${archiveSealed}` : undefined,
+                onclick: () => app.go(t.station),
+              },
+              t.label,
+            ),
+          ),
+        ),
+        settingsButton({ onNewGame: () => app.openCreator(), onResetHints: () => app.resetHints() }),
       ),
       app.notice ? h('div', { class: 'notice' }, h('span', null, app.notice), h('button', { class: 'small', onclick: () => app.dismissNotice() }, 'OK')) : null,
+      guideText ? h('div', { class: 'guide' }, h('b', null, 'First visit'), h('span', null, guideText)) : null,
       this.stage,
       panel,
     );

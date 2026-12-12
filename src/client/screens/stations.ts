@@ -13,6 +13,7 @@ import {
   MODULES,
   PLANTS,
   rewardSources,
+  sealedRoom,
   SKILLS,
   type Discipline,
 } from '../../core';
@@ -61,6 +62,11 @@ export function renderArchive(app: App): HTMLElement {
   );
 }
 
+/** A room of the hub that is not open yet (captain games): what opens it. */
+export function sealedPanel(title: string, why: string): HTMLElement {
+  return h('section', { class: 'panel' }, h('div', { class: 'sealed-room' }, h('b', null, `${title}: sealed. `), why));
+}
+
 /** Ship systems: core, garden, stores. */
 export function renderShipStatus(app: App): HTMLElement {
   const meta = app.meta;
@@ -86,14 +92,18 @@ export function renderShipStatus(app: App): HTMLElement {
           ? h('p', { class: 'muted' }, `Next: ${next.name} (party of ${next.party}${next.tier >= 5 ? `, +${CORE_V_SHIELD} shield for everyone` : ''}). Power cores are contract rewards.`)
           : h('p', { class: 'muted' }, 'The best core money cannot buy.'),
       ),
-      h(
-        'div',
-        { class: 'ship-card' },
-        h('h3', null, 'Hydroponics'),
-        h('b', null, `${medgel} med-gel per contract`),
-        ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'plant' && r.plant === p.id) }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
-      ),
-      h(
+      sealedRoom(meta, 'hydroponics')
+        ? h('div', { class: 'ship-card' }, h('h3', null, 'Hydroponics'), h('b', null, `${medgel} med-gel per contract`), h('p', { class: 'sealed-room' }, h('b', null, 'Sealed. '), sealedRoom(meta, 'hydroponics')))
+        : h(
+            'div',
+            { class: 'ship-card' },
+            h('h3', null, 'Hydroponics'),
+            h('b', null, `${medgel} med-gel per contract`),
+            ...PLANTS.map((p) => h('p', { class: meta.ship.plants.includes(p.id) ? '' : 'muted', title: foundOn((r) => r.kind === 'plant' && r.plant === p.id) }, `${meta.ship.plants.includes(p.id) ? '✓' : '✗'} ${p.name}: ${p.description}`)),
+          ),
+      sealedRoom(meta, 'modules')
+        ? h('div', { class: 'ship-card' }, h('h3', null, 'Modules'), h('p', { class: 'sealed-room' }, h('b', null, 'Sealed. '), sealedRoom(meta, 'modules')))
+        : h(
         'div',
         { class: 'ship-card' },
         h('h3', null, 'Modules'),

@@ -4,7 +4,7 @@
  */
 import type { CrewId } from '../../core';
 import { drawFace, FACE, tint, type Look } from './faces';
-import { CREW_LOOKS, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from './looks';
+import { crewLook, crewLookKey, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from './looks';
 import { buildSprite, cached, canvas, ctx2d, spriteImg } from './pixels';
 
 function render(look: Look): HTMLCanvasElement {
@@ -41,7 +41,7 @@ export function lookPortrait(look: Look, key: string): HTMLCanvasElement {
 }
 
 export function crewPortrait(id: CrewId): HTMLCanvasElement {
-  return lookPortrait(CREW_LOOKS[id] ?? lookForTemplate('scav_rat', id), `crew:${id}`);
+  return lookPortrait(crewLook(id) ?? lookForTemplate('scav_rat', id), `crew:${crewLookKey(id)}`);
 }
 
 export function templatePortrait(templateId: string, name?: string): HTMLCanvasElement {
@@ -67,6 +67,6 @@ export function portraitImg(src: HTMLCanvasElement, factor: number, head = false
 
 /** Portrait for any combat unit: crew by their id, everyone else by template. */
 export function unitPortrait(u: { faction: string; sourceId: string; name?: string }): HTMLCanvasElement {
-  if (u.faction === 'crew' && CREW_LOOKS[u.sourceId as CrewId]) return crewPortrait(u.sourceId as CrewId);
+  if (u.faction === 'crew' && crewLook(u.sourceId as CrewId)) return crewPortrait(u.sourceId as CrewId);
   return templatePortrait(u.sourceId, u.name && NAMED_HOSTILES[u.name] ? u.name : undefined);
 }

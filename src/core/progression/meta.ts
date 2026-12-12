@@ -44,6 +44,8 @@ export interface Appearance {
   facial: string | null;
   eyewear: string | null;
   mark: string | null;
+  /** Earring, headset or cap. */
+  gear: string | null;
   outfit: string;
   trim: string;
 }

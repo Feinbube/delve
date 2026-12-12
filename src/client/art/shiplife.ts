@@ -6,7 +6,7 @@
  */
 import type { CrewId, Discipline } from '../../core';
 import { textSprite, textWidth } from './font';
-import { CREW_LOOKS } from './looks';
+import { crewLook } from './looks';
 import { buildSprite, cached, flipped, hash2 } from './pixels';
 import { crewColors, crewFrame, crewFrameFlash, type Pose } from './sprites';
 
@@ -242,8 +242,8 @@ function drawSleepers(ctx: CanvasRenderingContext2D, look: LifeLook, now: number
     const p = placeOf(agents.get(m.id)!, now);
     const bunk = p.moving ? undefined : p.spot?.bunk;
     if (!bunk) return;
-    const { main, dark } = crewColors(m.discipline);
-    const face = CREW_LOOKS[m.id];
+    const { main, dark } = crewColors(m.discipline, m.id);
+    const face = crewLook(m.id);
     const breathe = Math.floor(now / 900 + i) % 2;
     // Blanket over a body, head on the pillow.
     ctx.fillStyle = dark;
@@ -280,7 +280,7 @@ function actPose(act: Act, now: number, i: number): Pose {
 function drawMember(ctx: CanvasRenderingContext2D, m: LifeMember, i: number, p: Place, now: number): void {
   const pose: Pose =
     p.moving === 'walk' ? (Math.floor(now / 130) % 2 === 0 ? 'walkA' : 'walkB') : p.moving === 'climb' ? (Math.floor(now / 220) % 2 === 0 ? 'walkA' : 'walkB') : actPose(p.spot!.act, now, i);
-  const sprite = crewFrame(m.discipline, pose, p.face < 0);
+  const sprite = crewFrame(m.discipline, pose, p.face < 0, m.id);
   const X = Math.round(p.x - sprite.width / 2);
   const Y = Math.round(p.floor - sprite.height);
   if (!p.moving || p.moving === 'walk') {
@@ -319,7 +319,7 @@ function drawMember(ctx: CanvasRenderingContext2D, m: LifeMember, i: number, p: 
     case 'study':
       // A glow from the screen on whoever works it.
       ctx.globalAlpha = 0.18 + 0.06 * Math.sin(now / 300 + i);
-      ctx.drawImage(crewFrameFlash(m.discipline, pose, p.face < 0, p.spot.act === 'study' ? '#c07cff' : '#4fd8ff'), X, Y);
+      ctx.drawImage(crewFrameFlash(m.discipline, pose, p.face < 0, p.spot.act === 'study' ? '#c07cff' : '#4fd8ff', m.id), X, Y);
       ctx.globalAlpha = 1;
       break;
     default:

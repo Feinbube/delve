@@ -44,6 +44,8 @@ export interface Scene {
   objectives?: { pos: Vec; kind: 'retrieve' | 'rescue' | 'airlock' }[];
   /** Supply caches the crew has seen and not taken yet. */
   caches?: Vec[];
+  /** Walk-here marks of the prologue's lessons. */
+  marks?: Vec[];
   /** Floor watched by visible hostiles (faint red). */
   sight?: Set<string>;
   /** Tiles that telegraphed wind-ups will hit. */
@@ -136,6 +138,7 @@ export class WorldRenderer {
     if (scene.sight) this.drawSight(now, scene.sight);
     if (scene.telegraphs) this.drawTelegraphs(now, scene.telegraphs);
     this.drawOverlayTiles(now, overlay);
+    if (scene.marks) for (const m of scene.marks) this.drawMark(now, m);
     if (scene.caches) for (const c of scene.caches) this.drawCache(now, c);
     if (scene.objectives) for (const o of scene.objectives) this.drawObjective(now, o.pos, o.kind);
 
@@ -224,6 +227,29 @@ export class WorldRenderer {
   }
 
   /** A small supply crate with a blinking amber lamp. */
+  /** A walk-here mark: pulsing corner brackets on the floor and a bobbing arrow above. */
+  private drawMark(now: number, p: Vec): void {
+    const ctx = this.ctx;
+    const X = p.x * TILE;
+    const Y = p.y * TILE - this.lift(p.x, p.y);
+    const inset = 1 + Math.round((Math.sin(now / 240) + 1) * 1);
+    ctx.fillStyle = Math.floor(now / 400) % 2 === 0 ? '#7fe4ff' : '#4fb8e0';
+    const a = inset;
+    const b = TILE - inset - 1;
+    for (const [cx, cy, dx, dy] of [[a, a, 1, 1], [b, a, -1, 1], [a, b, 1, -1], [b, b, -1, -1]] as const) {
+      ctx.fillRect(X + cx + (dx < 0 ? -2 : 0), Y + cy, 3, 1);
+      ctx.fillRect(X + cx, Y + cy + (dy < 0 ? -2 : 0), 1, 3);
+    }
+    const bob = Math.round(Math.sin(now / 200) * 1.5);
+    const top = Y - 9 + bob;
+    ctx.fillStyle = '#07090f';
+    ctx.fillRect(X + 5, top - 1, 7, 6);
+    ctx.fillStyle = '#7fe4ff';
+    ctx.fillRect(X + 6, top, 5, 1);
+    ctx.fillRect(X + 7, top + 1, 3, 1);
+    ctx.fillRect(X + 8, top + 2, 1, 1);
+  }
+
   private drawCache(now: number, p: Vec): void {
     const ctx = this.ctx;
     const X = p.x * TILE + 3;

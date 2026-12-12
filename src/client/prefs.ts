@@ -2,12 +2,14 @@
 export interface Prefs {
   /** Screen shake on explosions and heavy hits. */
   shake: boolean;
+  /** Tutorial hints during contracts. */
+  hints: boolean;
 }
 
 const KEY = 'delve.prefs';
 
 function load(): Prefs {
-  const defaults: Prefs = { shake: true };
+  const defaults: Prefs = { shake: true, hints: true };
   try {
     const raw = localStorage.getItem(KEY);
     return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Prefs>) } : defaults;

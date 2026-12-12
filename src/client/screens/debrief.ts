@@ -6,10 +6,41 @@ import { crewPortrait, portraitImg, speakerPortrait } from '../art/portraits';
 import { h } from '../dom';
 import { icon } from './combatHud';
 
+/** A prologue chapter's debrief: no XP or haul, just the story and what comes next. */
+function prologueDebrief(app: App, result: ExpeditionResult): HTMLElement {
+  const extracted = result.outcome === 'extracted';
+  const contract = getContract(result.contractId);
+  if (extracted && result.completed) window.setTimeout(() => music.sting('victory'), 600);
+  return h(
+    'div',
+    { class: 'screen debrief' },
+    h(
+      'section',
+      { class: 'panel center' },
+      h('div', { class: 'banner-kicker' }, `Prologue · ${contract.name}`),
+      h('h1', null, !extracted ? 'CREW LOST' : result.completed ? 'CHAPTER COMPLETE' : 'NOT YET'),
+      extracted && result.epilogue?.length
+        ? h('div', { class: 'epilogue' }, ...result.epilogue.map((l) => h('div', { class: 'epi-line' }, portraitImg(speakerPortrait(l.speaker, l.crewId), 2, true), h('p', null, h('b', null, l.speaker), `“${l.line}”`))))
+        : null,
+      h(
+        'p',
+        { class: 'muted' },
+        !extracted
+          ? 'A wipe restarts the chapter. Nothing is lost.'
+          : result.completed
+            ? 'Chapters pay no XP of their own: the prologue ends with everyone at level 2.'
+            : `The chapter needs its main objective: ${contract.objectives.find((o) => o.primary)?.label ?? 'the job'}. Try again.`,
+      ),
+      h('button', { class: 'primary', onclick: () => app.closeDebrief() }, extracted && result.completed ? 'Continue' : 'Back to the chapter'),
+    ),
+  );
+}
+
 export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
   const extracted = result.outcome === 'extracted';
   const contract = getContract(result.contractId);
   music.setMood('hub');
+  if (result.prologue) return prologueDebrief(app, result);
   if (extracted) {
     audio.play('launch');
     if (result.completed) window.setTimeout(() => music.sting('victory'), 900);

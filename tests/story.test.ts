@@ -17,7 +17,7 @@ import {
   type ExpeditionState,
 } from '../src/core';
 
-const APPEARANCE: Appearance = { skin: '#c48e6a', hair: 'crop', hairColor: '#2a1a12', eyes: '#3a2a18', facial: null, eyewear: null, mark: null, outfit: '#4a6a96', trim: '#d08a3a' };
+const APPEARANCE: Appearance = { skin: '#c48e6a', hair: 'crop', hairColor: '#2a1a12', eyes: '#3a2a18', facial: null, eyewear: null, mark: null, gear: null, outfit: '#4a6a96', trim: '#d08a3a' };
 
 function launch(contractId: string, recruits: CrewId[] = []): { exp: ExpeditionState; meta: ReturnType<typeof createNewMeta> } {
   const meta = createNewMeta();

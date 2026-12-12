@@ -5,9 +5,10 @@
  * clients on the board have their own. Pure lookups, so tests can check that every
  * speaker in the game has a face.
  */
-import { CONTRACTS, CREW, getEnemy, getSummon, type CrewId } from '../../core';
+import { CAPTAIN_ID, CONTRACTS, CREW, getEnemy, getSummon, type Appearance, type CareerId, type CrewId } from '../../core';
+import { appearanceKey, appearanceLook } from './captain';
 import type { Eyewear, Facial, Gear, Hair, Look, Mark } from './faces';
-import { hostilePalette } from './sprites';
+import { hostilePalette, setCaptainColors } from './sprites';
 
 const PLATE = { crew: '#1c3a5c', hostile: '#4a1c1c', client: '#4a3a16', ally: '#1c4a3a', void: '#2c1c4a', cult: '#3a1430' };
 
@@ -69,6 +70,24 @@ export const CREW_LOOKS: Record<CrewId, Look> = {
     outfit: '#2f6f80', trim: '#ffe27a', collar: 'coat', plate: PLATE.crew,
   },
 };
+
+/** The captain's look, set from the save (the app calls setCaptainLook whenever it renders). */
+let captain: { look: Look; key: string } | null = null;
+
+export function setCaptainLook(c: { appearance: Appearance; career: CareerId } | null | undefined): void {
+  captain = c ? { look: appearanceLook(c.appearance, c.career), key: appearanceKey(c.appearance, c.career) } : null;
+  setCaptainColors(captain ? { outfit: captain.look.outfit, trim: captain.look.trim } : null);
+}
+
+/** A crew member's look: the hand-made ones, or the captain's from the save. */
+export function crewLook(id: CrewId): Look | undefined {
+  return id === CAPTAIN_ID ? captain?.look : CREW_LOOKS[id];
+}
+
+/** The portrait cache key for a crew member (the captain's changes with their face). */
+export function crewLookKey(id: CrewId): string {
+  return id === CAPTAIN_ID && captain ? `captain:${captain.key}` : id;
+}
 
 /** Clients and other voices on the comms who are not hostiles. */
 const PEOPLE: Record<string, Partial<Look> & { outfit: string; trim: string }> = {
@@ -274,7 +293,7 @@ export type SpeakerLook = { kind: 'crew'; crewId: CrewId } | { kind: 'look'; loo
  * joined), a named hostile, a known client, or a stranger drawn from the name.
  */
 export function lookForSpeaker(speaker: string, crewId?: CrewId): SpeakerLook {
-  if (crewId && CREW_LOOKS[crewId]) return { kind: 'crew', crewId };
+  if (crewId && crewLook(crewId)) return { kind: 'crew', crewId };
   const crew = crewByName.get(speaker);
   if (crew) return { kind: 'crew', crewId: crew };
   const name = ALIASES[speaker] ?? speaker;

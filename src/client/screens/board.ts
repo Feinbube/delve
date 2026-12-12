@@ -12,6 +12,7 @@ import {
   patternsOnSite,
   rewardLabel,
   getSkill,
+  captainsLog,
   type ContractDef,
   type CrewMember,
 } from '../../core';
@@ -51,7 +52,24 @@ export function renderBoard(app: App): HTMLElement {
       ),
     );
   }
-  return h('section', { class: 'panel board' }, h('div', { class: 'board-grid' }, h('div', null, h('h2', null, 'Bounty board'), list), selectedId ? brief(app, getContract(selectedId)) : h('div', null)));
+  return h(
+    'section',
+    { class: 'panel board' },
+    captainLog(app),
+    h('div', { class: 'board-grid' }, h('div', null, h('h2', null, 'Bounty board'), list), selectedId ? brief(app, getContract(selectedId)) : h('div', null)),
+  );
+}
+
+/** The captain's log: first goals after the prologue, ticked off from the save; gone once all are done. */
+function captainLog(app: App): HTMLElement | null {
+  const log = captainsLog(app.meta);
+  if (!log || log.every((i) => i.done)) return null;
+  return h(
+    'div',
+    { class: 'captain-log' },
+    h('h3', null, `Captain's log · ${log.filter((i) => i.done).length}/${log.length}`),
+    h('ul', null, ...log.map((i) => h('li', { class: i.done ? 'done' : '' }, i.label))),
+  );
 }
 
 function brief(app: App, contract: ContractDef): HTMLElement {

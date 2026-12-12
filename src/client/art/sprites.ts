@@ -6,8 +6,8 @@
  * v/w = visor/glint, e = emissive, k = near-black, g/G = metal light/dark, s/S = skin,
  * r/R = red, x/y/z = extra.
  */
-import { DISCIPLINE_DEFS, type CombatUnit, type Discipline } from '../../core';
-import { buildSprite, cached, flipped, silhouette, type Palette } from './pixels';
+import { CAPTAIN_ID, DISCIPLINE_DEFS, type CombatUnit, type Discipline } from '../../core';
+import { buildSprite, cached, flipped, shade, silhouette, type Palette } from './pixels';
 
 // ---------------------------------------------------------------------------
 // Crew
@@ -667,14 +667,48 @@ export function crewDiscipline(unit: Pick<CombatUnit, 'glyph'>): Discipline {
 }
 
 /** A class's uniform colours (main and dark), for things drawn without the sprite. */
-export function crewColors(discipline: Discipline): { main: string; dark: string } {
-  const p = CREW_PALETTES[discipline];
+export function crewColors(discipline: Discipline, id?: string): { main: string; dark: string } {
+  const p = crewPalette(discipline, id === CAPTAIN_ID);
   return { main: p['b'] ?? '#8a96a8', dark: p['a'] ?? '#3a4558' };
 }
 
-export function crewSprite(discipline: Discipline): HTMLCanvasElement {
-  return cached(`crew:${discipline}`, () => buildSprite(CREW_TEMPLATES[discipline], CREW_PALETTES[discipline]));
+export function crewSprite(discipline: Discipline, id?: string): HTMLCanvasElement {
+  const captain = id === CAPTAIN_ID;
+  return cached(`crew:${discipline}${captain ? captainKey() : ''}`, () => buildSprite(CREW_TEMPLATES[discipline], crewPalette(discipline, captain)));
 }
+
+/** The captain wears their own colours over their class's sprite (set from the save). */
+let captainColors: { outfit: string; trim: string } | null = null;
+
+export function setCaptainColors(colors: { outfit: string; trim: string } | null): void {
+  captainColors = colors;
+}
+
+function captainKey(): string {
+  return captainColors ? `:captain:${captainColors.outfit}${captainColors.trim}` : '';
+}
+
+/** Uniform shades and accent letters of each class sprite. */
+const UNIFORM: Record<Discipline, string[]> = { vanguard: ['a', 'b', 'c'], marksman: ['a', 'b', 'c'], engineer: ['a', 'b', 'c'], medic: ['a', 'b', 'c'], psion: ['a', 'b'] };
+const ACCENT: Record<Discipline, string[]> = { vanguard: ['d', 'D'], marksman: ['d'], engineer: ['d', 'D'], medic: ['r'], psion: ['c'] };
+
+function crewPalette(discipline: Discipline, captain: boolean): Palette {
+  const base = CREW_PALETTES[discipline];
+  if (!captain || !captainColors) return base;
+  const { outfit, trim } = captainColors;
+  const pal: Palette = { ...base };
+  const [dark, main, light] = UNIFORM[discipline];
+  if (dark) pal[dark] = shade(outfit, 0.55);
+  if (main) pal[main] = outfit;
+  if (light) pal[light] = shade(outfit, 1.45);
+  const [accent, accentDark] = ACCENT[discipline];
+  if (accent) pal[accent] = trim;
+  if (accentDark) pal[accentDark] = shade(trim, 0.62);
+  return pal;
+}
+
+/** Is this unit the captain (drawn in their own colours)? */
+const isCaptain = (unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean => unit.faction === 'crew' && unit.sourceId === CAPTAIN_ID;
 
 export function hostileSprite(templateId: string): HTMLCanvasElement {
   return cached(`hostile:${templateId}`, () => {
@@ -689,12 +723,12 @@ function drawnAsCrew(unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean {
 }
 
 function spriteKey(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): string {
-  return drawnAsCrew(unit) ? `crew:${crewDiscipline(unit)}` : `hostile:${unit.sourceId}`;
+  return drawnAsCrew(unit) ? `crew:${crewDiscipline(unit)}${isCaptain(unit) ? captainKey() : ''}` : `hostile:${unit.sourceId}`;
 }
 
 /** Sprite for a combat unit, facing right (or left when `flip`). */
 export function unitSprite(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>, flip = false): HTMLCanvasElement {
-  const base = drawnAsCrew(unit) ? crewSprite(crewDiscipline(unit)) : hostileSprite(unit.sourceId);
+  const base = drawnAsCrew(unit) ? crewSprite(crewDiscipline(unit), unit.sourceId) : hostileSprite(unit.sourceId);
   return flip ? cached(`${spriteKey(unit)}:flip`, () => flipped(base)) : base;
 }
 
@@ -756,7 +790,7 @@ export function poseRows(rows: string[], pose: Pose): string[] {
 function artOf(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyph'>): HostileArt {
   if (drawnAsCrew(unit)) {
     const d = crewDiscipline(unit);
-    return { rows: CREW_TEMPLATES[d], palette: CREW_PALETTES[d] };
+    return { rows: CREW_TEMPLATES[d], palette: crewPalette(d, isCaptain(unit)) };
   }
   return HOSTILE_ART[unit.sourceId] ?? FALLBACK;
 }
@@ -780,16 +814,16 @@ export function frameFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyp
   return cached(`${spriteKey(unit)}:pose:${pose}:${flip}:sil:${color}`, () => silhouette(unitFrame(unit, pose, flip), color));
 }
 
-const classUnit = (discipline: Discipline) => ({ faction: 'crew' as const, sourceId: `class:${discipline}`, glyph: DISCIPLINE_DEFS[discipline].glyph });
+const classUnit = (discipline: Discipline, id?: string) => ({ faction: 'crew' as const, sourceId: id === CAPTAIN_ID ? CAPTAIN_ID : `class:${discipline}`, glyph: DISCIPLINE_DEFS[discipline].glyph });
 
-/** A crew member's class sprite in a pose (the ship hub). */
-export function crewFrame(discipline: Discipline, pose: Pose, flip = false): HTMLCanvasElement {
-  return unitFrame(classUnit(discipline), pose, flip);
+/** A crew member's class sprite in a pose (the ship hub). The captain wears their own colours. */
+export function crewFrame(discipline: Discipline, pose: Pose, flip = false, id?: string): HTMLCanvasElement {
+  return unitFrame(classUnit(discipline, id), pose, flip);
 }
 
 /** The same frame as a flat silhouette, for light falling on it. */
-export function crewFrameFlash(discipline: Discipline, pose: Pose, flip: boolean, color: string): HTMLCanvasElement {
-  return frameFlash(classUnit(discipline), pose, flip, color);
+export function crewFrameFlash(discipline: Discipline, pose: Pose, flip: boolean, color: string, id?: string): HTMLCanvasElement {
+  return frameFlash(classUnit(discipline, id), pose, flip, color);
 }
 
 const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom', 'lattice_shardling', 'lattice_resonator', 'the_curator']);

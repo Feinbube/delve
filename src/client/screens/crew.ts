@@ -35,6 +35,8 @@ import {
   type Discipline,
   type SkillId,
   type TreeNode,
+  CAPTAIN_ID,
+  getOrigin,
 } from '../../core';
 import type { App } from '../app';
 import { spriteImg } from '../art/pixels';
@@ -43,6 +45,7 @@ import { crewSprite } from '../art/sprites';
 import { h } from '../dom';
 import { skillMeta } from '../format';
 import { icon } from './combatHud';
+import { openMirror } from './creator';
 
 /** Which bar slot the player is filling (kept across refreshes). */
 let activeSlot: number | null = null;
@@ -82,12 +85,20 @@ function detail(app: App, m: CrewMember): HTMLElement {
   const head = h(
     'div',
     { class: 'crew-head' },
-    h('div', { class: 'crew-faces' }, portraitImg(crewPortrait(m.id), 4, false, 'px face big'), h('div', { class: 'frame' }, spriteImg(crewSprite(m.discipline), 3, 'px'))),
+    h('div', { class: 'crew-faces' }, portraitImg(crewPortrait(m.id), 4, false, 'px face big'), h('div', { class: 'frame' }, spriteImg(crewSprite(m.discipline, m.id), 3, 'px'))),
     h(
       'div',
       { class: 'crew-head-info' },
       h('h2', null, `${m.name} · ${className(m)}`),
       h('p', { class: 'muted' }, m.bio),
+      m.origin
+        ? h(
+            'div',
+            { class: 'captain-row' },
+            h('span', { class: 'card-trait' }, h('span', { class: 'badge' }, getOrigin(m.origin).trait.name), ` ${getOrigin(m.origin).trait.description}`),
+            app.meta.captain && m.id === CAPTAIN_ID ? h('button', { class: 'small', title: 'Change your name and face', onclick: () => openMirror(app) }, 'Mirror') : null,
+          )
+        : null,
       h(
         'div',
         { class: 'xp' },

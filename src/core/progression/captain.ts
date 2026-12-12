@@ -16,10 +16,13 @@ import {
   DEFAULT_BELTS,
   getBreak,
   getCareer,
+  getContract,
+  getNode,
   getOrigin,
   getRepair,
   getTree,
   PROLOGUE_XP,
+  STARTER_SKILLS,
   STARTING_SUPPLIES,
   type BreakId,
   type CareerId,
@@ -30,7 +33,7 @@ import {
   type RepairId,
 } from '../content';
 import type { CrewId, SkillId } from '../types';
-import { autoFillBar } from './crew';
+import { autoFillBar, barSkills, spentPoints } from './crew';
 import { createNewMeta, newCrewMember, type Appearance, type CaptainRecord, type CrewMember, type MetaState } from './meta';
 
 export const CAPTAIN_ID: CrewId = 'captain';
@@ -219,4 +222,79 @@ export function hintSeen(meta: MetaState, key: string): boolean {
 
 export function markHintSeen(meta: MetaState, key: string): void {
   if (!hintSeen(meta, key)) (meta.seenHints ??= []).push(key);
+}
+
+/** The mirror in the crew quarters: a new name or face for the captain. */
+export function updateCaptain(meta: MetaState, patch: { name?: string; appearance?: Appearance }): void {
+  const c = meta.captain;
+  if (!c) throw new Error('No captain aboard');
+  if (patch.name !== undefined) {
+    c.name = cleanName(patch.name);
+    const member = meta.roster.find((m) => m.id === CAPTAIN_ID);
+    if (member) member.name = c.name;
+  }
+  if (patch.appearance) c.appearance = { ...patch.appearance };
+}
+
+// ---------------------------------------------------------------------------
+// The first hour aboard
+// ---------------------------------------------------------------------------
+
+export type LogItemId = 'points' | 'bar' | 'contract' | 'capture' | 'unlock' | 'implant' | 'module';
+
+export interface LogItem {
+  id: LogItemId;
+  label: string;
+  done: boolean;
+}
+
+const starterSkills = new Set(STARTER_SKILLS);
+
+/** Has any contract from the board (not a prologue chapter) been launched? */
+function tookContract(meta: MetaState): boolean {
+  return Object.entries(meta.contracts).some(([id, r]) => r.attempts > 0 && !getContract(id).prologue);
+}
+
+/**
+ * The captain's log: first goals for the hours after the prologue. Items tick themselves
+ * from the save. Null for saves without a captain or while the prologue runs.
+ */
+export function captainsLog(meta: MetaState): LogItem[] | null {
+  if (!meta.captain || inPrologue(meta)) return null;
+  const crew = meta.roster;
+  return [
+    { id: 'points', label: 'Spend a skill point in the crew quarters', done: crew.some((m) => spentPoints(m) > 0) },
+    { id: 'bar', label: 'Put a new skill on someone\'s bar', done: crew.some((m) => barSkills(m.bar).some((id) => !starterSkills.has(id))) },
+    { id: 'contract', label: 'Take a contract from the bounty board', done: tookContract(meta) },
+    { id: 'capture', label: 'Bring home a new pattern (siphon a carrier, extract alive)', done: meta.known.some((id) => !starterSkills.has(id)) },
+    { id: 'unlock', label: 'Unlock a tree node with a pattern, a rune or psi', done: crew.some((m) => m.nodes.some((n) => getNode(n).key !== undefined)) },
+    { id: 'implant', label: 'Install an implant in the workshop', done: crew.some((m) => m.implants.length > 0) },
+    { id: 'module', label: 'Restore a ship module', done: meta.ship.modules.length > 0 },
+  ];
+}
+
+/** Rooms of the hub that open as they first matter (captain games only). */
+export type SealedRoom = 'archive' | 'hydroponics' | 'modules';
+
+/** Why a room is still sealed, or null once it is open. Saves without a captain have every room open. */
+export function sealedRoom(meta: MetaState, room: SealedRoom): string | null {
+  if (!meta.captain) return null;
+  switch (room) {
+    case 'archive':
+      return meta.known.some((id) => !starterSkills.has(id)) ? null : 'Opens with your first new pattern or schematic: siphon a carrier below half HP and extract alive.';
+    case 'hydroponics':
+      return meta.ship.plants.length > 0 ? null : 'Opens with your first plant: some contracts pay seeds and cuttings.';
+    case 'modules':
+      return meta.ship.modules.length > 0 ? null : 'Opens with your first module: some contracts pay salvage that restores a room.';
+  }
+}
+
+/**
+ * The guided first visit after the prologue: the crew quarters first (spend the first
+ * points), then the bridge (take a contract). Null once a contract was taken, and for
+ * saves without a captain.
+ */
+export function firstVisit(meta: MetaState): 'crew' | 'board' | null {
+  if (!meta.captain || inPrologue(meta) || tookContract(meta)) return null;
+  return meta.roster.some((m) => spentPoints(m) > 0) ? 'board' : 'crew';
 }

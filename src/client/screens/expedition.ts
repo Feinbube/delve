@@ -56,6 +56,7 @@ import { NAMED_HOSTILES } from '../art/looks';
 import { crewPortrait, portraitImg, speakerPortrait, templatePortrait } from '../art/portraits';
 import { ROOM_FLOORS, THEMES, TILE } from '../art/terrain';
 import { append, clear, h } from '../dom';
+import { prefs } from '../prefs';
 import { skillMeta } from '../format';
 import { Director } from '../render/director';
 import { Effects } from '../render/fx';
@@ -117,6 +118,7 @@ export class ExpeditionScreen implements Screen {
   private readonly foot = h('div', { class: 'exp-foot' });
   private readonly toasts = h('div', { class: 'toasts' });
   private readonly hintBox = h('div', { class: 'hint hidden' });
+  private readonly hintQueue: string[] = [];
   private readonly parleyBox = h('div', { class: 'parley hidden' });
   /** Story lines over comms, one at a time. */
   private readonly comms = h('div', { class: 'comms hidden', title: 'Click to skip' });
@@ -405,12 +407,16 @@ export class ExpeditionScreen implements Screen {
       objectives.push({ pos: o.pos, kind: def.kind === 'rescue' ? 'rescue' : 'retrieve' });
     }
     const caches = (exp.caches ?? []).filter((c) => !c.taken && this.explored[c.pos.y * exp.map.width + c.pos.x] === 1).map((c) => c.pos);
+    // Walk-here marks (prologue sites): the next one not yet reached, once it has been seen.
+    const next = (exp.marks ?? []).find((m) => !m.reached);
+    const marks = !this.hud && next && this.explored[next.pos.y * exp.map.width + next.pos.x] === 1 ? [next.pos] : [];
     return {
       fog: this.fog,
       view: this.viewRect(),
       labels,
       objectives,
       caches,
+      marks,
       ...(this.hud ? { telegraphs: this.hud.telegraphs() } : this.showSight ? { sight: this.sight } : {}),
     };
   }
@@ -556,6 +562,7 @@ export class ExpeditionScreen implements Screen {
       }
       if (view) continue;
       this.vm.showHostile(hst, at);
+      if (hst.route?.kind === 'patrol') this.hint('patrol');
       if (!this.announced.has(hst.id)) {
         this.announced.add(hst.id);
         this.toast(`${hst.name} ahead.`, 'info');
@@ -563,6 +570,12 @@ export class ExpeditionScreen implements Screen {
     }
     const objectiveSeen = exp.objectives.some((o) => o.pos && !o.done && seen.has(o.pos.y * exp.map.width + o.pos.x));
     if (objectiveSeen) this.hint('objective');
+    const doorSeen = Object.entries(exp.map.doors ?? {}).some(([key, d]) => {
+      if (d.open) return false;
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      return seen.has(y * exp.map.width + x);
+    });
+    if (doorSeen) this.hint('door');
   }
 
   private exploreEvent(e: ExploreEvent): void {
@@ -613,6 +626,14 @@ export class ExpeditionScreen implements Screen {
         const hst = this.exp.hostiles.find((x) => x.id === e.hostileId);
         if (hst) this.fx.float('?', '#ffd24a', { x: hst.pos.x * TILE + 8, y: hst.pos.y * TILE - 6 }, 1100, 10);
         this.sound('parley', hst ? this.tilePt(hst.pos) : undefined);
+        this.hint('parley');
+        return;
+      }
+      case 'reached': {
+        const mark = this.exp.marks?.[e.mark];
+        if (mark) this.fx.ring({ x: mark.pos.x * TILE + 8, y: mark.pos.y * TILE + 8 }, 2, 14, '#7fe4ff', 500);
+        this.sound('tick');
+        this.hint('reach', e.mark);
         return;
       }
       case 'parleyed': {
@@ -650,6 +671,7 @@ export class ExpeditionScreen implements Screen {
         this.fx.ring({ x: c.pos.x * TILE + 8, y: c.pos.y * TILE + 8 }, 2, 12, '#f0a04a', 500);
         this.fx.float(`+${e.count} ${item.name.toUpperCase()}`, '#f0a04a', { x: c.pos.x * TILE + 8, y: c.pos.y * TILE }, 1100, 10);
         this.sound('pickup', this.tilePt(c.pos));
+        this.hint('supplied');
         return;
       }
       default:
@@ -1116,24 +1138,35 @@ export class ExpeditionScreen implements Screen {
   // Messages
   // -------------------------------------------------------------------------
 
-  private hint(on: HintTrigger): void {
+  /**
+   * Show the contract's hints for a trigger (each once per save, unless hints are off in
+   * Settings). Several at once queue up behind the box's button.
+   */
+  private hint(on: HintTrigger, mark?: number): void {
     const tutorial = this.contract.tutorial;
-    if (!tutorial) return;
+    if (!tutorial || !prefs.hints) return;
     tutorial.hints.forEach((hint, i) => {
-      if (hint.on !== on) return;
+      if (hint.on !== on || (hint.mark !== undefined && hint.mark !== mark)) return;
       const key = `${this.contract.id}:${i}`;
-      if (this.app.hintsShown.has(key)) return;
-      this.app.hintsShown.add(key);
-      this.showHint(hint.text);
+      if (this.app.hintSeen(key)) return;
+      this.app.markHint(key);
+      this.hintQueue.push(hint.text);
     });
+    if (this.hintQueue.length > 0 && this.hintBox.classList.contains('hidden')) this.nextHint();
   }
 
-  private showHint(text: string): void {
+  private nextHint(): void {
+    const text = this.hintQueue.shift();
     clear(this.hintBox);
+    if (text === undefined) {
+      this.hintBox.classList.add('hidden');
+      return;
+    }
+    const more = this.hintQueue.length;
     append(this.hintBox, [
       h('div', { class: 'hint-kicker' }, `Lesson · ${this.contract.tutorial?.lesson ?? ''}`),
       h('p', null, text),
-      h('button', { class: 'small', onclick: () => this.hintBox.classList.add('hidden') }, 'Got it'),
+      h('button', { class: 'small', onclick: () => this.nextHint() }, more > 0 ? `Next (${more} more)` : 'Got it'),
     ]);
     this.hintBox.classList.remove('hidden');
   }

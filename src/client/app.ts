@@ -1,22 +1,42 @@
 import {
+  beginLifePath,
+  CAPTAIN_ID,
+  chooseBreak,
+  chooseCompanion,
+  chooseShip,
   FINALE,
   applyResult,
+  hintSeen,
+  inPrologue,
+  markHintSeen,
   partySize,
+  quickStart,
   recordLaunch,
   startExpedition,
+  type BreakId,
+  type CaptainInput,
   type ContractId,
   type CrewId,
   type ExpeditionResult,
   type ExpeditionState,
+  type LifePath,
+  type LiveryId,
   type MetaState,
+  type RepairId,
 } from '../core';
+import { setCaptainLook } from './art/looks';
 import { clear } from './dom';
 import { loadExpedition, loadMeta, saveExpedition, saveMeta, wipeSave } from './save';
+import { CreatorScreen } from './screens/creator';
 import { renderDebrief } from './screens/debrief';
 import { renderEnding } from './screens/ending';
 import { ExpeditionScreen } from './screens/expedition';
+import { PrologueScreen } from './screens/prologue';
 import { ShipScreen, type Station } from './screens/ship';
 import { TitleScreen } from './screens/title';
+
+/** A choice made on a prologue scene. */
+export type PrologueChoice = { step: 'break'; break: BreakId } | { step: 'companion'; companion: CrewId } | { step: 'ship'; livery: LiveryId; repair: RepairId };
 
 export interface Screen {
   el: HTMLElement;
@@ -24,8 +44,9 @@ export interface Screen {
 }
 
 /**
- * Top-level controller. Owns the save and routes to a screen: the Magpie (hub with its
- * stations), an expedition in progress, or the debrief after one.
+ * Top-level controller. Owns the save and routes to a screen: the title, the creator, the
+ * prologue's scenes, an expedition in progress, the debrief after one, or the Magpie (hub
+ * with its stations).
  */
 export class App {
   meta: MetaState;
@@ -43,6 +64,10 @@ export class App {
   title = true;
   /** The ending shows after the finale's debrief. */
   ending = false;
+  /** The creator is open (a new game). */
+  creator = false;
+  /** No save was found: the title's Start opens the creator. */
+  fresh: boolean;
   private screen: Screen | null = null;
   private lastKind = '';
 
@@ -50,6 +75,7 @@ export class App {
     const loaded = loadMeta();
     this.meta = loaded.meta;
     this.notice = loaded.notice;
+    this.fresh = loaded.fresh;
     if (this.exp && this.exp.contractId === undefined) this.exp = null;
     this.crewId = this.meta.roster[0]?.id ?? null;
     this.resetParty();
@@ -69,9 +95,22 @@ export class App {
     this.persist();
     this.screen?.dispose?.();
     clear(this.root);
+    setCaptainLook(this.meta.captain);
     this.screen = this.buildScreen();
     // Fade in when the kind of screen changes, not on every re-render within one.
-    const kind = this.title ? 'title' : this.result ? 'debrief' : this.ending ? 'ending' : this.exp ? 'expedition' : 'ship';
+    const kind = this.title
+      ? 'title'
+      : this.creator
+        ? 'creator'
+        : this.result
+          ? 'debrief'
+          : this.ending
+            ? 'ending'
+            : this.exp
+              ? 'expedition'
+              : inPrologue(this.meta)
+                ? `prologue:${this.meta.prologue?.step}`
+                : 'ship';
     if (kind !== this.lastKind) this.screen.el.classList.add('screen-enter');
     this.lastKind = kind;
     this.root.append(this.screen.el);
@@ -79,9 +118,11 @@ export class App {
 
   private buildScreen(): Screen {
     if (this.title) return new TitleScreen(this);
+    if (this.creator) return new CreatorScreen(this);
     if (this.result) return { el: renderDebrief(this, this.result) };
     if (this.ending) return { el: renderEnding(this) };
     if (this.exp) return new ExpeditionScreen(this, this.exp);
+    if (inPrologue(this.meta)) return new PrologueScreen(this);
     return new ShipScreen(this);
   }
 
@@ -117,6 +158,11 @@ export class App {
     this.result = null;
     // Freshly recruited crew and bigger cores change who can come along.
     this.resetParty();
+    if (result?.prologue) {
+      // Back to the prologue's next scene (or the same chapter after a wipe).
+      this.refresh();
+      return;
+    }
     if (result?.completed && result.contractId === FINALE) {
       this.ending = true;
       this.station = 'board';
@@ -140,17 +186,78 @@ export class App {
     this.refresh();
   }
 
-  resetSave(): void {
+  /** New game: the creator. The old save stays until the creator is finished. */
+  openCreator(): void {
     this.title = false;
+    this.creator = true;
+    this.refresh();
+  }
+
+  closeCreator(): void {
+    this.creator = false;
+    this.title = true;
+    this.refresh();
+  }
+
+  /** The creator is done: a new save at Chapter 1. */
+  beginLifePath(input: CaptainInput): void {
+    this.replaceSave(beginLifePath(input));
+  }
+
+  /** The quick start: a new save at the hub, the same as playing the prologue through. */
+  quickStart(path: LifePath): void {
+    this.replaceSave(quickStart(path));
+    this.station = 'crew';
+    this.crewId = CAPTAIN_ID;
+    this.refresh();
+  }
+
+  /** A choice on a prologue scene: the break, the first crewmate, the ship. */
+  prologueChoice(choice: PrologueChoice): void {
+    if (choice.step === 'break') chooseBreak(this.meta, choice.break);
+    else if (choice.step === 'companion') chooseCompanion(this.meta, choice.companion);
+    else {
+      chooseShip(this.meta, choice.livery, choice.repair);
+      // The guided first visit starts in the crew quarters.
+      this.station = 'crew';
+      this.crewId = CAPTAIN_ID;
+    }
+    this.resetParty();
+    this.refresh();
+  }
+
+  private replaceSave(meta: MetaState): void {
     wipeSave();
-    this.meta = loadMeta().meta;
+    this.meta = meta;
+    this.fresh = false;
+    this.notice = null;
     this.exp = null;
     this.result = null;
+    this.ending = false;
+    this.creator = false;
+    this.title = false;
     this.contractId = null;
-    this.crewId = this.meta.roster[0]?.id ?? null;
+    this.crewId = meta.roster[0]?.id ?? null;
     this.station = 'board';
     this.hintsShown.clear();
     this.resetParty();
     this.refresh();
+  }
+
+  /** Has this tutorial hint been shown (this visit, or ever on this save)? */
+  hintSeen(key: string): boolean {
+    return this.hintsShown.has(key) || hintSeen(this.meta, key);
+  }
+
+  markHint(key: string): void {
+    this.hintsShown.add(key);
+    markHintSeen(this.meta, key);
+  }
+
+  /** Settings: show every hint again. */
+  resetHints(): void {
+    this.hintsShown.clear();
+    this.meta.seenHints = [];
+    this.persist();
   }
 }

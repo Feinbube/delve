@@ -1,6 +1,6 @@
 /**
- * The settings panel: sound volumes and mute, screen shake, help, and (in the hub) a new
- * game. Opened from a small button in the title, hub and expedition headers; closes on
+ * The settings panel: sound volumes and mute, screen shake, tutorial hints, help, and (in
+ * the hub) a new game. Opened from a small button in the title, hub and expedition headers; closes on
  * Escape or a click outside.
  */
 import { audio, type AudioSettings } from '../audio/engine';
@@ -9,8 +9,10 @@ import { prefs, setPrefs } from '../prefs';
 import { showHelp } from './help';
 
 export interface SettingsOptions {
-  /** Offer "New game" (wipes the save after a confirmation). */
+  /** Offer "New game" (the creator; the save is replaced once it is finished). */
   onNewGame?: () => void;
+  /** Offer "Show hints again" (forget which tutorial hints were seen on this save). */
+  onResetHints?: () => void;
 }
 
 let open: HTMLElement | null = null;
@@ -75,6 +77,27 @@ function panel(anchor: HTMLElement, opts: SettingsOptions): HTMLElement {
       h('span', null, 'Screen shake'),
       h('span', null),
     ),
+    h('h4', null, 'Tutorial'),
+    h(
+      'label',
+      { class: 'set-row check' },
+      h('input', { type: 'checkbox', checked: prefs.hints, onchange: (ev: Event) => setPrefs({ hints: (ev.target as HTMLInputElement).checked }) }),
+      h('span', null, 'Show hints in contracts'),
+      h('span', null),
+    ),
+    opts.onResetHints
+      ? h(
+          'button',
+          {
+            class: 'small',
+            onclick: (ev: Event) => {
+              opts.onResetHints?.();
+              (ev.target as HTMLButtonElement).textContent = 'Hints will show again';
+            },
+          },
+          'Show hints again',
+        )
+      : null,
     h(
       'div',
       { class: 'set-actions' },
@@ -96,7 +119,7 @@ function panel(anchor: HTMLElement, opts: SettingsOptions): HTMLElement {
             {
               class: 'small danger',
               onclick: () => {
-                if (!window.confirm('Start over with a fresh crew? Everything is lost.')) return;
+                if (!window.confirm('Start a new game? You make a new captain. The current save is replaced once you finish the creator.')) return;
                 closePanel();
                 opts.onNewGame?.();
               },

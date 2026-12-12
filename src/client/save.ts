@@ -28,16 +28,19 @@ export interface Loaded {
   meta: MetaState;
   /** Set when an old save was found and retired. */
   notice: string | null;
+  /** No current save was found (a first visit, or an old save was retired). */
+  fresh: boolean;
 }
 
 export function loadMeta(): Loaded {
   const meta = read<unknown>(META_KEY);
-  if (isCurrentSave(meta)) return { meta: normalizeMeta(meta), notice: null };
+  if (isCurrentSave(meta)) return { meta: normalizeMeta(meta), notice: null, fresh: false };
   const old = OLD_KEYS.some((k) => read(k) !== null);
   for (const k of OLD_KEYS) write(k, null);
   return {
     meta: createNewMeta(),
-    notice: old ? 'Delve has changed a lot since your last visit: contracts, skill trees and levels replace the old decks. Your old save was retired and a fresh crew is aboard the Magpie.' : null,
+    notice: old ? 'Delve has changed a lot since your last visit: contracts, skill trees and levels replace the old decks. Your old save was retired.' : null,
+    fresh: true,
   };
 }
 

@@ -34,6 +34,9 @@ export interface ShipLook {
   implants: number;
   runes: number;
   psi: number;
+  /** Livery: hull plating and trim (name, stripes). The default is the Magpie's black and gold. */
+  hull?: string;
+  trim?: string;
 }
 
 const UPPER = { top: 50, floor: 88 };
@@ -235,21 +238,24 @@ function renderHull(look: ShipLook): HTMLCanvasElement {
     [70, 140],
     [40, 126],
   ];
+  // Livery: the plating is a dark shade of the hull colour, rivets and the rail the colour itself.
+  const plate = look.hull ?? '#3a4458';
+  const trim = look.trim ?? '#e0b030';
   poly(hull.map(([x, y]) => [x - 1, y - 1] as [number, number]), '#07090f');
-  poly(hull, '#1b2230');
+  poly(hull, shade(plate, 0.47));
   // Plating seams and rivets.
-  for (let x = 70; x < 360; x += 24) px(x, 40, 1, 100, '#141a26');
+  for (let x = 70; x < 360; x += 24) px(x, 40, 1, 100, shade(plate, 0.36));
   for (let x = 74; x < 360; x += 8) {
-    px(x, 42, 1, 1, '#3a4558');
-    px(x, 137, 1, 1, '#3a4558');
+    px(x, 42, 1, 1, plate);
+    px(x, 137, 1, 1, plate);
   }
-  px(62, 39, 298, 2, '#3a4558');
+  px(62, 39, 298, 2, plate);
   px(70, 139, 290, 1, '#0b0f17');
   // Name on the hull.
-  const name = textSprite('MAGPIE', '#e0b030');
+  const name = textSprite('MAGPIE', trim);
   ctx.drawImage(name, 300 - textWidth('MAGPIE') / 2, 132);
   // Hazard stripes on the stern block.
-  for (let y = 54; y < 116; y += 6) px(372, y, 4, 3, '#e0b030');
+  for (let y = 54; y < 116; y += 6) px(372, y, 4, 3, trim);
   // Engine nozzles.
   for (let i = 0; i < 3; i++) {
     px(396, 68 + i * 18, 10, 9, '#2a3242');
