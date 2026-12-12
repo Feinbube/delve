@@ -133,7 +133,7 @@ export class WorldRenderer {
     const shake = fx.shake();
     ctx.translate(shake.x, shake.y);
 
-    drawVoid(ctx, map, now, view);
+    drawVoid(ctx, map, now, view, this.theme.biome);
     ctx.drawImage(this.room.background, view.x, view.y, view.w, view.h, view.x, view.y, view.w, view.h);
     drawSurfaces(ctx, map, vm.surfaces, now);
     if (scene.sight) this.drawSight(now, scene.sight);

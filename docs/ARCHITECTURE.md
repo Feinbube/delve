@@ -179,8 +179,10 @@ originals for the way back. It holds words only, so the rules stay deterministic
 Fantasy text comes from hand-written text by id, then fantasy names by id (also swapped
 inside other text), then the glossary. The client runs the same glossary over the page's
 own words (`settingText.ts`); `data-keep-words` opts an element out.
-Fantasy art lives in `art/fantasy.ts` (class sprites, foe palettes, stone dungeon themes),
-`art/inn.ts` (the hub as an inn on a dusk landscape) and `fantasy.css` (`body.fantasy`).
+Fantasy art lives in `art/fantasy.ts` (class sprites, foe palettes, faction banner colours),
+`art/biomes.ts` (six site biomes: castle dungeon, dwarven fortress, mushroom cave, dark forest
+roots, sunken temple, crystal caverns; `biomeFor(faction, seed)` picks one per site, art only),
+`art/caravan.ts` (the hub as two road-wagons on a dusk road) and `fantasy.css` (`body.fantasy`).
 Canvases are cached per setting (`pixels.ts`). Sound is not themed yet.
 
 ### Save data

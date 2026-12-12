@@ -6,7 +6,7 @@
  * burns brighter, the archive's shelves fill with patterns.
  */
 import { currentSetting, type CoreTier } from '../../core';
-import { InnArt } from './inn';
+import { CaravanArt } from './caravan';
 import { textSprite, textWidth } from './font';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 import { drawLife, LADDER_X, type LifeMember } from './shiplife';
@@ -392,5 +392,5 @@ export interface HubArt {
 }
 
 export function hubArt(look: ShipLook): HubArt {
-  return currentSetting() === 'fantasy' ? new InnArt(look) : new ShipArt(look);
+  return currentSetting() === 'fantasy' ? new CaravanArt(look) : new ShipArt(look);
 }

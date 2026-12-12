@@ -5,6 +5,7 @@
  * Each faction's deck gets its own palette and decals.
  */
 import { currentSetting, getTile, type EnemyFaction, type GridMap, type TileKind, type Vec } from '../../core';
+import { BIOME_THEMES, biomeFloor, biomeFor, biomePlatform, biomeWallFace, biomeWallTop, drawBiomeVoid, type Biome } from './biomes';
 import { FANTASY_ROOM_FLOORS, FANTASY_THEMES } from './fantasy';
 import { canvas, ctx2d, hash2, shade } from './pixels';
 
@@ -22,6 +23,8 @@ export interface Theme {
   light: string;
   decal: string;
   ambient: string;
+  /** Fantasy only: which place the site is drawn as. */
+  biome?: Biome;
 }
 
 export const THEMES: Record<EnemyFaction, Theme> = {
@@ -60,6 +63,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
   };
 
   const fantasy = currentSetting() === 'fantasy';
+  const biome: Biome = theme.biome ?? 'castle';
 
   /** Fantasy: flagstones of two or three slabs, mortar between, a little moss and straw. */
   const flagstone = (tx: number, ty: number, base: string) => {
@@ -96,7 +100,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
   };
 
   const floor = (tx: number, ty: number, base: string) => {
-    if (fantasy) return flagstone(tx, ty, base);
+    if (fantasy) return biome === 'castle' ? flagstone(tx, ty, base) : biomeFloor(px, biome, tx, ty, base, seed, theme, lights);
     const X = tx * TILE;
     const Y = ty * TILE;
     const r = hash2(tx, ty, seed);
@@ -135,14 +139,8 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     const front = kindAt(map, tx, ty + 1) !== 'platform';
     const top = front ? TILE - PLATFORM_LIFT - 1 : TILE;
     px(X, Y, tone, TILE, top);
-    if (fantasy) {
-      // Timber boards with grain and nail heads.
-      for (let i = 0; i < TILE; i += 4) {
-        px(X, Y + i, shade(tone, 0.7), TILE, 1);
-        px(X + Math.floor(hash2(tx, ty * 4 + i, seed + 8) * 12), Y + i + 2, shade(tone, 0.85), 4, 1);
-        px(X + ((i * 5 + tx * 7) % 14) + 1, Y + i + 1, shade(tone, 1.4));
-      }
-    } else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.2), 1, 1);
+    if (fantasy) biomePlatform(px, biome, tx, ty, X, Y, tone, top, seed);
+    else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) px(X + 2 + i * 4 + (j % 2) * 2, Y + 2 + j * 3, shade(tone, 1.2), 1, 1);
     if (kindAt(map, tx, ty - 1) !== 'platform') px(X, Y, shade(tone, 1.4), TILE, 1);
     if (kindAt(map, tx - 1, ty) !== 'platform') px(X, Y, shade(tone, 1.25), 1, top);
     if (kindAt(map, tx + 1, ty) !== 'platform') px(X + TILE - 1, Y, shade(tone, 0.65), 1, top);
@@ -168,7 +166,9 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     px(X + 3, Y + 3, shade(top, 0.8), TILE - 6, TILE - 6);
     px(X + 3, Y + 3, shade(top, 0.62), TILE - 6, 1);
     px(X + 3, Y + TILE - 4, shade(top, 1.15), TILE - 6, 1);
-    if (fantasy) {
+    if (fantasy && biomeWallTop(px, biome, tx, ty, top, seed)) {
+      // The biome drew it.
+    } else if (fantasy) {
       // Rubble-filled wall top: a few stones catch the light.
       for (let i = 0; i < 4; i++) px(X + 2 + Math.floor(hash2(tx, ty, seed + 92 + i) * 11), Y + 2 + Math.floor(hash2(tx, ty, seed + 96 + i) * 11), shade(top, 1.6), 2, 1);
     } else {
@@ -191,6 +191,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
     px(X, Y + TILE - 3, shade(face, 0.6), TILE, 3);
     px(X, Y + TILE - 3, shade(face, 1.2), TILE, 1);
     const r = hash2(tx, ty, seed + 7);
+    if (fantasy && biomeWallFace(px, biome, tx, ty, face, faceY, seed, theme, lights)) return;
     if (fantasy) {
       // Stone courses, then a torch, a banner, an arrow slit or a timber post.
       for (let row = 0; row < 3; row++) {
@@ -298,7 +299,7 @@ export function renderRoom(map: GridMap, theme: Theme, seed = 0, floorAt?: (x: n
 }
 
 /** Animated starfield for open space and hull breaches (drawn under the room background). */
-export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: number, view?: { x: number; y: number; w: number; h: number }): void {
+export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: number, view?: { x: number; y: number; w: number; h: number }, biome: Biome = 'castle'): void {
   const x0 = view ? Math.max(0, Math.floor(view.x / TILE) - 1) : 0;
   const y0 = view ? Math.max(0, Math.floor(view.y / TILE) - 1) : 0;
   const x1 = view ? Math.min(map.width - 1, Math.ceil((view.x + view.w) / TILE) + 1) : map.width - 1;
@@ -309,21 +310,7 @@ export function drawVoid(ctx: CanvasRenderingContext2D, map: GridMap, now: numbe
       const X = tx * TILE;
       const Y = ty * TILE;
       if (currentSetting() === 'fantasy') {
-        // A chasm: black depth, drifting embers and a breath of mist.
-        ctx.fillStyle = '#060405';
-        ctx.fillRect(X, Y, TILE, TILE);
-        if (hash2(tx >> 2, ty >> 2, 301) < 0.3) {
-          ctx.fillStyle = 'rgba(90,60,40,0.12)';
-          ctx.fillRect(X, Y, TILE, TILE);
-        }
-        for (let i = 0; i < 2; i++) {
-          const rise = (now / (1400 + i * 700)) % TILE;
-          const sx = Math.floor(hash2(tx, ty, i) * TILE);
-          const sy = Math.floor((hash2(tx, ty, i + 9) * TILE - rise + TILE) % TILE);
-          const glow = 0.25 + 0.6 * Math.abs(Math.sin(now / 600 + i * 1.7 + tx));
-          ctx.fillStyle = `rgba(255,${120 + i * 50},40,${glow * 0.6})`;
-          ctx.fillRect(X + sx, Y + sy, 1, 1);
-        }
+        drawBiomeVoid(ctx, biome, tx, ty, now);
         continue;
       }
       ctx.fillStyle = '#02030a';
@@ -370,14 +357,25 @@ export const ROOM_FLOORS: Record<string, string> = {
   cryo: '#22303a',
 };
 
-/** The dungeon theme of a faction's sites in the active setting. */
-export function themeFor(faction: EnemyFaction): Theme {
-  return (currentSetting() === 'fantasy' ? FANTASY_THEMES : THEMES)[faction];
+/** The look of a site in the active setting. In fantasy the faction and the site's seed pick a biome. */
+export function themeFor(faction: EnemyFaction, seed = 0): Theme {
+  if (currentSetting() !== 'fantasy') return THEMES[faction];
+  const biome = biomeFor(faction, seed);
+  return { ...BIOME_THEMES[biome], accent: FANTASY_THEMES[faction].accent, biome };
 }
 
-/** Floor colour of a room theme in the active setting. */
-export function roomFloor(theme: string): string | undefined {
-  return (currentSetting() === 'fantasy' ? FANTASY_ROOM_FLOORS : ROOM_FLOORS)[theme];
+/** Floor colour of a room theme in the active setting (fantasy: a tint of the biome's floor). */
+export function roomFloor(room: string, theme?: Theme): string | undefined {
+  if (currentSetting() !== 'fantasy') return ROOM_FLOORS[room];
+  const tint = FANTASY_ROOM_FLOORS[room];
+  if (!tint || !theme) return tint;
+  return mix(theme.floor, tint, 0.3);
+}
+
+function mix(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const out = [0, 1, 2].map((i) => Math.round(ch(a, i) * (1 - t) + ch(b, i) * t).toString(16).padStart(2, '0'));
+  return `#${out.join('')}`;
 }
 
 export const tileCenter = (p: Vec): { x: number; y: number } => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });

@@ -38,7 +38,7 @@ import { FANTASY_TEXT } from './fantasy/text';
 export type Setting = 'scifi' | 'fantasy';
 export const SETTINGS: readonly { id: Setting; name: string; blurb: string }[] = [
   { id: 'scifi', name: 'Sci-fi', blurb: 'A salvage ship and its crew strip derelicts at the edge of the lanes.' },
-  { id: 'fantasy', name: 'Fantasy', blurb: 'A delvers\' inn and its company plunder barrows, keeps and drowned temples.' },
+  { id: 'fantasy', name: 'Fantasy', blurb: 'A delvers\' caravan and its company plunder barrows, keeps and drowned temples.' },
 ];
 
 /** Keys whose string values are display text. Anything else (ids, colours, dice) is left alone. */

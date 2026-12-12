@@ -1,9 +1,11 @@
 /**
- * The Magpie as a delvers' inn (the fantasy setting's hub), cut away like the ship so the
- * same stations, floors and ladder line up: the great hall with the bounty board, the
- * grimoire library, the common room, the herb garden under the roof; the entrance, the
- * workshop and the hearth with its hearthstone below. Behind it, a painted dusk: dithered
- * sky bands, a low moon, layered hills and pines, fireflies and chimney smoke.
+ * The Magpie as a delvers' caravan (the fantasy setting's hub): two great two-storey
+ * road-wagons coupled together behind a team of oxen, cut away like the ship so the same
+ * stations, floors and ladder line up. The lead wagon holds the bounty board and the step
+ * down to the road; the long wagon holds the grimoire, the bunks, the herb boxes under the
+ * canvas, the workshop and the stove with its hearthstone. Behind it, a painted dusk over a
+ * roadside camp: dithered sky bands, a low moon, layered hills and pines, a campfire,
+ * fireflies and stove smoke.
  */
 import { textSprite, textWidth } from './font';
 import { cached, canvas, ctx2d, hash2, shade } from './pixels';
@@ -15,14 +17,14 @@ const H = 172;
 const UPPER = { top: 50, floor: DECK_FLOOR.upper };
 const LOWER = { top: 93, floor: DECK_FLOOR.lower };
 
-export const INN_HOTSPOTS: Hotspot[] = [
-  { station: 'board', label: 'Great hall: bounty board', x: 60, y: UPPER.top, w: 70, h: UPPER.floor - UPPER.top },
-  { station: 'archive', label: 'Grimoire', x: 132, y: UPPER.top, w: 58, h: UPPER.floor - UPPER.top },
-  { station: 'crew', label: 'Common room', x: 192, y: UPPER.top, w: 84, h: UPPER.floor - UPPER.top },
-  { station: 'ship', label: 'Herb garden', x: 278, y: UPPER.top, w: 76, h: UPPER.floor - UPPER.top },
-  { station: 'board', label: 'Front door: set out', x: 70, y: LOWER.top, w: 60, h: LOWER.floor - LOWER.top },
+export const CARAVAN_HOTSPOTS: Hotspot[] = [
+  { station: 'board', label: 'Lead wagon: bounty board', x: 60, y: UPPER.top, w: 70, h: UPPER.floor - UPPER.top },
+  { station: 'archive', label: 'Map chest: grimoire', x: 132, y: UPPER.top, w: 58, h: UPPER.floor - UPPER.top },
+  { station: 'crew', label: 'Bunks', x: 192, y: UPPER.top, w: 84, h: UPPER.floor - UPPER.top },
+  { station: 'ship', label: 'Herb boxes', x: 278, y: UPPER.top, w: 76, h: UPPER.floor - UPPER.top },
+  { station: 'board', label: 'Wagon step: set out', x: 70, y: LOWER.top, w: 60, h: LOWER.floor - LOWER.top },
   { station: 'crew', label: 'Workshop: tattoos', x: 132, y: LOWER.top, w: 92, h: LOWER.floor - LOWER.top },
-  { station: 'ship', label: 'Hearth: hearthstone', x: 226, y: LOWER.top, w: 128, h: LOWER.floor - LOWER.top },
+  { station: 'ship', label: 'Stove: hearthstone', x: 226, y: LOWER.top, w: 128, h: LOWER.floor - LOWER.top },
 ];
 
 /** The hearthstone's glow by tier: ember, gold, rose, white gold, then a cold blue flame. */
@@ -37,7 +39,7 @@ function hexA(hex: string, a: number): string {
 
 /** The painted dusk behind the inn (static). */
 function dusk(): HTMLCanvasElement {
-  return cached('inn:dusk', () => {
+  return cached('caravan:dusk', () => {
     const c = canvas(W, H);
     const ctx = ctx2d(c);
     // Sky in dithered bands, deep violet overhead to ember at the horizon.
@@ -93,14 +95,31 @@ function dusk(): HTMLCanvasElement {
       }
     }
     ridge(142, 4, 0.05, 9, '#140c12', '#24141c');
-    // A road winding to the door.
+    // The road the caravan stands on, rutted by its wheels.
     ctx.fillStyle = '#3a2620';
-    for (let y = 140; y < H; y++) ctx.fillRect(60 - (y - 140), y, 18 + (y - 140), 1);
+    ctx.fillRect(0, 150, W, H - 150);
+    ctx.fillStyle = '#2a1a16';
+    for (const y of [154, 160]) ctx.fillRect(0, y, W, 1);
+    for (let x = 0; x < W; x += 3) if (hash2(x, 7, 17) > 0.6) ctx.fillRect(x, 151 + Math.floor(hash2(x, 8, 17) * 18), 2, 1);
+    // A small tent and a log by the campfire, off the road.
+    ctx.fillStyle = '#4a3020';
+    ctx.beginPath();
+    ctx.moveTo(386, 150);
+    ctx.lineTo(402, 130);
+    ctx.lineTo(418, 150);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6a4a2e';
+    ctx.fillRect(401, 130, 2, 20);
+    ctx.fillStyle = '#1a100a';
+    ctx.fillRect(399, 142, 6, 8);
+    ctx.fillStyle = '#3a2416';
+    ctx.fillRect(382, 162, 16, 3);
     return c;
   });
 }
 
-export class InnArt {
+export class CaravanArt {
   readonly canvas = canvas(W, H);
   private readonly ctx = ctx2d(this.canvas);
   private readonly inn: HTMLCanvasElement;
@@ -130,7 +149,7 @@ export class InnArt {
   }
 
   hotspotAt(x: number, y: number): Hotspot | null {
-    return INN_HOTSPOTS.find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) ?? null;
+    return CARAVAN_HOTSPOTS.find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) ?? null;
   }
 
   private drawSky(now: number): void {
@@ -144,14 +163,14 @@ export class InnArt {
     }
   }
 
-  /** Smoke from the chimney, fireflies by the road, the lantern by the door. */
+  /** Stove smoke, the campfire, fireflies by the road, the lantern on the lead wagon. */
   private drawOutside(now: number): void {
     const ctx = this.ctx;
     const t = now / 1000;
     for (let i = 0; i < 7; i++) {
       const age = (t * 0.35 + i / 7) % 1;
-      const x = 318 + Math.sin(age * 5 + i) * 3 + age * 22;
-      const y = 14 - age * 16;
+      const x = 307 + Math.sin(age * 5 + i) * 3 + age * 22;
+      const y = 10 - age * 16;
       const r = 1.5 + age * 4;
       ctx.fillStyle = `rgba(150,130,140,${0.35 * (1 - age)})`;
       ctx.beginPath();
@@ -167,6 +186,32 @@ export class InnArt {
       ctx.fillRect(x - 1, y - 1, 3, 3);
       ctx.fillStyle = '#eaff9a';
       ctx.fillRect(x, y, 1, 1);
+    }
+    // The campfire by the tent.
+    const cf = { x: 372, y: 160 };
+    const cg = ctx.createRadialGradient(cf.x, cf.y, 1, cf.x, cf.y, 26);
+    cg.addColorStop(0, `rgba(255,170,80,${0.35 + 0.1 * Math.sin(t * 7)})`);
+    cg.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(cf.x - 26, cf.y - 26, 52, 40);
+    ctx.fillStyle = '#4a2e1a';
+    ctx.fillRect(cf.x - 5, cf.y + 2, 11, 2);
+    for (let i = 0; i < 5; i++) {
+      const h = 3 + Math.round(3 * Math.abs(Math.sin(t * 9 + i * 1.7)) + hash2(Math.floor(t * 12), i, 9) * 2);
+      ctx.fillStyle = i % 2 ? '#ff7a1a' : '#ffd060';
+      ctx.fillRect(cf.x - 4 + i * 2, cf.y + 2 - h, 2, h);
+    }
+    // The oxen flick their tails and nod.
+    for (const [ox, k] of [[8, 0], [26, 1]] as const) {
+      const nod = Math.sin(t * 1.3 + k * 2) > 0.7 ? 1 : 0;
+      ctx.fillStyle = '#2a1a12';
+      ctx.fillRect(ox - 1, 124 + nod, 4, 3);
+      ctx.fillStyle = '#e8dcc0';
+      ctx.fillRect(ox - 1, 123 + nod, 1, 1);
+      const tail = Math.sin(t * 2 + k) > 0 ? 1 : -1;
+      ctx.fillStyle = '#3a2416';
+      ctx.fillRect(ox + 13, 128, 1, 6);
+      ctx.fillRect(ox + 13 + tail, 134, 1, 2);
     }
     const flick = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3);
     const g = ctx.createRadialGradient(52, 110, 1, 52, 110, 20);
@@ -252,7 +297,7 @@ export class InnArt {
   }
 }
 
-/** The static inn: roof, timber frame, stone, rooms and furniture. */
+/** The static caravan: canvas roofs, timber bodies, wheels, oxen, rooms and furniture. */
 function renderInn(look: ShipLook): HTMLCanvasElement {
   const c = canvas(W, H);
   const ctx = ctx2d(c);
@@ -266,29 +311,69 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   const timber = '#3a2416';
   const beam = '#5a3820';
 
-  // Roof: a steep shingled gable over both floors, with a chimney.
-  ctx.fillStyle = '#0c0808';
-  ctx.beginPath();
-  ctx.moveTo(38, 49);
-  ctx.lineTo(120, 8);
-  ctx.lineTo(300, 8);
-  ctx.lineTo(382, 49);
-  ctx.closePath();
-  ctx.fill();
-  for (let y = 10; y < 48; y += 3) {
-    const inset = ((48 - y) / 41) * 82;
-    const x0 = Math.round(40 + inset);
-    const x1 = Math.round(380 - inset);
-    px(x0, y, x1 - x0, 2, shade('#5a2e24', 0.8 + ((y / 3) % 2) * 0.15));
-    for (let x = x0 + ((y / 3) % 2) * 3; x < x1; x += 6) px(x, y, 1, 2, '#2a1612');
-  }
-  px(300, 2, 14, 30, '#4a4044');
-  px(300, 2, 14, 2, '#6a6064');
-  for (let y = 6; y < 30; y += 4) px(300 + ((y / 4) % 2) * 3, y, 8, 1, '#352e32');
-  // Shell of the house: timber frame over stone footings.
+  // Canvas roofs: a hooped bonnet over each wagon, the lead one short, the long one behind.
+  const bonnet = (x0: number, x1: number) => {
+    const mid = (x0 + x1) / 2;
+    const half = (x1 - x0) / 2;
+    for (let x = x0; x < x1; x++) {
+      const d = (x - mid) / half;
+      const top = Math.round(49 - 34 * Math.sqrt(Math.max(0, 1 - d * d * d * d)));
+      px(x, top, 1, 49 - top, '#0c0808');
+      px(x, top + 1, 1, 48 - top, shade('#d8c8a0', 0.62 + 0.3 * (1 - Math.abs(d)) - (top + 1 > 30 ? 0 : 0.05)));
+      if ((x - x0) % 22 === 11) px(x, top + 1, 2, 48 - top, '#7a5430');
+    }
+    for (let y = 22; y < 49; y += 9) for (let x = x0 + 4; x < x1 - 4; x++) if ((x + y) % 5 === 0) px(x, y, 1, 1, '#9a8a68');
+    px(x0, 47, x1 - x0, 2, '#5a3820');
+  };
+  bonnet(38, 132);
+  bonnet(132, 382);
+  // The stovepipe through the canvas.
+  px(302, 2, 8, 26, '#3a3438');
+  px(301, 2, 10, 2, '#5a5458');
+  px(302, 12, 8, 1, '#5a5458');
+  // Shell of the wagons: planked timber bodies on a chassis beam.
   px(56, 49, 308, 80, '#1a100a');
-  px(56, 128, 308, 14, '#4a4038');
-  for (let x = 58; x < 362; x += 9) for (let row = 0; row < 3; row++) px(x + (row % 2) * 4, 129 + row * 4, 8, 3, shade('#5e544a', 0.85 + hash2(x, row, 5) * 0.3));
+  px(130, 49, 2, 80, '#0c0806');
+  px(52, 128, 316, 6, '#3a2416');
+  px(52, 128, 316, 1, '#5a3820');
+  px(126, 136, 10, 2, '#5a5a60');
+  // Big spoked wheels, three under the long wagon and two under the lead one.
+  for (const wx of [72, 116, 168, 262, 346]) {
+    ctx.fillStyle = '#2a1a10';
+    ctx.beginPath();
+    ctx.arc(wx, 140, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6a4426';
+    ctx.beginPath();
+    ctx.arc(wx, 140, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2a1a10';
+    ctx.beginPath();
+    ctx.arc(wx, 140, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6a4426';
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(wx + 0.5, 140.5);
+      ctx.lineTo(wx + 0.5 + Math.cos(a) * 9, 140.5 + Math.sin(a) * 9);
+      ctx.stroke();
+    }
+    px(wx - 2, 138, 4, 4, '#8a8a90');
+  }
+  // The team: two oxen in a yoke, the pole running back to the lead wagon.
+  px(10, 124, 34, 2, '#5a3820');
+  for (const ox of [8, 26]) {
+    px(ox, 126, 14, 8, '#6a4a32');
+    px(ox, 126, 14, 1, '#8a6a48');
+    px(ox - 3, 123, 5, 6, '#5a3e2a');
+    px(ox - 4, 122, 1, 2, '#e8dcc0');
+    px(ox + 2, 122, 1, 2, '#e8dcc0');
+    for (const lx of [ox + 1, ox + 4, ox + 9, ox + 12]) px(lx, 134, 2, 16, '#4a3020');
+    for (const lx of [ox + 1, ox + 4, ox + 9, ox + 12]) px(lx, 149, 2, 1, '#1a100a');
+  }
+  px(36, 129, 18, 2, '#5a3820');
   px(56, 49, 308, 1, beam);
   // Interiors (cut away): plaster walls with wood panelling and board floors.
   const room = (x: number, y: number, w: number, h: number, wall: string, floor: string) => {
@@ -319,15 +404,12 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
     px(x - 4, y - 1, 3, 9, paint);
     px(x + 6, y - 1, 3, 9, paint);
   }
-  // The sign: a magpie board hanging from a bracket.
-  px(18, 70, 22, 2, timber);
-  px(20, 72, 1, 4, '#8a8a8a');
-  px(36, 72, 1, 4, '#8a8a8a');
-  px(14, 76, 30, 12, paint);
-  px(14, 76, 30, 1, trim);
-  px(14, 87, 30, 1, trim);
-  const name = textSprite('MAGPIE', trim, '#0c0806');
-  ctx.drawImage(name, 29 - textWidth('MAGPIE') / 2, 79);
+  // The name painted on the long wagon's canvas.
+  px(198, 22, 74, 13, paint);
+  px(198, 22, 74, 1, trim);
+  px(198, 34, 74, 1, trim);
+  const name = textSprite('THE MAGPIE', trim, '#0c0806');
+  ctx.drawImage(name, 235 - textWidth('THE MAGPIE') / 2, 25);
   // A lantern by the door.
   px(50, 106, 5, 7, '#2a1a10');
 
@@ -336,7 +418,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   for (const dx of [-3, 3]) px(LADDER_X + dx, 76, 1, LOWER.floor - 76, '#7a5430');
   for (let y = 79; y < LOWER.floor; y += 4) px(LADDER_X - 3, y, 7, 1, '#5a3a20');
 
-  // Great hall: the bounty board, a long table, a candle wheel.
+  // Lead wagon: the bounty board, a long table, a candle wheel.
   px(92, 56, 26, 20, '#7a5a34');
   px(92, 56, 26, 1, '#a07a48');
   for (let i = 0; i < 7; i++) {
@@ -350,7 +432,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   px(118, 83, 2, 5, '#4a2e1a');
   px(94, 52, 12, 1, '#2a1a10');
 
-  // Grimoire library: shelves of books, a spine lit for each known technique.
+  // Map chest and grimoire: shelves of books, a spine lit for each known technique.
   for (let i = 0; i < Math.min(28, look.patternsTotal); i++) {
     const col = i % 7;
     const row = Math.floor(i / 7);
@@ -365,7 +447,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   px(154, 74, 14, 2, '#7a5430');
   px(156, 72, 10, 2, '#e8dcc0');
 
-  // Common room: bunks, a chest, a rug.
+  // Bunks, a chest, a rug.
   for (const [x, y] of [[196, 60], [196, 74], [252, 60], [252, 74]] as const) {
     px(x, y, 20, 5, '#5a3a22');
     px(x, y, 20, 1, '#7a5430');
@@ -378,7 +460,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   px(224, 76, 22, 1, trim);
   px(222, 85, 28, 1, '#7a2a2a');
 
-  // Herb garden: beds under a skylight.
+  // Herb boxes under a rolled-back flap of canvas.
   px(286, UPPER.top, 60, 3, '#7aa8c8');
   for (let i = 0; i < 4; i++) {
     px(282 + i * 18, 78, 14, 6, '#4a2e1a');
@@ -386,7 +468,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
     px(283 + i * 18, 77, 12, 1, '#2a1a10');
   }
 
-  // Entrance: the arched front door, cloaks on pegs.
+  // The wagon step: the back door, cloaks on pegs.
   px(98, 101, 24, 27, timber);
   px(100, 104, 20, 24, '#5a3820');
   px(102, 102, 16, 2, '#5a3820');
@@ -408,7 +490,7 @@ function renderInn(look: ShipLook): HTMLCanvasElement {
   for (let i = 0; i < Math.min(4, look.runes); i++) px(201 + i * 5, 120, 2, 1, '#7affc8');
   for (let i = 0; i < Math.min(6, look.psi); i++) px(200 + (i % 3) * 5, 104 + Math.floor(i / 3) * 5, 3, 3, '#c8a0ff');
 
-  // Hearth: a great stone fireplace and chimney breast.
+  // The stove: an iron-bound stone hearth and its flue.
   px(270, 96, 40, 32, '#5e544a');
   for (let y = 96; y < 128; y += 4) for (let x = 270 + ((y / 4) % 2) * 4; x < 310; x += 8) px(x, y, 1, 4, '#3e362e');
   for (let y = 96; y < 128; y += 4) px(270, y, 40, 1, '#3e362e');

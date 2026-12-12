@@ -103,6 +103,14 @@ describe('settings', () => {
     for (const word of ['kinetic', 'med-gel', 'Neural Siphon', 'Scav ']) expect(text, word).not.toContain(word);
   });
 
+  it('gives skills and items fantasy words', () => {
+    applySetting('fantasy');
+    const SCI_FI = /\b(gun|rifle|cannon|exo-suit|drone|sensor|plasma|laser|cyber\w*|nanite\w*|reactor|electrif\w*|space|turret|carbine|pistol|sidearm|grenade|airburst|thermite|cryo|ammo|implant|module|ship|station|hull|conduit|shrapnel)\b/i;
+    const items = [...SKILLS, ...SURFACES, ...IMPLANTS, ...PLANTS, ...MODULES, ...ARTIFACTS, ...PROPS, ...SUMMONS] as { id: string; name: string; description?: string }[];
+    const hits = items.filter((d) => SCI_FI.test(`${d.name} ${d.description ?? ''}`)).map((d) => d.id);
+    expect(hits).toEqual([]);
+  });
+
   it('the glossary is idempotent and its replacements contain no source words', () => {
     applySetting('fantasy');
     const texts: string[] = [];
