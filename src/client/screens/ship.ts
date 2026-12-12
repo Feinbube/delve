@@ -35,7 +35,7 @@ export class ShipScreen implements Screen {
     const meta = app.meta;
     music.setMood('hub');
     this.art = new ShipArt({
-      crew: meta.roster.map((m) => ({ id: m.id, discipline: m.discipline })),
+      crew: meta.roster.map((m) => ({ id: m.id, name: m.name, discipline: m.discipline })),
       core: meta.ship.core,
       plants: meta.ship.plants.length,
       patterns: meta.known.length,

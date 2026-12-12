@@ -514,6 +514,12 @@ export function crewDiscipline(unit: Pick<CombatUnit, 'glyph'>): Discipline {
   return glyphToDiscipline.get(unit.glyph) ?? 'vanguard';
 }
 
+/** A class's uniform colours (main and dark), for things drawn without the sprite. */
+export function crewColors(discipline: Discipline): { main: string; dark: string } {
+  const p = CREW_PALETTES[discipline];
+  return { main: p['b'] ?? '#8a96a8', dark: p['a'] ?? '#3a4558' };
+}
+
 export function crewSprite(discipline: Discipline): HTMLCanvasElement {
   return cached(`crew:${discipline}`, () => buildSprite(CREW_TEMPLATES[discipline], CREW_PALETTES[discipline]));
 }
@@ -622,9 +628,16 @@ export function frameFlash(unit: Pick<CombatUnit, 'faction' | 'sourceId' | 'glyp
   return cached(`${spriteKey(unit)}:pose:${pose}:${flip}:sil:${color}`, () => silhouette(unitFrame(unit, pose, flip), color));
 }
 
+const classUnit = (discipline: Discipline) => ({ faction: 'crew' as const, sourceId: `class:${discipline}`, glyph: DISCIPLINE_DEFS[discipline].glyph });
+
 /** A crew member's class sprite in a pose (the ship hub). */
 export function crewFrame(discipline: Discipline, pose: Pose, flip = false): HTMLCanvasElement {
-  return unitFrame({ faction: 'crew', sourceId: `class:${discipline}`, glyph: DISCIPLINE_DEFS[discipline].glyph }, pose, flip);
+  return unitFrame(classUnit(discipline), pose, flip);
+}
+
+/** The same frame as a flat silhouette, for light falling on it. */
+export function crewFrameFlash(discipline: Discipline, pose: Pose, flip: boolean, color: string): HTMLCanvasElement {
+  return frameFlash(classUnit(discipline), pose, flip, color);
 }
 
 const HOVERING = new Set(['rivet_drone', 'sentry_drone', 'repair_drone', 'tesla_drone', 'voice_of_the_signal', 'combat_drone', 'medi_drone', 'phantom']);

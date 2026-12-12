@@ -5,10 +5,11 @@
  * earned shows up in the picture: recruits walk the decks, the garden grows, the core
  * burns brighter, the archive's shelves fill with patterns.
  */
-import type { CoreTier, Discipline } from '../../core';
+import type { CoreTier } from '../../core';
 import { textSprite, textWidth } from './font';
 import { canvas, ctx2d, hash2, shade } from './pixels';
-import { crewSprite } from './sprites';
+import { drawLife, LADDER_X, type LifeMember } from './shiplife';
+import { drawNebula, drawPlanetAndTraffic, drawThrusters } from './space';
 
 export const SHIP_W = 420;
 export const SHIP_H = 172;
@@ -25,7 +26,7 @@ export interface Hotspot {
 }
 
 export interface ShipLook {
-  crew: { id: string; discipline: Discipline }[];
+  crew: LifeMember[];
   core: CoreTier;
   plants: number;
   patterns: number;
@@ -48,17 +49,6 @@ export const HOTSPOTS: Hotspot[] = [
   { station: 'ship', label: 'Reactor: power core', x: 226, y: LOWER.top, w: 128, h: LOWER.floor - LOWER.top },
 ];
 
-/** Where each crew member wanders (room x range on a deck). */
-const WANDER: { x0: number; x1: number; floor: number }[] = [
-  { x0: 198, x1: 268, floor: UPPER.floor },
-  { x0: 84, x1: 122, floor: UPPER.floor },
-  { x0: 140, x1: 216, floor: LOWER.floor },
-  { x0: 282, x1: 346, floor: UPPER.floor },
-  { x0: 236, x1: 300, floor: LOWER.floor },
-  { x0: 140, x1: 182, floor: UPPER.floor },
-  { x0: 84, x1: 124, floor: LOWER.floor },
-];
-
 const CORE_COLORS = { 1: ['#ffb347', '#ff7a2f'], 2: ['#7fe4ff', '#4fd8ff'], 3: ['#f3c6ff', '#c07cff'], 4: ['#ffffff', '#9a8cff'] } as const;
 
 export class ShipArt {
@@ -74,10 +64,13 @@ export class ShipArt {
     const ctx = this.ctx;
     ctx.fillStyle = '#02030a';
     ctx.fillRect(0, 0, SHIP_W, SHIP_H);
+    drawNebula(ctx, now);
     drawStars(ctx, now);
+    drawPlanetAndTraffic(ctx, now);
     ctx.drawImage(this.hull, 0, 0);
     this.drawLive(now);
-    this.drawCrew(now);
+    drawLife(ctx, { crew: this.look.crew, plants: this.look.plants, core: this.look.core }, now);
+    drawThrusters(ctx, now);
     if (hover) {
       ctx.strokeStyle = '#4fd8ff';
       ctx.lineWidth = 1;
@@ -94,6 +87,25 @@ export class ShipArt {
   private drawLive(now: number): void {
     const ctx = this.ctx;
     const t = now / 1000;
+    // Ceiling lights throw soft cones; the workshop's bulb has seen better days.
+    const lights = [
+      ...[100, 160, 232, 316].map((x) => ({ x, top: UPPER.top + 2, floor: UPPER.floor, color: '207,232,255', flicker: false })),
+      ...[100, 176, 290].map((x) => ({ x, top: LOWER.top + 2, floor: LOWER.floor, color: '255,217,168', flicker: x === 176 })),
+    ];
+    for (const l of lights) {
+      if (l.flicker && Math.floor(now / 3100) % 4 === 1 && hash2(Math.floor(now / 70), 3, 17) < 0.55) {
+        ctx.fillStyle = '#4a3a2a';
+        ctx.fillRect(l.x - 4, l.top, 9, 1);
+        continue;
+      }
+      ctx.fillStyle = `rgba(${l.color},0.05)`;
+      ctx.beginPath();
+      ctx.moveTo(l.x - 4, l.top + 1);
+      ctx.lineTo(l.x + 5, l.top + 1);
+      ctx.lineTo(l.x + 14, l.floor - 3);
+      ctx.lineTo(l.x - 13, l.floor - 3);
+      ctx.fill();
+    }
     // Bounty board screen on the bridge.
     for (let i = 0; i < 4; i++) {
       const on = Math.floor(t * 2 + i) % 5 !== 0;
@@ -167,33 +179,6 @@ export class ShipArt {
       ctx.fillStyle = '#7dff9a';
       ctx.fillRect(356, 42, 2, 2);
     }
-  }
-
-  private drawCrew(now: number): void {
-    const ctx = this.ctx;
-    this.look.crew.forEach((c, i) => {
-      const lane = WANDER[i % WANDER.length]!;
-      const span = lane.x1 - lane.x0;
-      const speed = 0.006 + hash2(i, 3, 9) * 0.006;
-      const phase = (now * speed + hash2(i, 1, 2) * span * 2) % (span * 2);
-      // Walk, then idle at either end for a moment.
-      const raw = phase < span ? phase : span * 2 - phase;
-      const x = lane.x0 + Math.max(0, Math.min(span, raw * 1.2 - span * 0.1));
-      const facingLeft = phase >= span;
-      const sprite = crewSprite(c.discipline);
-      const bob = Math.floor(now / 180 + i) % 2;
-      const X = Math.round(x - sprite.width / 2);
-      const Y = lane.floor - sprite.height + (raw > 0 && raw < span ? bob : 0);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(X + 3, lane.floor - 1, sprite.width - 6, 1);
-      if (facingLeft) {
-        ctx.save();
-        ctx.translate(X + sprite.width, Y);
-        ctx.scale(-1, 1);
-        ctx.drawImage(sprite, 0, 0);
-        ctx.restore();
-      } else ctx.drawImage(sprite, X, Y);
-    });
   }
 
   hotspotAt(x: number, y: number): Hotspot | null {
@@ -298,6 +283,10 @@ function renderHull(look: ShipLook): HTMLCanvasElement {
     px(x - 6, UPPER.top + 3, 13, 1, 'rgba(207,232,255,0.25)');
   }
   for (const x of [100, 176, 290]) px(x - 4, LOWER.top + 2, 9, 1, '#ffd9a8');
+  // The ladder between decks, through a hatch in the floor.
+  px(LADDER_X - 4, UPPER.floor, 9, 5, '#05070c');
+  for (const dx of [-3, 3]) px(LADDER_X + dx, 76, 1, LOWER.floor - 76, '#5c6878');
+  for (let y = 79; y < LOWER.floor; y += 4) px(LADDER_X - 3, y, 7, 1, '#3a4558');
 
   // Bridge: the canopy window shows space; consoles and the bounty board terminal.
   poly([[62, 62], [74, 52], [88, 52], [88, 74], [66, 74]], '#050812');
