@@ -1,4 +1,4 @@
-import { pendingTalks, contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
+import { pathPending, pendingTalks, contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
 import { hubArt, type HubArt, SHIP_H, SHIP_W, shipCssSize, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
@@ -90,7 +90,14 @@ export class ShipScreen implements Screen {
           ? `Now the bridge: take the first contract from the bounty board.${left ? ` It goes back for ${left}.` : ''}`
           : null;
     const talks = pendingTalks(meta);
-    const talkText = !guideText && talks.length ? `${talks.map((t) => getCrewSeed(t.crew).name.split(' ')[0]).join(' and ')} ${talks.length === 1 ? 'wants' : 'want'} a word. Crew quarters.` : null;
+    const pathing = meta.roster.filter(pathPending);
+    const talkText = guideText
+      ? null
+      : talks.length
+        ? `${talks.map((t) => getCrewSeed(t.crew).name.split(' ')[0]).join(' and ')} ${talks.length === 1 ? 'wants' : 'want'} a word. Crew quarters.`
+        : pathing.length
+          ? `${pathing.map((m) => m.name.split(' ')[0]).join(' and ')} reached level 4: a path to choose in the crew quarters.`
+          : null;
     this.el = h(
       'div',
       { class: 'screen ship' },

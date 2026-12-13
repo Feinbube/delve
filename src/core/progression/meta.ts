@@ -35,6 +35,8 @@ export interface CrewMember {
   outings?: number;
   /** The bond chosen in their talk aboard (content/talks.ts): a small perk for good. */
   bond?: string;
+  /** The level-4 path picked (content/paths.ts). */
+  path?: string;
 }
 
 /**
@@ -197,7 +199,15 @@ export function normalizeMeta(meta: MetaState): MetaState {
     m.artifact ??= null;
     m.secondary ??= null;
     m.belt ??= [...DEFAULT_BELTS[m.discipline]];
+    // Fifth starting skills came with status combos: older crew get theirs, slotted if there is room.
+    for (const n of TREES.find((t) => t.discipline === m.discipline)!.nodes) {
+      if (!n.start || m.nodes.includes(n.id)) continue;
+      m.nodes.push(n.id);
+      const free = m.bar.indexOf(null);
+      if (n.grants.kind === 'skill' && free >= 0 && !m.bar.includes(n.grants.skill)) m.bar[free] = n.grants.skill;
+    }
   }
+  for (const id of STARTER_SKILLS) if (!meta.known.includes(id)) meta.known.push(id);
   return meta;
 }
 

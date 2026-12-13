@@ -29,7 +29,7 @@ import { SKILLS } from '../content/skills';
 import { STORIES } from '../content/stories';
 import { BLACK_BOX, CROSSROADS, ENDING_CODA, ENDINGS, GATE_CHOICE } from '../content/saga';
 import { TALKS } from '../content/talks';
-import { STATUSES, SURFACES } from '../content/statuses';
+import { COMBOS, STATUSES, SURFACES } from '../content/statuses';
 import { SUMMONS } from '../content/summons';
 import { TREES } from '../content/trees';
 import { THEME_NAMES } from '../expedition/state';
@@ -189,7 +189,7 @@ function applyFantasy(): void {
   const done = new Set<string>();
   const seen = new WeakSet<object>();
   const tables: [string, { id: string }[]][] = [
-    ['skills', SKILLS], ['statuses', STATUSES], ['surfaces', SURFACES], ['enemies', ENEMIES], ['summons', SUMMONS],
+    ['skills', SKILLS], ['statuses', STATUSES], ['surfaces', SURFACES], ['combos', COMBOS], ['enemies', ENEMIES], ['summons', SUMMONS],
     ['props', PROPS], ['crew', CREW], ['implants', IMPLANTS], ['plants', PLANTS], ['modules', MODULES],
     ['artifacts', ARTIFACTS], ['contracts', CONTRACTS], ['origins', ORIGINS], ['careers', CAREERS], ['breaks', BREAKS],
     ['liveries', LIVERIES], ['repairs', REPAIRS], ['parleys', PARLEYS], ['setPieces', SET_PIECES],

@@ -1,4 +1,4 @@
-import type { StatusDef, SurfaceDef } from '../types';
+import type { ComboDef, StatusDef, SurfaceDef } from '../types';
 
 export const STATUSES: StatusDef[] = [
   {
@@ -258,5 +258,43 @@ export const SURFACES: SurfaceDef[] = [
     description: 'Scalding vapour. Attacks against units inside have disadvantage.',
     obscures: true,
     color: '#e6eef5',
+  },
+];
+
+/** Status combos: set a foe up with one status, then hit it with the right damage. */
+export const COMBOS: ComboDef[] = [
+  {
+    id: 'shatter',
+    name: 'Shatter',
+    description: 'Kinetic damage on a Frozen target shatters the ice: +2d6 kinetic, and Frozen ends.',
+    status: 'frozen',
+    damageType: 'kinetic',
+    bonus: '2d6',
+  },
+  {
+    id: 'short_circuit',
+    name: 'Short Circuit',
+    description: 'Energy damage on a Chilled target (coolant soaks in) Stuns it for a turn, and Chilled ends.',
+    status: 'chilled',
+    damageType: 'energy',
+    applies: { status: 'stunned', duration: 1 },
+  },
+  {
+    id: 'flashpoint',
+    name: 'Flashpoint',
+    description: 'Thermal damage on a Corroded target lights the acid: +2d4 thermal and Burning for 2 turns, and Corroded ends.',
+    status: 'corroded',
+    damageType: 'thermal',
+    bonus: '2d4',
+    applies: { status: 'burning', duration: 2 },
+  },
+  {
+    id: 'mind_break',
+    name: 'Mind Break',
+    description: 'Psionic damage on a Hexed target breaks its focus: +1d6 psionic and Dazed for 2 turns, and Hexed ends.',
+    status: 'hexed',
+    damageType: 'psionic',
+    bonus: '1d6',
+    applies: { status: 'dazed', duration: 2 },
   },
 ];

@@ -2,12 +2,12 @@
  * Read-only rules queries shared by the engine, the AI and the UI. If the UI shows a
  * hit chance, it comes from here — the same numbers the resolution code uses.
  */
-import { getArtifact, getProp, getSkill, getStatus, getSurface, type ArtifactDef, type BearerCondition } from '../content';
+import { comboFor, getArtifact, getProp, getSkill, getStatus, getSurface, type ArtifactDef, type BearerCondition } from '../content';
 import { angleBetween, chebyshev, line, MELEE, octile, stepToward, vecEq, vecKey, vecSub, type Vec } from '../geometry';
 import { hasLineOfSight, isBehindCover } from '../grid/los';
 import { elevationAt, inBounds, isWalkable, propAt, surfaceAt, tileInfo, type GridMap } from '../grid/map';
 import { floodFill, type PathNode } from '../grid/path';
-import type { DamageBonus, SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
+import type { ComboDef, DamageBonus, DamageType, SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
 import type { CombatState, CombatUnit, UnitId } from './state';
 import { minDice } from '../dice';
 
@@ -231,6 +231,15 @@ export function bonusApplies(target: CombatUnit, bonus: DamageBonus): boolean {
 
 /** Player-facing label for a damage bonus condition. */
 /** Damage bonuses that apply to one damage effect: the skill's own, then the caster's artifact. */
+/**
+ * The status combo a damage effect would set off on the target right now. A skill with its own
+ * bonus against that status (Shatter Strike on Frozen) already is the combo, so none on top.
+ */
+export function comboOn(target: CombatUnit, effect: { damageType: DamageType; bonus?: DamageBonus }): ComboDef | null {
+  const combo = comboFor(target.statuses.map((s) => s.id), effect.damageType);
+  return combo && effect.bonus?.when !== combo.status ? combo : null;
+}
+
 export function damageBonuses(caster: CombatUnit, target: CombatUnit, effect: { bonus?: DamageBonus }): DamageBonus[] {
   const out: DamageBonus[] = [];
   if (effect.bonus && bonusApplies(target, effect.bonus)) out.push(effect.bonus);

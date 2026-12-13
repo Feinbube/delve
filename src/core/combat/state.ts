@@ -211,6 +211,8 @@ export type CombatEvent =
   | { type: 'shielded'; unitId: UnitId; amount: number }
   | { type: 'statusApplied'; unitId: UnitId; status: StatusId; turns: number }
   | { type: 'statusRemoved'; unitId: UnitId; status: StatusId; reason: 'expired' | 'cleansed' | 'stripped' | 'consumed' }
+  /** A status combo went off (content COMBOS). */
+  | { type: 'combo'; unitId: UnitId; combo: string; sourceId: UnitId | null }
   | { type: 'surfaceCreated'; surface: SurfaceId; tiles: Vec[] }
   /** A set-piece rule went off (`tiles`: where; empty for a room-wide pulse). */
   | { type: 'hazard'; name: string; kind: FightRule['kind']; tiles: Vec[] }

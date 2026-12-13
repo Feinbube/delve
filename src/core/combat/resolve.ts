@@ -20,6 +20,7 @@ import {
   autoFailsSave,
   bestCaptureOption,
   damageablePropAt,
+  comboOn,
   damageBonuses,
   hasLastStand,
   getUnit,
@@ -411,8 +412,15 @@ function applyEffectToUnit(
     case 'damage': {
       let amount = scale(effect.dice, effect.scaling);
       for (const bonus of damageBonuses(caster, target, effect)) amount += rollDice(state.rng, bonus.dice, opts.crit ? 2 : 1);
+      const combo = comboOn(target, effect);
+      if (combo) {
+        if (combo.bonus) amount += rollDice(state.rng, combo.bonus, opts.crit ? 2 : 1);
+        events.push({ type: 'combo', unitId: target.id, combo: combo.id, sourceId: caster.id });
+        removeStatuses(target, (id) => id === combo.status, 'consumed', events);
+      }
       if (opts.halved) amount = Math.floor(amount / 2);
       const lost = dealDamage(state, target, amount, effect.damageType, caster.id, events);
+      if (combo?.applies && isActive(target)) applyStatus(target, combo.applies.status, combo.applies.duration, caster.id, events);
       if (effect.drain && lost > 0 && isActive(caster)) heal(caster, Math.max(1, Math.floor(lost * effect.drain)), events);
       return;
     }

@@ -219,6 +219,23 @@ export interface StatusDef {
   tick?: { dice: string; damageType?: DamageType; heal?: boolean };
 }
 
+/**
+ * A status combo: damage of one type on a target with a set-up status sets it off. Works the
+ * same for crew and hostiles. Only skill damage (not status ticks or grazes) triggers one.
+ */
+export interface ComboDef {
+  id: string;
+  name: string;
+  description: string;
+  /** The set-up status on the target; the combo uses it up. */
+  status: StatusId;
+  damageType: DamageType;
+  /** Extra dice of the same damage type. */
+  bonus?: string;
+  /** Status the combo leaves behind. */
+  applies?: { status: StatusId; duration: number };
+}
+
 export interface SurfaceDef {
   id: SurfaceId;
   name: string;

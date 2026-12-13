@@ -4,7 +4,13 @@
  * settings (Dash, Cleave, Hex...) is simply left out.
  */
 export const FANTASY_NAMES: Record<string, Record<string, string>> = {
+  combos: { short_circuit: 'Thunderclap' },
   skills: {
+    flare_round: 'Fire Arrow',
+    neuro_dart: 'Hex Dart',
+    stasis_grip: 'Binding Grasp',
+    cryo_gauntlet: 'Rime Fist',
+    coolant_spray: 'Frost Breath',
     siphon: 'Soul-Drink',
     stabilize: 'Steady Hands',
     shock_maul: 'Storm Maul',

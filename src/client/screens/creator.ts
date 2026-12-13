@@ -62,7 +62,7 @@ export interface FaceDraft {
   appearance: Appearance;
 }
 
-/** The career's four starting skills, as icons. */
+/** The career's five starting skills, as icons. */
 function startingSkills(career: CareerId): HTMLElement {
   const nodes = getTree(CAREERS.find((c) => c.id === career)!.discipline).nodes.filter((n) => n.start && n.grants.kind === 'skill');
   return h('div', { class: 'card-skills' }, ...nodes.map((n) => (n.grants.kind === 'skill' ? icon(n.grants.skill, 2) : null)));
@@ -288,7 +288,7 @@ export class CreatorScreen implements Screen {
           h('p', { class: 'muted' }, 'A small trait, and people who will listen to you in a parley.'),
           h('div', { class: 'pick-grid' }, ...ORIGINS.map((o) => originCard(o.id, d.origin === o.id, pick({ origin: o.id })))),
           h('h2', null, '2. Trained'),
-          h('p', { class: 'muted' }, 'Your class and its four starting skills. Chapter 1 is your last job in this line of work.'),
+          h('p', { class: 'muted' }, 'Your class and its five starting skills. Chapter 1 is your last job in this line of work.'),
           h('div', { class: 'pick-grid' }, ...CAREERS.map((c) => careerCard(c.id, d.career === c.id, pick({ career: c.id })))),
           h(
             'div',

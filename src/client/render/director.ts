@@ -16,6 +16,7 @@ import {
   type CombatState,
   type DamageType,
   type Vec,
+  COMBOS,
 } from '../../core';
 import { damageSound, landingSound, reactionSound, skillSound, statusSound, surfaceSound } from '../audio/cues';
 import type { SfxId } from '../audio/sfx';
@@ -386,6 +387,15 @@ export class Director {
         return;
       case 'hazard':
         this.hazard(e);
+        return;
+      case 'combo':
+        this.at(0, () => {
+          const at = this.unitPt(e.unitId);
+          fx.float(`${(COMBOS.find((c) => c.id === e.combo)?.name ?? 'COMBO').toUpperCase()}!`, '#ffe066', at, 1200, 24);
+          fx.ring(at, 2, TILE * 1.1, '#ffe066', 380);
+          fx.addShake(2, 200);
+        });
+        this.advance(260);
         return;
       case 'interacted':
         this.at(0, () => {

@@ -1,7 +1,7 @@
 /**
  * Skill tree rules: what a node needs, whether a crew member can unlock it, and why not.
  */
-import { DISCIPLINE_DEFS, getNode, getTree, keySources, patternSources, type ContractDef, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getNode, getTree, keySources, PATH_LEVEL, PATHS, patternSources, type ContractDef, type PathDef, type TreeNode } from '../content';
 import type { Discipline } from '../types';
 import { getMember, type CrewMember, type MetaState } from './meta';
 import { autoFillBar, levelOf, nodeCost, SECONDARY_LEVEL, skillPoints, unlockedSkills } from './crew';
@@ -81,7 +81,30 @@ export function unlockNode(meta: MetaState, crewId: string, nodeId: string): voi
 export function respec(meta: MetaState, crewId: string): void {
   const member = getMember(meta, crewId);
   member.nodes = member.nodes.filter((id) => getNode(id).start && getNode(id).discipline === member.discipline);
+  delete member.path;
   trimBar(member);
+}
+
+/** The two paths a crew member can pick from (content/paths.ts). */
+export function pathChoices(member: CrewMember): readonly PathDef[] {
+  return PATHS[member.discipline];
+}
+
+/** Is a path waiting to be picked? (Level PATH_LEVEL reached, none picked yet.) */
+export function pathPending(member: CrewMember): boolean {
+  return !member.path && levelOf(member.xp) >= PATH_LEVEL;
+}
+
+/** Pick a crew member's path: stats for good and its skill, slotted if there is room. */
+export function choosePath(meta: MetaState, crewId: string, pathId: string): void {
+  const member = getMember(meta, crewId);
+  if (member.path) throw new Error(`${member.name} already walks a path`);
+  if (levelOf(member.xp) < PATH_LEVEL) throw new Error(`Paths open at level ${PATH_LEVEL}`);
+  const path = PATHS[member.discipline].find((p) => p.id === pathId);
+  if (!path) throw new Error(`No path ${pathId} for a ${member.discipline}`);
+  member.path = path.id;
+  const free = member.bar.indexOf(null);
+  if (free >= 0 && !member.bar.includes(path.skill)) member.bar[free] = path.skill;
 }
 
 function trimBar(member: CrewMember): void {
@@ -125,6 +148,8 @@ export function treeView(meta: MetaState, member: CrewMember, discipline: Discip
 export function autoSpend(meta: MetaState, crewId: string): string[] {
   const member = getMember(meta, crewId);
   const unlocked: string[] = [];
+  // Paths: the sim alternates by name so both get played.
+  if (pathPending(member)) choosePath(meta, crewId, PATHS[member.discipline][member.name.length % 2]!.id);
   for (;;) {
     const trees = member.secondary ? [...treeView(meta, member), ...treeView(meta, member, member.secondary)] : treeView(meta, member);
     const next = trees

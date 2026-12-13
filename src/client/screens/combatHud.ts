@@ -52,6 +52,7 @@ import {
   type Vec,
   type FightRule,
   markedTiles,
+  comboOn,
   roundsUntil,
 } from '../../core';
 import { skillIcon } from '../art/icons';
@@ -532,6 +533,10 @@ export class CombatHud {
       } else lines.push(['', `${target.name}: affected`]);
       for (const e of skill.effects) {
         if (e.type === 'damage') for (const b of damageBonuses(unit, target, e)) lines.push(['capture', `  +${b.dice} damage: ${bonusLabel(b)}`]);
+        if (e.type === 'damage' && comboOn(target, e)) {
+          const c = comboOn(target, e)!;
+          lines.push(['capture', `  ✦ ${c.name}! ${c.description}`]);
+        }
       }
       if (target.casting && skill.effects.some(interruptsCast)) {
         lines.push(['capture', `  → interrupts ${getSkill(target.casting.skillId).name}`]);

@@ -8,6 +8,8 @@ type TextPatch = { [key: string]: string | TextPatch | (TextPatch | undefined)[]
 export const FANTASY_TEXT: Record<string, Record<string, TextPatch>> = {
 
   skills: {
+    coolant_spray: { description: 'Range 5, 3x3 burst: Chilled 2 turns (Body negates) and a frost pool. Storm damage on a Chilled foe sets off Thunderclap (Stunned 1 turn).' },
+    flare_round: { description: 'Range 8: a burning arrow for 1d6 + power fire. On a Corroded foe it sets off Flashpoint: +2d4 fire and Burning.' },
     quickdraw: { description: 'Bonus-action hand crossbow shot for 1d6 physical.' },
     rivet_driver: { description: 'Short-range bolt thrower for 1d10+power physical.' },
     null_round: { description: 'An arrow of unmaking: 2d6+power mind (ignores wards) and Exposed for 2 turns.' },
@@ -23,6 +25,9 @@ export const FANTASY_TEXT: Record<string, Record<string, TextPatch>> = {
     hailstorm: { description: 'Wind-up. A storm of iron hail sweeps a 5-tile cone: 3d10 physical and Pinned 1 turn (Reflex half, not pinned).' },
     starfall: { description: 'Wind-up. Call down a falling star on a tile within 12: 4d10 storm in a 1-tile blast and Blighted 2 turns (Reflex half, not blighted).' },
     deploy_turret: { description: 'Range 3: set up an Arbalest (12 HP, 6 ward, twin bolts) for 3 turns.' },
+  },
+  combos: {
+    short_circuit: { description: 'Storm damage on a Chilled target (the frost carries the spark) Stuns it for a turn, and Chilled ends.' },
   },
   surfaces: {
     coolant: { description: 'Chills units in it. Storm damage charges the whole connected pool; fire boils it into steam.' },

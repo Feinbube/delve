@@ -1,4 +1,4 @@
-import type { BurstDef, CrewId, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
+import type { BurstDef, ComboDef, CrewId, DamageType, Discipline, EnemyTemplate, PropDef, PropId, SkillDef, SkillId, StatusDef, StatusId, SummonDef, SummonId, SurfaceDef, SurfaceId, TemplateId } from '../types';
 import { DISCIPLINES } from '../types';
 import { ARTIFACTS, type ArtifactDef } from './artifacts';
 import { CONTRACTS, type ContractDef, type ContractId, type Reward } from './contracts';
@@ -12,14 +12,14 @@ import { STORIES } from './stories';
 import { PROPS } from './props';
 import { SET_PIECES, type SetPieceDef, type SetPieceId } from './setpieces';
 import { SKILLS } from './skills';
-import { STATUSES, SURFACES } from './statuses';
+import { COMBOS, STATUSES, SURFACES } from './statuses';
 import { SUMMONS } from './summons';
 import { TREES, type ClassTree, type TreeNode } from './trees';
 
 export { ENEMIES } from './enemies';
 export { PROPS } from './props';
 export { SKILLS } from './skills';
-export { STATUSES, SURFACES } from './statuses';
+export { COMBOS, STATUSES, SURFACES } from './statuses';
 export { SUMMONS, WHOLE_FIGHT } from './summons';
 export { CREW, DISCIPLINE_DEFS, STARTING_ROSTER, type CrewSeed, type DisciplineDef } from './crew';
 export * from './items';
@@ -32,6 +32,7 @@ export * from './parleys';
 export * from './stories';
 export * from './saga';
 export * from './talks';
+export * from './paths';
 export * from './lifepath';
 export * from './sites';
 export * from './factions';
@@ -81,6 +82,9 @@ export const getSkill = (id: SkillId): SkillDef => lookup(skills, id, 'skill');
 export const isCompanionSkill = (id: SkillId): boolean => skills.get(id)?.companion === true;
 export const getStatus = (id: StatusId): StatusDef => lookup(statuses, id, 'status');
 export const getSurface = (id: SurfaceId): SurfaceDef => lookup(surfaces, id, 'surface');
+/** The combo this damage type sets off on a target with these statuses, if any. */
+export const comboFor = (statusIds: readonly StatusId[], damageType: DamageType): ComboDef | null =>
+  COMBOS.find((c) => c.damageType === damageType && statusIds.includes(c.status)) ?? null;
 export const getEnemy = (id: TemplateId): EnemyTemplate => lookup(enemies, id, 'enemy');
 export const getSummon = (id: SummonId): SummonDef => lookup(summons, id, 'summon');
 export const isSummonId = (id: string): boolean => summons.has(id);
@@ -167,6 +171,9 @@ export function validateContent(): string[] {
     if (skill.targeting.kind !== 'self' && skill.range <= 0) problems.push(`${skill.id}: targeted skill needs range > 0`);
     if (skill.slot === 'elite' && !skill.windup) problems.push(`${skill.id}: elite skills must be telegraphed (windup)`);
     if (skill.slot === 'item' && (skill.capturable || skill.cooldown > 0 || skill.windup)) problems.push(`${skill.id}: items are not capturable, have no cooldown and no wind-up`);
+  }
+  for (const combo of COMBOS) {
+    for (const id of [combo.status, combo.applies?.status]) if (id && !statuses.has(id)) problems.push(`combo ${combo.id}: unknown status ${id}`);
   }
   for (const surface of SURFACES) {
     if (surface.applies && !statuses.has(surface.applies.status)) {
@@ -257,7 +264,7 @@ function validateProgression(): string[] {
   const starters = new Set(STARTER_SKILLS);
   for (const t of TREES) {
     const ids = new Set(t.nodes.map((n) => n.id));
-    if (t.nodes.filter((n) => n.start).length !== 4) problems.push(`${t.discipline} tree: needs exactly 4 starting nodes`);
+    if (t.nodes.filter((n) => n.start).length !== 5) problems.push(`${t.discipline} tree: needs exactly 5 starting nodes`);
     const seen = new Set<SkillId>();
     for (const n of t.nodes) {
       if (n.parent && !ids.has(n.parent)) problems.push(`${n.id}: unknown parent ${n.parent}`);

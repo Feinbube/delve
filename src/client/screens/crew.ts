@@ -1,5 +1,10 @@
 import {
   bondOf,
+  choosePath,
+  pathChoices,
+  pathOf,
+  pathPending,
+  PATH_LEVEL,
   chooseBond,
   pendingTalks,
   talkFor,
@@ -80,6 +85,7 @@ export function renderCrew(app: App): HTMLElement {
         h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${className(m)}`)),
         points > 0 ? h('span', { class: 'badge new' }, `${points} pt`) : null,
         talking.has(m.id) ? h('span', { class: 'badge talk' }, 'talk') : null,
+        pathPending(m) ? h('span', { class: 'badge talk' }, 'path') : null,
       );
     }),
   );
@@ -98,6 +104,7 @@ function detail(app: App, m: CrewMember): HTMLElement {
       { class: 'crew-head-info' },
       h('h2', null, `${m.name} · ${className(m)}`),
       h('p', { class: 'muted' }, m.bio),
+      pathOf(m.discipline, m.path) ? h('div', { class: 'card-trait' }, h('span', { class: 'badge' }, `Path: ${pathOf(m.discipline, m.path)!.name}`), ` ${pathOf(m.discipline, m.path)!.description}`) : null,
       m.bond && bondOf(m.id, m.bond) ? h('div', { class: 'card-trait' }, h('span', { class: 'badge' }, bondOf(m.id, m.bond)!.name), ` ${bondOf(m.id, m.bond)!.description}`) : null,
       m.origin
         ? h(
@@ -147,10 +154,40 @@ function detail(app: App, m: CrewMember): HTMLElement {
     { class: 'crew-detail' },
     head,
     talkPanel(app, m),
+    pathPanel(app, m),
     h('nav', { class: 'tabs crew-tabs' }, tab('skills', 'Skills', points > 0 ? `${points} pt` : undefined), tab('gear', 'Belt and gear')),
     ...(crewTab === 'skills'
       ? [barEditor(app, m), tree(app, m, m.discipline), secondaryPicker(app, m), m.secondary ? tree(app, m, m.secondary) : null]
       : [belt(app, m), implants(app, m), artifactSocket(app, m)]),
+  );
+}
+
+/** The level-4 fork: pick one of two paths, for good (a respec frees the choice again). */
+function pathPanel(app: App, m: CrewMember): HTMLElement | null {
+  if (!pathPending(m)) return null;
+  return h(
+    'div',
+    { class: 'talk' },
+    h('h3', null, `Level ${PATH_LEVEL}: choose ${m.name.split(' ')[0]}'s path`),
+    h('p', { class: 'muted' }, 'One or the other. The stats are for good, and the skill is learned on the spot.'),
+    h(
+      'div',
+      { class: 'pick-grid two' },
+      ...pathChoices(m).map((p) =>
+        h(
+          'button',
+          {
+            class: 'pick-card',
+            onclick: () => {
+              choosePath(app.meta, m.id, p.id);
+              app.refresh();
+            },
+          },
+          h('b', null, p.name),
+          h('small', { class: 'muted' }, p.description),
+        ),
+      ),
+    ),
   );
 }
 

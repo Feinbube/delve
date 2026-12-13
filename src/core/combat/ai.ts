@@ -28,6 +28,7 @@ import {
   hazardPenalty,
   hasStatus,
   hitChance,
+  comboOn,
   damageBonuses,
   interruptsCast,
   isActive,
@@ -142,7 +143,10 @@ function expectedDamage(
   effect: Extract<EffectDef, { type: 'damage' }>,
   critP: number,
 ): number {
-  const dice = averageDice(effect.dice) + damageBonuses(caster, target, effect).reduce((sum, b) => sum + averageDice(b.dice), 0);
+  const combo = comboOn(target, effect);
+  // A combo's stun or daze is worth about a hit's worth of damage on top.
+  const comboValue = combo ? (combo.bonus ? averageDice(combo.bonus) : 0) + (combo.applies ? 4 : 0) : 0;
+  const dice = averageDice(effect.dice) + comboValue + damageBonuses(caster, target, effect).reduce((sum, b) => sum + averageDice(b.dice), 0);
   let dmg = dice * (1 + critP * 0.5) + (effect.scaling ? stat(caster, 'power') : 0);
   const affinity = target.stats.affinities?.[effect.damageType];
   if (affinity === 'immune') return 0;

@@ -91,7 +91,7 @@ Three choices about your past, each followed by playing what it led to, then the
 | Step | You choose | It decides | Then you play |
 |---|---|---|---|
 | 1. Born | Where you grew up (5 origins) | A trait, a parley tag, an old contact | — |
-| 2. Trained | What you did for a living (5 careers) | Your class and its four starting skills | Chapter 1: The last job (alone) |
+| 2. Trained | What you did for a living (5 careers) | Your class and its five starting skills | Chapter 1: The last job (alone) |
 | 3. The break | What ended that life (4 breaks) | A keepsake artifact, which faction it is personal with | Chapter 2: Getting out (with Rook and Sabine) |
 | 4. The Magpie | Who comes with you: Rook or Sabine | Your first crewmate; the other one is your first contract | Chapter 3: Claiming the Magpie |
 | 5. The ship | A livery and the first repair | Hub and title colours; a small starting perk | — (the hub opens) |
@@ -360,7 +360,7 @@ in the party. Parleys (above, under Expeditions) add more lines from the other s
 
 | Level | XP | Gains |
 |---|---|---|
-| 1 | 0 | 4 starting skills |
+| 1 | 0 | 5 starting skills |
 | 2–12 | 150, 375, 675, 1050, 1500, 2400, 4000, 7000, 12000, 18000, 26000 | +2 skill points and +2 max HP per level; +1 power at 4, 8 and 12; an implant socket at 3, 6 and 11 |
 
 The curve is steep at the top on purpose: crews reach level 6 around the start of tier 2,
@@ -666,6 +666,30 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
 The fight around a capture becomes the puzzle: weaken but don't kill, stun or root the
 elite, protect the channelling crew member, and keep the target's friends from breaking
 the tether.
+
+### Status combos ✅
+
+Set a foe up with one status, then hit it with the right damage (content `COMBOS`, rules in
+`combat/resolve.ts`, preview from `comboOn` in `combat/queries.ts`). Only skill damage sets a
+combo off, never status ticks or grazes; the combo uses up the set-up status. Skills that already
+carry a bonus against that status (Shatter Strike) are the combo and get nothing on top.
+
+| Combo | Set-up | Damage | Effect |
+|---|---|---|---|
+| Shatter | Frozen | kinetic | +2d6 kinetic |
+| Short Circuit | Chilled | energy | Stunned 1 turn |
+| Flashpoint | Corroded | thermal | +2d4 thermal, Burning 2 |
+| Mind Break | Hexed | psionic | +1d6 psionic, Dazed 2 |
+
+Every class's fifth starting skill is one half of a combo, paired with another class's basic
+weapon: Cryo Gauntlet (vanguard, Frozen), Flare Round (marksman, thermal for the medic's
+Corrodes), Coolant Spray (engineer, Chilled for its own Arc Caster), Neuro Dart (medic, Hexed for
+the psion), Stasis Grip (psion, Frozen). A few hostiles carry them too.
+
+### Paths (level 4) ✅
+
+At level 4 each crew member picks one of two paths for their class (content/paths.ts): a stat
+package and a skill learned on the spot, without a pattern. A respec frees the choice again.
 
 ### Set-piece rules ✅
 

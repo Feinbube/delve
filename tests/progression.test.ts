@@ -42,17 +42,17 @@ function finished(meta: MetaState, contractId: string, objectives: string[], pha
 }
 
 describe('a new save', () => {
-  it('starts with Rook and Sabine at level 1, four starting skills each and a valid bar', () => {
+  it('starts with Rook and Sabine at level 1, five starting skills each and a valid bar', () => {
     const meta = createNewMeta();
     expect(isCurrentSave(meta)).toBe(true);
     expect(isCurrentSave({ version: 1 })).toBe(false);
     expect(meta.roster.map((m) => m.id)).toEqual(['rook', 'sabine']);
     for (const m of meta.roster) {
       expect(levelOf(m.xp)).toBe(1);
-      expect(m.nodes).toHaveLength(4);
+      expect(m.nodes).toHaveLength(5);
       expect(m.bar).toHaveLength(BAR_SIZE);
       expect(validateBar(m)).toEqual([]);
-      expect(m.bar.filter(Boolean)).toHaveLength(4);
+      expect(m.bar.filter(Boolean)).toHaveLength(5);
     }
     expect(meta.known).toEqual(STARTER_SKILLS);
     expect(partySize(meta)).toBe(3);

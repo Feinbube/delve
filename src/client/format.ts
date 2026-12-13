@@ -12,6 +12,7 @@ import {
   type CombatEvent,
   type CombatState,
   type SkillDef,
+  COMBOS,
 } from '../core';
 
 /** Faction display names (from the core, so the setting can rename them). */
@@ -142,6 +143,10 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
         default:
           return '  Coolant boils into steam.';
       }
+    case 'combo': {
+      const c = COMBOS.find((x) => x.id === e.combo);
+      return c ? `  ✦ ${c.name.toUpperCase()} on ${name(e.unitId)}!` : null;
+    }
     case 'hazard':
       return e.kind === 'overload' ? `${e.name}! It hits everyone in the room.` : e.kind === 'flood' ? `${e.name} spreads.` : `${e.name}! Debris crashes down.`;
     case 'hazardMarked':

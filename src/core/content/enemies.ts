@@ -51,7 +51,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'G',
     description: 'Keeps your heads down from range.',
     stats: stats({ maxHp: 15, defense: 12, speed: 6, initiative: 2, accuracy: 4, power: 1, saves: { body: 0, reflex: 2, mind: 0 } }),
-    skills: ['rail_rifle', 'quickdraw', 'suppressing_fire', 'concussive_shot'],
+    skills: ['rail_rifle', 'quickdraw', 'suppressing_fire', 'concussive_shot', 'flare_round'],
     items: { smoke_bomb: 1 },
   },
   {
@@ -310,7 +310,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'Z',
     description: 'Throws people around with its mind.',
     stats: stats({ maxHp: 18, defense: 13, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 2 } }),
-    skills: ['kinetic_wave', 'shock_maul', 'stasis_lock', 'berserker_serum'],
+    skills: ['kinetic_wave', 'shock_maul', 'stasis_lock', 'berserker_serum', 'stasis_grip'],
     items: { stun_grenade: 1 },
   },
   {
@@ -403,7 +403,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'K',
     description: 'Cooks poisons in the back room and tests them on you.',
     stats: stats({ maxHp: 14, defense: 12, accuracy: 3, power: 2, saves: { body: 2, reflex: 0, mind: 1 } }),
-    skills: ['toxin_dart', 'catalyst', 'virulent_cloud', 'adrenaline_shot', 'medi_drone'],
+    skills: ['toxin_dart', 'catalyst', 'virulent_cloud', 'adrenaline_shot', 'medi_drone', 'neuro_dart'],
   },
   {
     id: 'scav_butcher',
@@ -437,7 +437,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'H',
     description: 'Patches its friends and paints you for them.',
     stats: stats({ maxHp: 12, maxShield: 6, defense: 13, speed: 6, accuracy: 3, power: 1, saves: { body: 0, reflex: 2, mind: 4 } }),
-    skills: ['arc_caster', 'repair_swarm', 'targeting_uplink', 'mending_field'],
+    skills: ['arc_caster', 'repair_swarm', 'targeting_uplink', 'mending_field', 'coolant_spray'],
     items: { shield_cell: 1 },
   },
   {
@@ -692,7 +692,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'U',
     description: 'A riot shield the size of a door. The squad forms up behind it.',
     stats: stats({ maxHp: 22, maxShield: 6, defense: 15, speed: 4, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 1 } }),
-    skills: ['shock_maul', 'shield_bash', 'hold_the_line', 'stand_fast', 'gut_punch'],
+    skills: ['shock_maul', 'shield_bash', 'hold_the_line', 'stand_fast', 'gut_punch', 'cryo_gauntlet'],
   },
   {
     id: 'ironmark_marksman',

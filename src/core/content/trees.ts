@@ -109,7 +109,7 @@ const passive = (id: string, branch: number, row: number, name: string, label: s
 });
 
 /**
- * Class skill trees. Each class starts with four skills; skill points (two per level after
+ * Class skill trees. Each class starts with five skills (the fifth sets up a status combo); skill points (two per level after
  * the first, twenty-two by level 12) cannot buy everything, so two crew of the same class end up
  * with different builds. Skills cost 1 point (elites 2), passives 2. The strongest nodes
  * need a key brought home from a contract: a pattern, a schematic, a void rune or psi points.
@@ -118,6 +118,7 @@ export const TREES: ClassTree[] = [
   tree('vanguard', ['Breacher', 'Bulwark', 'Warlord'], [
     start('maul', 0, 0, 'Shock Maul', 'shock_maul'),
     start('shotgun', 0, 1, 'Breach Shotgun', 'breach_shotgun', 'maul'),
+    start('gauntlet', 0, 1, 'Cryo Gauntlet', 'cryo_gauntlet', 'maul'),
     pattern('hammer', 0, 2, 'Thunder Hammer', 'thunder_hammer', 'shotgun'),
     pattern('chainblade', 0, 1, 'Chainblade', 'chain_blade', 'maul'),
     passive('heavy', 0, 2, 'Heavy Hands', '+1 accuracy', { accuracy: 1 }, 'shotgun'),
@@ -166,6 +167,7 @@ export const TREES: ClassTree[] = [
   tree('marksman', ['Rifles', 'Tactics', 'Field'], [
     start('rail', 0, 0, 'Rail Rifle', 'rail_rifle'),
     start('quickdraw', 0, 1, 'Quickdraw', 'quickdraw', 'rail'),
+    start('flare', 0, 1, 'Flare Round', 'flare_round', 'rail'),
     pattern('scatter', 0, 1, 'Scattergun', 'scattergun', 'rail'),
     pattern('longshot', 0, 2, 'Longshot Rifle', 'longshot_rifle', 'quickdraw'),
     pattern('carbine', 0, 1, 'Burst Carbine', 'burst_carbine', 'rail'),
@@ -216,6 +218,7 @@ export const TREES: ClassTree[] = [
   tree('engineer', ['Weapons', 'Ordnance', 'Systems'], [
     start('arc', 0, 0, 'Arc Caster', 'arc_caster'),
     start('rivet', 0, 1, 'Rivet Driver', 'rivet_driver', 'arc'),
+    start('coolant', 0, 1, 'Coolant Spray', 'coolant_spray', 'arc'),
     pattern('lance', 0, 2, 'Arc Lance', 'arc_lance', 'rivet'),
     pattern('chain', 0, 1, 'Chain Lightning', 'chain_lightning', 'arc'),
     passive('cells', 0, 2, 'Overcharged Cells', '+1 accuracy', { accuracy: 1 }, 'rivet'),
@@ -263,6 +266,7 @@ export const TREES: ClassTree[] = [
     start('needle', 0, 0, 'Needle Pistol', 'needle_pistol'),
     pattern('saw', 0, 1, 'Bone Saw', 'bone_saw', 'needle'),
     start('jab', 0, 1, 'Sedative Jab', 'sedative_jab', 'needle'),
+    start('neurodart', 0, 1, 'Neuro Dart', 'neuro_dart', 'needle'),
     pattern('dart', 0, 1, 'Toxin Dart', 'toxin_dart', 'needle'),
     passive('toxicology', 0, 2, 'Toxicology', '+1 accuracy', { accuracy: 1 }, 'jab'),
     pattern('cryo', 0, 2, 'Cryo Canister', 'cryo_canister', 'jab'),
@@ -323,6 +327,7 @@ export const TREES: ClassTree[] = [
     pattern('hysteria', 0, 4, 'Mass Hysteria', 'mass_hysteria', 'blast', 2),
     start('wave', 1, 0, 'Kinetic Wave', 'kinetic_wave'),
     start('phase', 1, 1, 'Phase Step', 'phase_step', 'wave'),
+    start('grip', 1, 1, 'Stasis Grip', 'stasis_grip', 'wave'),
     psiSkill('fortress', 1, 2, 'Mind Fortress', 'mind_fortress', 'phase', 2),
     pattern('repulsor', 1, 1, 'Repulsor Field', 'repulsor_field', 'wave'),
     pattern('stasis', 1, 2, 'Stasis Lock', 'stasis_lock', 'phase'),

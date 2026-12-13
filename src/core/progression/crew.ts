@@ -2,7 +2,7 @@
  * Crew levels, derived stats and skill bars. Level, skill points, sockets and stats are
  * computed from XP, nodes and implants; only those are stored.
  */
-import { DISCIPLINE_DEFS, getImplant, getNode, getOrigin, getSkill, hasSkill, bondOf, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getImplant, getNode, getOrigin, getSkill, hasSkill, bondOf, pathOf, type TreeNode } from '../content';
 import type { Affinity, DamageType, SkillId, StatBonus, UnitStats } from '../types';
 import type { CrewMember } from './meta';
 
@@ -73,7 +73,7 @@ export function addBonus(stats: UnitStats, bonus: StatBonus): void {
 const AFFINITY_RANK: Record<Affinity, number> = { vulnerable: 0, resist: 1, immune: 2 };
 
 /** Combat stats: class base + levels + tree passives + implants (+ the captain's origin trait). */
-export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants' | 'origin'> & Partial<Pick<CrewMember, 'id' | 'bond'>>): UnitStats {
+export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes' | 'implants' | 'origin'> & Partial<Pick<CrewMember, 'id' | 'bond' | 'path'>>): UnitStats {
   const stats = structuredClone(DISCIPLINE_DEFS[member.discipline].stats);
   const level = levelOf(member.xp);
   stats.maxHp += (level - 1) * HP_PER_LEVEL;
@@ -86,16 +86,20 @@ export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes'
   if (member.origin) addBonus(stats, getOrigin(member.origin).trait.bonus);
   const bond = member.id && member.bond ? bondOf(member.id, member.bond) : null;
   if (bond) addBonus(stats, bond.bonus);
+  const path = pathOf(member.discipline, member.path);
+  if (path) addBonus(stats, path.bonus);
   return stats;
 }
 
 /** Skills this crew member can put on the bar: unlocked tree skills plus Neural Siphon. */
-export function unlockedSkills(member: Pick<CrewMember, 'nodes'>): SkillId[] {
+export function unlockedSkills(member: Pick<CrewMember, 'nodes'> & Partial<Pick<CrewMember, 'discipline' | 'path'>>): SkillId[] {
   const out: SkillId[] = [];
   for (const id of member.nodes) {
     const grant = getNode(id).grants;
     if (grant.kind === 'skill') out.push(grant.skill);
   }
+  const path = member.discipline ? pathOf(member.discipline, member.path) : null;
+  if (path && !out.includes(path.skill)) out.push(path.skill);
   out.push('siphon');
   return out;
 }
