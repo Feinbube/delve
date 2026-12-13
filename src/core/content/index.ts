@@ -30,6 +30,7 @@ export * from './setpieces';
 export * from './supplies';
 export * from './parleys';
 export * from './stories';
+export * from './saga';
 export * from './lifepath';
 export * from './sites';
 export * from './factions';

@@ -40,6 +40,8 @@ export function beatSpeaker(exp: ExpeditionState, speaker: BeatSpeaker): { name:
 export function beatApplies(exp: ExpeditionState, beat: StoryBeat): boolean {
   const want = beat.if;
   if (!want) return true;
+  if (want.choice && exp.choices?.[want.choice.id] !== want.choice.option) return false;
+  if (!want.origin && !want.career && !want.break && !want.companion && want.choice) return true;
   const c = exp.captain;
   if (!c) return false;
   return (

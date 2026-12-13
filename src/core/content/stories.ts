@@ -32,8 +32,11 @@ export interface StoryBeat {
   trigger: BeatTrigger;
   speaker: BeatSpeaker;
   line: string;
-  /** Only when the captain is in the party and their life path matches (`{}`: any captain). */
-  if?: { origin?: OriginId; career?: CareerId; break?: BreakId; companion?: CrewId };
+  /**
+   * Only when the captain is in the party and their life path matches (`{}`: any captain),
+   * and/or when a crossroads (content/saga.ts) was answered this way (no captain needed).
+   */
+  if?: { origin?: OriginId; career?: CareerId; break?: BreakId; companion?: CrewId; choice?: { id: string; option: string } };
 }
 
 const arrive = (speaker: BeatSpeaker, line: string, cond?: StoryBeat['if']): StoryBeat => ({ trigger: { on: 'arrive' }, speaker, line, ...(cond ? { if: cond } : {}) });
@@ -41,6 +44,8 @@ const see = (group: number, speaker: BeatSpeaker, line: string): StoryBeat => ({
 const got = (objective: string, speaker: BeatSpeaker, line: string, cond?: StoryBeat['if']): StoryBeat => ({ trigger: { on: 'collect', objective }, speaker, line, ...(cond ? { if: cond } : {}) });
 const beaten = (group: number, speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'defeat', group }, speaker, line });
 const home = (speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'extract' }, speaker, line });
+/** An arrival line only if a crossroads (content/saga.ts) was answered this way. */
+const ifChose = (id: string, option: string, speaker: BeatSpeaker, line: string): StoryBeat => ({ trigger: { on: 'arrive' }, speaker, line, if: { choice: { id, option } } });
 
 export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   ...PROLOGUE_STORIES,
@@ -365,6 +370,7 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   // --- M5: tier 5 -----------------------------------------------------------------------------
   company_blockade: [
     arrive('Salvage Guild', 'The Company\'s whole fleet is between us and the gate. The new marshal isn\'t even a man. Break the command ship.'),
+    ifChose('the_box', 'company', 'Factor Dorne', 'A Company friend at the Company\'s blockade. Awkward. The Marshal does not read ledgers, captain.'),
     see(3, 'Exo Pilot', 'More salvagers. You know what this pays? Not enough.'),
     see(5, 'Marshal Prime', 'TACTICAL MODEL: IRON MARSHAL. ENGAGEMENTS: FORTY. LOSSES: NONE. LOADING.'),
     got('codes', 'Salvage Guild', 'Command codes in hand. The blockade is just ships now, and ships can be told to go home.'),
@@ -372,6 +378,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   ],
   free_port: [
     arrive('Kaia', 'Halcyon. My old crew is on those docks. Help them, and keep the Tyrant off the throne.'),
+    ifChose('the_box', 'traders', 'Free Traders', 'You brought the Saint Agathe\'s box home. Every trader gun in Halcyon is on your side today.'),
+    ifChose('the_box', 'company', 'Kaia', 'The clans know who sold the Saint Agathe\'s box. Keep your head down, and your hand near your gun.'),
     see(1, 'lead', 'Company garrison. Clans on one side, Company on the other, and us in the middle.'),
     see(5, 'The Tyrant of Halcyon', 'The Baron was soft. I am not. Kneel, or be scrap.'),
     got('deed', 'Kaia', 'The port deed. Halcyon belongs to the people who live there now. Mags is going to cry.'),
@@ -380,6 +388,7 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   last_hymn: [
     arrive("Ves'tari", 'The last cathedral. The hymn is so loud here that the dead are singing it.'),
     arrive('sable', 'I know this song. I sang it, once. Let me finish it.'),
+    ifChose('sables_song', 'learn', 'sable', 'They hear their own song in us. Listen: they are hesitating.'),
     see(3, 'Doubting Harbinger', 'Make it stop. Please. Make it stop.'),
     see(5, 'The Last Cantor', 'The gate sings, and we are its choir. Join the last verse.'),
     got('stone', "Ves'tari", 'The hymn-stone is cold. Listen. Nothing. Nothing at all.'),
@@ -401,6 +410,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   ],
   vault_of_stars: [
     arrive('Isolde', 'The last vault, at the gate\'s very edge. Every construct still awake is here, guarding the keystone.'),
+    ifChose('the_curator', 'sleep', 'Isolde', 'They know we let the Curator sleep. Some of them are standing aside.'),
+    ifChose('the_curator', 'heart', 'Isolde', 'They know what we took from the Curator. Every one of them is awake.'),
     see(1, 'lead', 'Colossus, already. They mean it this time.'),
     see(5, 'The Second Curator', 'THE FIRST CURATOR IS SILENT. THE SECOND CURATOR REMEMBERS. THE KEYSTONE STAYS.'),
     got('keystone', 'Isolde', 'The keystone. With this we can walk into the heart of the gate and lock it from the inside.'),
@@ -420,12 +431,3 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
 /** The contract that ends the campaign: completing it shows the ending. */
 export const FINALE: ContractId = 'gate_heart';
 
-/** The ending, spoken after the finale's debrief. Speakers are names, as in story beats. */
-export const ENDING: { speaker: string; line: string }[] = [
-  { speaker: 'Magpie ops', line: 'Gate telemetry is flat. No hymn, no signal, no void. Just cold rock and starlight.' },
-  { speaker: 'Isolde', line: 'The builders kept that door shut for a million years. Now it is our turn. I think we can manage it.' },
-  { speaker: 'Belt Militia', line: 'The lanes are quiet for the first time in a decade. Convoys are moving without escorts.' },
-  { speaker: 'Consortium Salvage Court', line: 'The court records the Magpie’s crew as the salvagers of the void gate. Whatever that is worth, it is yours.' },
-  { speaker: 'Moll', line: 'Every glass on the station is raised. Nobody is paying for their own drink tonight.' },
-  { speaker: 'Magpie ops', line: 'And the board? Still full. Wrecks to strip, crews to rescue, debts to collect. The Drift goes on, and so do we.' },
-];

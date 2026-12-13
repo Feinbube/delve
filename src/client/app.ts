@@ -1,4 +1,7 @@
 import {
+  GATE_CHOICE,
+  pendingCrossroads,
+  unheardLog,
   beginLifePath,
   CAPTAIN_ID,
   chooseBreak,
@@ -37,6 +40,7 @@ import { ExpeditionScreen } from './screens/expedition';
 import { PrologueScreen } from './screens/prologue';
 import { ShipScreen, type Station } from './screens/ship';
 import { TitleScreen } from './screens/title';
+import { CrossroadsScreen, LogScreen } from './screens/saga';
 
 /** A choice made on a prologue scene. */
 export type PrologueChoice = { step: 'break'; break: BreakId } | { step: 'companion'; companion: CrewId } | { step: 'ship'; livery: LiveryId; repair: RepairId };
@@ -128,9 +132,18 @@ export class App {
     if (this.title) return new TitleScreen(this);
     if (this.creator) return new CreatorScreen(this);
     if (this.result) return { el: renderDebrief(this, this.result) };
-    if (this.ending) return { el: renderEnding(this) };
+    if (this.ending) {
+      // The gate's question comes before the ending it decides.
+      if (this.meta.choices?.[GATE_CHOICE.id] === undefined) return new CrossroadsScreen(this, GATE_CHOICE);
+      return { el: renderEnding(this) };
+    }
     if (this.exp) return new ExpeditionScreen(this, this.exp);
     if (inPrologue(this.meta)) return new PrologueScreen(this);
+    // Between contracts: the black box, then any crossroads, before the hub.
+    const log = unheardLog(this.meta);
+    if (log) return new LogScreen(this, log);
+    const crossroads = pendingCrossroads(this.meta);
+    if (crossroads) return new CrossroadsScreen(this, crossroads);
     return new ShipScreen(this);
   }
 

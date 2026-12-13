@@ -114,6 +114,9 @@ const PEOPLE: Record<string, Partial<Look> & { outfit: string; trim: string }> =
   'Doctor Amsel': { hair: { style: 'crop', color: '#d6d0c4' }, eyewear: 'glasses', outfit: '#d3dae6', trim: '#e03a48', collar: 'coat' },
   Patient: { hair: { style: 'swept', color: '#7a5a3a' }, facial: 'stubble', outfit: '#b8c8d8', trim: '#8aa0b8', collar: 'open', plate: PLATE.ally },
   Moll: { hair: { style: 'bun', color: '#8a2a3a' }, marks: ['tattoo'], markColor: '#2a4a6a', gear: ['earring'], outfit: '#3a2a22', trim: '#d6d0c4', collar: 'open' },
+  // The saga: the Magpie's first pilot, and the Company's man at the table.
+  'Ione Marsh': { hair: { style: 'ponytail', color: '#b8b0a0' }, gear: ['headset'], marks: ['freckles'], outfit: '#2a3a4a', trim: '#ffb347', collar: 'jumpsuit', plate: PLATE.ally },
+  'Factor Dorne': { hair: { style: 'swept', color: '#3a3a44' }, eyewear: 'monocle', outfit: '#20232c', trim: '#c9a24a', collar: 'high' },
 };
 /** Long names on the board, short names on the comms. */
 const ALIASES: Record<string, string> = { 'Botanist Ilse Varga': 'Ilse', 'Bartender Moll': 'Moll', Everyone: 'Magpie ops' };

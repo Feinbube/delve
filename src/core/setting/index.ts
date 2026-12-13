@@ -26,7 +26,8 @@ import { PROPS } from '../content/props';
 import { SET_PIECES } from '../content/setpieces';
 import { SITE_LAYOUTS } from '../content/sites';
 import { SKILLS } from '../content/skills';
-import { ENDING, STORIES } from '../content/stories';
+import { STORIES } from '../content/stories';
+import { BLACK_BOX, CROSSROADS, ENDING_CODA, ENDINGS, GATE_CHOICE } from '../content/saga';
 import { STATUSES, SURFACES } from '../content/statuses';
 import { SUMMONS } from '../content/summons';
 import { TREES } from '../content/trees';
@@ -44,7 +45,7 @@ export const SETTINGS: readonly { id: Setting; name: string; blurb: string }[] =
 /** Keys whose string values are display text. Anything else (ids, colours, dice) is left alone. */
 const TEXT_KEYS = new Set([
   'name', 'description', 'bio', 'blurb', 'briefing', 'client', 'lesson', 'text', 'label', 'born', 'tag',
-  'contact', 'place', 'opening', 'say', 'reply', 'speaker', 'line', 'title', 'role', 'verb',
+  'contact', 'place', 'opening', 'say', 'reply', 'speaker', 'line', 'title', 'role', 'verb', 'detail', 'question', 'reason',
 ]);
 /** Looks like an id or a keyword, not prose. */
 const ID_LIKE = /^[a-z0-9_.]+$/;
@@ -215,8 +216,11 @@ function applyFantasy(): void {
   convertAll(STORIES, done, 'stories', seen);
   writeText(SCENES, FANTASY_TEXT.scenes, done, 'scenes');
   convertAll(SCENES, done, 'scenes', seen);
-  writeText(ENDING, FANTASY_TEXT.ending, done, 'ending');
-  convertAll(ENDING, done, 'ending', seen);
+  const saga: [string, unknown][] = [['blackBox', BLACK_BOX], ['crossroads', CROSSROADS], ['gate', GATE_CHOICE], ['endings', ENDINGS], ['coda', ENDING_CODA]];
+  for (const [key, obj] of saga) {
+    writeText(obj, FANTASY_TEXT[key], done, key);
+    convertAll(obj, done, key, seen);
+  }
   for (const tree of TREES) convertAll(tree, done, `tree:${tree.discipline}`, seen);
 }
 

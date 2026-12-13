@@ -8,6 +8,7 @@ import { renderBoard } from './board';
 import { renderCrew } from './crew';
 import { settingsButton } from './settings';
 import { renderArchive, renderShipStatus, sealedPanel } from './stations';
+import { sagaPanel } from './saga';
 
 export type Station = ShipStation;
 
@@ -129,6 +130,7 @@ export class ShipScreen implements Screen {
       guideText ? h('div', { class: 'guide' }, h('b', null, 'First visit'), h('span', null, guideText)) : null,
       this.stage,
       panel,
+      app.station === 'ship' ? sagaPanel(app) : null,
     );
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(this.stage);

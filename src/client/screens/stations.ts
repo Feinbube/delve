@@ -124,8 +124,8 @@ export function renderShipStatus(app: App): HTMLElement {
         'div',
         { class: 'ship-card' },
         h('h3', null, 'Stores'),
-        h('p', null, `Psi points: ${meta.inventory.psi}`, h('small', null, `Unlock psi nodes in the trees. Found on: ${psiSources.join(', ') || 'none'}`)),
-        h('p', null, `Void runes: ${meta.inventory.runes}`, h('small', null, `Unlock void skills. Found on: ${runeSources.join(', ') || 'none'}`)),
+        h('p', null, `Psi points: ${meta.inventory.psi}`, h('small', { title: psiSources.join(', ') }, `Unlock psi nodes in the trees. Paid by ${psiSources.length} contracts; the board shows which.`)),
+        h('p', null, `Void runes: ${meta.inventory.runes}`, h('small', { title: runeSources.join(', ') }, `Unlock void skills. Paid by ${runeSources.length} contracts; the board shows which.`)),
         h(
           'p',
           null,

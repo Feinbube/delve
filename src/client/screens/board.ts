@@ -13,6 +13,7 @@ import {
   rewardLabel,
   getSkill,
   captainsLog,
+  threatShifts,
   type ContractDef,
   type CrewMember,
 } from '../../core';
@@ -148,6 +149,7 @@ function brief(app: App, contract: ContractDef): HTMLElement {
     { class: 'brief' },
     h('div', { class: 'brief-head' }, h('h2', null, contract.name), h('span', { class: `tier t${contract.tier}` }, `Tier ${contract.tier}`)),
     h('p', { class: 'muted' }, `${contract.client} · ${FACTION_NAME[contract.faction]}${contract.mixed ? ` and ${FACTION_NAME[contract.mixed]}` : ''} · threat ${effectiveThreat(app.meta, contract)}${app.meta.difficulty !== 'standard' ? ` (${app.meta.difficulty})` : ''} · ${enemyCount(contract)} hostiles · ${contract.site.rooms} rooms`),
+    ...threatShifts(app.meta, contract).map((t) => h('p', { class: t.shift > 0 ? 'warn' : 'good' }, `Threat ${t.shift > 0 ? '+' : ''}${t.shift}: ${t.reason}.`)),
     h('p', { class: 'briefing' }, contract.briefing),
     contract.tutorial ? h('p', { class: 'lesson' }, h('b', null, 'Lesson: '), contract.tutorial.lesson) : null,
     h('h3', null, 'Objectives'),

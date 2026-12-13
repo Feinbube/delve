@@ -712,3 +712,11 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
 .captain-log > summary { display: flex; gap: 1rem; align-items: baseline; cursor: pointer; list-style: none; font-size: 0.85rem; color: #e8eef8; }
 .captain-log > summary h3 { margin: 0; }
 .captain-log[open] > summary { margin-bottom: 0.3rem; }
+.good { color: var(--heal); font-size: 0.82rem; margin: 0.4rem 0; }
+.saga .saga-panel { max-width: 760px; margin: 4vh auto; text-align: center; }
+.saga .saga-panel .epilogue { margin-left: auto; margin-right: auto; }
+.crossroads { max-width: 680px; margin: 0.6rem auto; }
+.crossroads .pick-card b { color: var(--elite); }
+.saga-log details { margin: 0.3rem 0; }
+.saga-log summary { cursor: pointer; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.06em; }
+.choices-made { margin: 0.2rem 0; padding-left: 1.2rem; font-size: 0.85rem; }

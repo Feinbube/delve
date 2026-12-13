@@ -143,6 +143,8 @@ export interface ExpeditionState {
   explored: number[];
   /** Patterns the ship knew when the contract started. */
   known: SkillId[];
+  /** Crossroads answered before launch (story beats can depend on them). */
+  choices?: Record<string, string>;
   /** Pattern traces the ship held at launch (skill -> count; TRACES_PER_PATTERN make the pattern). */
   traces?: Record<SkillId, number>;
   haul: {

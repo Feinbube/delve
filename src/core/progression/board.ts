@@ -1,6 +1,7 @@
 /**
  * The bounty board: which contracts are offered, what they need, what they pay.
  */
+import { threatShifts } from './saga';
 import {
   BOARD_CONTRACTS,
   CORE_TIERS,
@@ -44,8 +45,9 @@ export function contractStatus(meta: MetaState, contract: ContractDef): Contract
 export const DIFFICULTY_OFFSET: Record<Difficulty, number> = { story: -1, standard: 0, veteran: 1 };
 
 /** The threat a contract is played at: its rating shifted by the difficulty (at least 1). */
-export function effectiveThreat(meta: Pick<MetaState, 'difficulty'>, contract: ContractDef): number {
-  return Math.max(1, contract.threat + DIFFICULTY_OFFSET[meta.difficulty ?? 'standard']);
+export function effectiveThreat(meta: Pick<MetaState, 'difficulty' | 'choices'>, contract: ContractDef): number {
+  const choices = threatShifts(meta, contract).reduce((sum, t) => sum + t.shift, 0);
+  return Math.max(1, contract.threat + DIFFICULTY_OFFSET[meta.difficulty ?? 'standard'] + choices);
 }
 
 /** The board: offered contracts first (new before completed), then locked ones of the next tier. */

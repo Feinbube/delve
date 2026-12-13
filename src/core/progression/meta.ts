@@ -104,6 +104,10 @@ export interface MetaState {
   seenHints?: string[];
   /** Sci-fi or fantasy: words only, the rules are the same (missing on old saves: sci-fi). */
   setting?: Setting;
+  /** Crossroads answered (content/saga.ts): crossroads id -> option id. Missing: none yet. */
+  choices?: Record<string, string>;
+  /** Black box entries already played. */
+  heardLogs?: string[];
 }
 
 /** Recruits join at the level of the least experienced crew member, so they can keep up. */

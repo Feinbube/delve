@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAREERS, CONTRACTS, CREW, DISCIPLINES, ENDING, ENEMIES, PARLEYS, SCENES, STORIES, SUMMONS } from '../src/core';
+import { BLACK_BOX, CAREERS, CONTRACTS, CREW, CROSSROADS, DISCIPLINES, ENDING_CODA, ENDINGS, ENEMIES, GATE_CHOICE, PARLEYS, SCENES, STORIES, SUMMONS } from '../src/core';
 import { appearanceKey, appearanceLook, randomAppearance } from '../src/client/art/captain';
 import { drawFace, FACE, type Look } from '../src/client/art/faces';
 import { CREW_LOOKS, hasOwnLook, lookForSpeaker, lookForTemplate, NAMED_HOSTILES } from '../src/client/art/looks';
@@ -47,7 +47,13 @@ describe('portraits', () => {
         if (!hasOwnLook(b.speaker)) missing.add(b.speaker);
       }
     }
-    for (const l of ENDING) if (!hasOwnLook(l.speaker)) missing.add(l.speaker);
+    const saga = [
+      ...BLACK_BOX.flatMap((b) => b.lines),
+      ...[...CROSSROADS, GATE_CHOICE].flatMap((c) => [...c.lines, ...c.options.flatMap((o) => [o.reply, ...o.ending])]),
+      ...Object.values(ENDINGS).flatMap((e) => e.lines),
+      ...ENDING_CODA,
+    ];
+    for (const l of saga) if (!special.has(l.speaker) && !crewIds.has(l.speaker as never) && !hasOwnLook(l.speaker)) missing.add(l.speaker);
     for (const scene of Object.values(SCENES)) for (const l of scene.lines) if (l.speaker !== 'captain' && !hasOwnLook(l.speaker)) missing.add(l.speaker);
     for (const c of CONTRACTS) {
       const client = c.client.replace(/\s*\(.*$/, '');

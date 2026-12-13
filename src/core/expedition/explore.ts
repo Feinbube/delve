@@ -115,6 +115,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     caches: site.caches.map((c) => ({ ...c, pos: { ...c.pos }, taken: false })),
     explored: new Array<number>(site.map.width * site.map.height).fill(0),
     known: [...meta.known],
+    ...(meta.choices ? { choices: { ...meta.choices } } : {}),
     traces: { ...(meta.traces ?? {}) },
     haul: { objectives: [], patterns: [] },
     killXp: 0,

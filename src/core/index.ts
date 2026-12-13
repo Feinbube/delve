@@ -23,6 +23,7 @@ export * from './progression/tree';
 export * from './progression/board';
 export * from './progression/ship';
 export * from './progression/captain';
+export * from './progression/saga';
 export * from './expedition/state';
 export * from './expedition/mapgen';
 export * from './expedition/vision';
