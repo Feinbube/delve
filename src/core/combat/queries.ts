@@ -660,6 +660,8 @@ export function telegraphedTiles(state: CombatState, unit: CombatUnit): Set<stri
     if (!foe.casting || foe.casting.skillId === 'siphon' || !isHarmful(getSkill(foe.casting.skillId))) continue;
     for (const p of castTiles(state, foe)) out.add(vecKey(p));
   }
+  // Falling debris marked by a set-piece rule hurts anyone standing there.
+  for (const rs of state.rules ?? []) if (rs.rule.kind === 'debris') for (const p of rs.marked) out.add(vecKey(p));
   return out;
 }
 

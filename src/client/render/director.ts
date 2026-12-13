@@ -384,6 +384,9 @@ export class Director {
       case 'burst':
         this.explosion(e.pos, e.tiles, e.propId, e.element);
         return;
+      case 'hazard':
+        this.hazard(e);
+        return;
       case 'interacted':
         this.at(0, () => {
           fx.float(getProp(e.propId).interaction?.verb ?? 'USE', '#ffe066', this.unitPt(e.unitId), 900);
@@ -696,6 +699,31 @@ export class Director {
       } else fx.float(kind === 'quench' ? 'QUENCHED' : 'STEAM', '#ffffff', center(tiles[0]!), 1000);
     });
     this.advance(Math.min(700, tiles.length * per) + 80);
+  }
+
+  /** A set-piece rule goes off: debris crashes down, a pulse washes the room, or a flood creeps. */
+  private hazard(e: Extract<CombatEvent, { type: 'hazard' }>): void {
+    const fx = this.fx;
+    const first = e.tiles[0];
+    this.at(0, () => {
+      if (first) fx.float(e.name.toUpperCase(), '#ffb070', center(first), 1300, 22);
+      if (e.kind === 'debris') {
+        for (const t of e.tiles) {
+          fx.burst(center(t), ['#8a8478', '#5a5a5a', '#c9c1b0'], 12, 90, { life: 700, gravity: 120, drag: 2 });
+          fx.ring(center(t), 1, TILE * 0.6, '#c9c1b0', 300);
+        }
+        fx.addShake(5, 450);
+        if (first) this.sfx('explosion', center(first));
+      } else if (e.kind === 'overload') {
+        for (const t of e.tiles) {
+          fx.light(center(t), TILE * 1.4, '#9fd8ff', 500, 1.1);
+          fx.ring(center(t), 1, TILE * 0.8, '#ffffff', 320);
+        }
+        fx.addShake(3, 300);
+        if (first) this.sfx('blast', center(first));
+      }
+    });
+    this.advance(e.kind === 'flood' ? 200 : 450);
   }
 
   private explosion(pos: Vec, tiles: Vec[], propId: string, element: string | null): void {

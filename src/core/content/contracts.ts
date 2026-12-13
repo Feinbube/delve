@@ -1,7 +1,7 @@
 import type { ParleyId } from './parleys';
 import type { SetPieceId } from './setpieces';
 import type { SiteLayoutId } from './sites';
-import type { CrewId, EnemyFaction, SkillId, TemplateId } from '../types';
+import type { CrewId, EnemyFaction, FightRule, SkillId, TemplateId } from '../types';
 import type { ArtifactId } from './artifacts';
 import type { CoreTier, ImplantId, ModuleId, PlantId } from './items';
 import { PROLOGUE_CONTRACTS } from './prologue';
@@ -66,6 +66,8 @@ export interface GroupDef {
   piece?: boolean;
   /** Talks before it shoots (content/parleys.ts). Never on a group with a Hunt carrier. */
   parley?: ParleyId;
+  /** A set-piece rule that runs in any fight this group is in (combat/rules.ts). */
+  rule?: FightRule;
 }
 
 /** Everything a contract can pay. All of it is listed on the board before you go. */
@@ -284,7 +286,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.3, members: ['rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone', 'rivet_drone'], patrol: true, parley: 'heist_lockdown' },
       { at: 0.6, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone'] },
-      { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'], piece: true },
+      { at: 1, members: ['demolition_bot', 'sentry_drone', 'rivet_drone', 'rivet_drone'], piece: true, rule: { kind: 'overload', name: 'Reactor Surge', every: 3, dice: '1d6', damageType: 'energy' } },
     ],
     objectives: [
       { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk II power core', item: 'Core Mk II', at: 1, piece: true, xp: 150, rewards: [{ kind: 'core', tier: 2 }, { kind: 'artifact', artifact: 'capacitor_heart' }] },
@@ -403,7 +405,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.2, members: ['rivet_drone', 'rivet_drone', 'sentry_drone', 'rivet_drone', 'rivet_drone'], parley: 'foundry_work_order' },
       { at: 0.45, members: [named('demolition_bot', 'demo'), 'sentry_drone', 'rivet_drone', 'sentry_drone'] },
       { at: 0.7, members: ['demolition_bot', 'rivet_drone', 'rivet_drone', 'rivet_drone', 'demolition_bot'], patrol: true },
-      { at: 1, members: [named('warden_mech', 'warden'), 'sentry_drone', 'demolition_bot', 'rivet_drone', 'sentry_drone'] },
+      { at: 1, members: [named('warden_mech', 'warden'), 'sentry_drone', 'demolition_bot', 'rivet_drone', 'sentry_drone'], rule: { kind: 'debris', name: 'Falling Girders', every: 2, tiles: 4, dice: '2d6' } },
     ],
     objectives: [
       { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk III power core', item: 'Core Mk III', at: 1, xp: 250, rewards: [{ kind: 'core', tier: 3 }, { kind: 'artifact', artifact: 'quickstep_rig' }] },
@@ -457,7 +459,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.35, members: [named('xeno_skitter', 'skitter'), 'xeno_stalker', 'xeno_spitter', 'xeno_skitter', 'xeno_spitter', 'xeno_stalker'] },
       { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_skitter', 'xeno_skitter', 'xeno_spitter', 'xeno_skitter'] },
       { at: 0.75, members: ['xeno_stalker', 'xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_spitter', 'xeno_stalker'], patrol: true },
-      { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'], piece: true },
+      { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'], piece: true, rule: { kind: 'flood', name: 'Brood Bile', every: 2, tiles: 5, surface: 'toxic', duration: 8 } },
     ],
     objectives: [
       { id: 'shriek', kind: 'hunt', primary: true, label: 'Capture Brood Shriek', skill: 'brood_shriek', carrier: 'brute', xp: 350, rewards: [{ kind: 'pattern', skill: 'brood_shriek' }, { kind: 'artifact', artifact: 'blood_idol' }] },
@@ -924,7 +926,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.4, members: ['hollow_engine', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_warden', 'hollow_warden', 'hollow_drifter'], patrol: true },
       { at: 0.8, members: ['hollow_seer', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
-      { at: 1, members: [named('hollow_engine', 'keeper', 'The Core Keeper'), 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_drifter'] },
+      { at: 1, members: [named('hollow_engine', 'keeper', 'The Core Keeper'), 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_drifter'], rule: { kind: 'overload', name: 'Gate Core Pulse', every: 3, dice: '1d6', damageType: 'energy' } },
     ],
     objectives: [
       { id: 'core', kind: 'retrieve', primary: true, label: 'Pull the Mk IV power core', item: 'Power core Mk IV', at: 1, xp: 280, rewards: [{ kind: 'core', tier: 4 }, { kind: 'artifact', artifact: 'regent_compass' }] },
@@ -953,7 +955,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.4, members: ['hollow_warden', 'hollow_engine', 'hollow_mender', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_seer', 'hollow_drifter', 'hollow_drifter', 'hollow_husk', 'hollow_husk'], patrol: true },
       { at: 0.8, members: ['hollow_warden', 'hollow_warden', 'hollow_mender', 'hollow_engine'] },
-      { at: 1, members: ['hollow_seer', 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: ['hollow_seer', 'hollow_engine', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'], rule: { kind: 'flood', name: 'Rising Coolant', every: 2, tiles: 6, surface: 'coolant', duration: 10 } },
     ],
     objectives: [
       { id: 'anchor', kind: 'retrieve', primary: true, label: 'Cut the gate anchor', item: 'Gate anchor', at: 1, xp: 320, rewards: [{ kind: 'rune', name: 'Rune of the Drowned Gate' }, { kind: 'psi', count: 2 }] },
@@ -977,7 +979,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.4, members: ['hollow_warden', 'hollow_drifter', 'hollow_drifter', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_engine', 'hollow_engine', 'hollow_mender', 'hollow_husk', 'hollow_husk'], patrol: true },
       { at: 0.8, members: ['hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_drifter'] },
-      { at: 1, members: [named('hollow_seer', 'navigator', 'The Navigator'), 'hollow_seer', 'hollow_warden', 'hollow_warden', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_seer', 'navigator', 'The Navigator'), 'hollow_seer', 'hollow_warden', 'hollow_warden', 'hollow_husk', 'hollow_husk'], rule: { kind: 'overload', name: 'The Regent Dreams', every: 3, dice: '1d6', damageType: 'psionic' } },
     ],
     objectives: [
       { id: 'log', kind: 'retrieve', primary: true, label: "Take the captain's log", item: "Captain's log", at: 1, xp: 340, rewards: [{ kind: 'rune', name: 'Rune of the Regent' }, { kind: 'psi', count: 3 }] },
@@ -1001,7 +1003,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.35, members: ['hollow_warden', 'hollow_engine', 'hollow_husk', 'hollow_husk', 'hollow_husk'] },
       { at: 0.55, members: ['hollow_seer', 'hollow_mender', 'hollow_drifter', 'hollow_drifter'], patrol: true },
       { at: 0.75, members: ['hollow_warden', 'hollow_warden', 'hollow_engine', 'hollow_mender', 'hollow_husk'] },
-      { at: 1, members: [named('hollow_king', 'king', 'The Hollow King'), 'hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'] },
+      { at: 1, members: [named('hollow_king', 'king', 'The Hollow King'), 'hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'], rule: { kind: 'debris', name: 'The Throne Hall Falls', every: 2, tiles: 5, dice: '2d8' } },
     ],
     objectives: [
       { id: 'crown', kind: 'retrieve', primary: true, label: "Take the Hollow King's crown", item: 'Hollow crown', at: 1, xp: 400, rewards: [{ kind: 'artifact', artifact: 'kings_crown' }, { kind: 'psi', count: 3 }] },

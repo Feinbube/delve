@@ -50,6 +50,9 @@ import {
   type SkillDef,
   type SkillId,
   type Vec,
+  type FightRule,
+  markedTiles,
+  roundsUntil,
 } from '../../core';
 import { skillIcon } from '../art/icons';
 import { audio } from '../audio/engine';
@@ -212,6 +215,8 @@ export class CombatHud {
       if (!u.casting || u.casting.skillId === SIPHON || u.state !== 'active') continue;
       out.push(...castTiles(this.state, u));
     }
+    // Set-piece rules: debris and floods mark their tiles a round or more ahead.
+    for (const m of markedTiles(this.state)) out.push(...m.tiles);
     return (this.cache.telegraphs = out);
   }
 
@@ -654,7 +659,20 @@ export class CombatHud {
     }
     const speed = SPEEDS[this.speedIndex]!;
     this.top.append(
-      h('div', { class: 'where' }, h('span', { class: 'room-kind' }, 'Contact'), h('span', { class: 'muted' }, `Round ${state.round}`)),
+      h(
+        'div',
+        { class: 'where' },
+        h('span', { class: 'room-kind' }, 'Contact'),
+        h('span', { class: 'muted' }, `Round ${state.round}`),
+        ...(state.rules ?? []).map((rs) => {
+          const n = roundsUntil(state, rs);
+          return h(
+            'span',
+            { class: `fight-rule${n <= 1 ? ' imminent' : ''}`, title: ruleHelp(rs.rule) },
+            `⚠ ${rs.rule.name}: ${n <= 1 ? 'next round' : `in ${n} rounds`}`,
+          );
+        }),
+      ),
       strip,
       h(
         'div',
@@ -954,4 +972,11 @@ export function hpBar(u: { hp: number; shield: number; faction: string; stats: {
 
 function stat(label: string, value: string | number): HTMLElement {
   return h('div', { class: 'stat' }, h('small', null, label), h('b', null, String(value)));
+}
+
+/** One line on what a set-piece rule does, for its tooltip. */
+function ruleHelp(rule: FightRule): string {
+  if (rule.kind === 'overload') return `Every ${rule.every} rounds it hits everyone in the room for ${rule.dice} ${rule.damageType}.`;
+  if (rule.kind === 'debris') return `Every ${rule.every} rounds debris falls on ${rule.tiles} marked tiles for ${rule.dice}. Marked tiles glow red: step off them.`;
+  return `Every ${rule.every} rounds it spreads onto ${rule.tiles} marked tiles.`;
 }

@@ -280,6 +280,18 @@ export interface PropDef {
 // ---------------------------------------------------------------------------
 
 export type EnemyTier = 'minion' | 'standard' | 'elite' | 'boss';
+/**
+ * A set-piece fight's own rule, run by the combat engine at the start of rounds. Every
+ * rule is shown a round ahead: marked tiles on the floor, or a countdown.
+ * - debris: the ceiling comes down on `tiles` marked tiles near the fighters every `every` rounds.
+ * - overload: every `every` rounds a pulse hits everyone in the room.
+ * - flood: a surface spreads to `tiles` marked tiles next to it every `every` rounds.
+ */
+export type FightRule =
+  | { kind: 'debris'; name: string; every: number; tiles: number; dice: string }
+  | { kind: 'overload'; name: string; every: number; dice: string; damageType: DamageType }
+  | { kind: 'flood'; name: string; every: number; tiles: number; surface: SurfaceId; duration: number };
+
 export type EnemyFaction = 'scavengers' | 'synthetics' | 'xenos' | 'cult' | 'hollow' | 'ironmark' | 'lattice';
 
 export type SummonId = string;

@@ -725,3 +725,8 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
 .talk h3 { margin: 0 0 0.3rem; }
 .talk .epilogue { max-width: none; margin: 0.2rem 0 0.5rem; }
 .talk-call { text-align: left; width: 100%; cursor: pointer; }
+
+/* Set-piece fight rules: a countdown beside the round number. */
+.where .fight-rule { margin-top: 3px; align-self: flex-start; padding: 1px 6px; border-radius: 4px; font-size: 12px; color: #ffcf9a; background: rgba(120, 60, 20, 0.45); cursor: help; }
+.where .fight-rule.imminent { color: #fff; background: rgba(170, 40, 30, 0.75); animation: rule-pulse 1s ease-in-out infinite; }
+@keyframes rule-pulse { 50% { opacity: 0.65; } }

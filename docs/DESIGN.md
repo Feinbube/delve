@@ -667,6 +667,21 @@ The fight around a capture becomes the puzzle: weaken but don't kill, stun or ro
 elite, protect the channelling crew member, and keep the target's friends from breaking
 the tether.
 
+### Set-piece rules ✅
+
+The big final rooms fight back. A contract group can carry a `rule` (`FightRule`, run by
+`combat/rules.ts` at the start of rounds); any fight that group is in uses it. Every rule shows
+itself ahead of time: marked tiles glow red like a wind-up, and the HUD counts down to the next
+round it goes off. The AI treats marked debris as danger, so foes step off it too.
+
+- **Debris**: every N rounds, kinetic dice on a few tiles marked under or beside the fighters.
+- **Overload**: every N rounds, a pulse hits every active unit (crew, foes and summons).
+- **Flood**: every N rounds, a surface (toxic, coolant) spreads onto marked tiles next to it.
+
+Used on: Reactor Surge (reactor heist), Falling Girders (foundry), Brood Bile (broodmother),
+Gate Core Pulse (gate station), Rising Coolant (drowned gate), The Regent Dreams (regent hull),
+The Throne Hall Falls (hollow throne).
+
 ## Readability and learning curve ✅
 
 - **One thing at a time:** every action gets an announcement banner (who, what, on whom)

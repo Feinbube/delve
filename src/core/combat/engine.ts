@@ -13,6 +13,7 @@ import { chebyshev, vecEq, vecKey, type Vec } from '../geometry';
 import { pathCost, pathTo } from '../grid/path';
 import { createRng } from '../rng';
 import { expireSurface } from './environment';
+import { runRules, startRules } from './rules';
 import {
   activeUnit,
   canMakeOpportunityAttack,
@@ -100,6 +101,7 @@ export function createCombat(setup: CombatSetup): { state: CombatState; events: 
     { type: 'roundStarted', round: 1 },
   ];
   callCompanions(state, events);
+  startRules(state, setup.rules ?? [], events);
   for (const u of units) fireArtifact(state, u, 'fightStart', events);
   if (!checkOutcome(state, events)) advanceTurn(state, events);
   return { state, events };
@@ -287,6 +289,8 @@ function advanceTurn(state: CombatState, events: CombatEvent[]): void {
       state.round += 1;
       tickSurfaces(state);
       events.push({ type: 'roundStarted', round: state.round });
+      runRules(state, events);
+      if (checkOutcome(state, events)) return;
     }
     const unit = getUnit(state, state.order[state.turnIndex]!);
     if (!isActive(unit)) continue;

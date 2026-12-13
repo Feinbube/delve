@@ -1,7 +1,7 @@
 import type { Vec } from '../geometry';
 import type { GridMap } from '../grid/map';
 import type { RngState } from '../rng';
-import type { DamageType, Element, EnemyTier, Faction, PropId, SaveKind, SkillId, StatusId, SummonId, SurfaceId, UnitStats } from '../types';
+import type { DamageType, Element, EnemyTier, Faction, FightRule, PropId, SaveKind, SkillId, StatusId, SummonId, SurfaceId, UnitStats } from '../types';
 
 export type UnitId = string;
 export type UnitState = 'active' | 'downed' | 'dead';
@@ -110,6 +110,16 @@ export interface CombatState {
   siphoned: SiphonRecord[];
   /** Open Hunt objectives in this fight: the named carrier and the pattern to take from it. */
   hunts?: HuntTarget[];
+  /** Set-piece rules in force (combat/rules.ts). */
+  rules?: FightRuleState[];
+}
+
+export interface FightRuleState {
+  rule: FightRule;
+  /** The round whose start sets it off next. */
+  nextRound: number;
+  /** Tiles it will hit then (debris, flood). */
+  marked: Vec[];
 }
 
 export interface HuntTarget {
@@ -150,6 +160,8 @@ export interface CombatSetup {
   surprised?: UnitId[];
   /** Open Hunt objectives: carriers whose named pattern is wanted even if already known. */
   hunts?: HuntTarget[];
+  /** Set-piece rules for this fight. */
+  rules?: FightRule[];
 }
 
 // ---------------------------------------------------------------------------
@@ -200,6 +212,10 @@ export type CombatEvent =
   | { type: 'statusApplied'; unitId: UnitId; status: StatusId; turns: number }
   | { type: 'statusRemoved'; unitId: UnitId; status: StatusId; reason: 'expired' | 'cleansed' | 'stripped' | 'consumed' }
   | { type: 'surfaceCreated'; surface: SurfaceId; tiles: Vec[] }
+  /** A set-piece rule went off (`tiles`: where; empty for a room-wide pulse). */
+  | { type: 'hazard'; name: string; kind: FightRule['kind']; tiles: Vec[] }
+  /** A set-piece rule marked where it strikes next, and when. */
+  | { type: 'hazardMarked'; name: string; kind: FightRule['kind']; tiles: Vec[]; round: number }
   | { type: 'downed'; unitId: UnitId }
   | { type: 'killed'; unitId: UnitId; byId: UnitId | null }
   | { type: 'revived'; unitId: UnitId; hp: number }

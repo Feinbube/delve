@@ -142,6 +142,12 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
         default:
           return '  Coolant boils into steam.';
       }
+    case 'hazard':
+      return e.kind === 'overload' ? `${e.name}! It hits everyone in the room.` : e.kind === 'flood' ? `${e.name} spreads.` : `${e.name}! Debris crashes down.`;
+    case 'hazardMarked':
+      return e.kind === 'overload'
+        ? `  ${e.name} builds: it goes off at the start of round ${e.round}.`
+        : `  ${e.name}: ${e.tiles.length} tiles marked for round ${e.round}. Step off them.`;
     case 'combatEnded':
       return e.outcome === 'victory' ? '=== VICTORY ===' : '=== THE CREW HAS FALLEN ===';
     default:

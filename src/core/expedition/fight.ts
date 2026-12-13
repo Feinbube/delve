@@ -8,7 +8,7 @@ import { getContract, getEnemy, getParley } from '../content';
 import { octile, vecKey, type Vec } from '../geometry';
 import { floodFill, pathTo } from '../grid/path';
 import { forkSeed } from '../rng';
-import type { SkillId } from '../types';
+import type { FightRule, SkillId } from '../types';
 import type { ExpeditionHostile, ExpeditionState, ExploreEvent } from './state';
 import { offerSpoils } from './spoils';
 import { collectBeats, defeatBeats, sightBeats } from './story';
@@ -95,9 +95,21 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     seed,
     archive: [...exp.known, ...exp.haul.patterns],
     hunts: openHunts(exp, hostiles.map((h) => h.id)),
+    rules: fightRules(exp, groups),
     ...(ambush ? { opener: ambush.opener, surprised: hostiles.filter((h) => !ambush.surprised || ambush.surprised.includes(h.group)).map((h) => h.id) } : {}),
   });
   return combat;
+}
+
+/** Set-piece rules of the groups in the fight (one per rule name). */
+function fightRules(exp: ExpeditionState, groups: number[]): FightRule[] {
+  const contract = getContract(exp.contractId);
+  const out: FightRule[] = [];
+  for (const g of groups) {
+    const rule = contract.groups[g]?.rule;
+    if (rule && !out.some((r) => r.name === rule.name)) out.push(rule);
+  }
+  return out;
 }
 
 function commitFight(exp: ExpeditionState, groups: number[], combat: { state: CombatState; events: CombatEvent[] }, ambush: boolean): ExploreEvent {

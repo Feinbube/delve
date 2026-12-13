@@ -63,6 +63,8 @@ export const FANTASY_GLOSSARY: [string, string][] = [
   ['core', 'hearthstone'],
   ['reactors', 'forges'],
   ['reactor', 'forge'],
+  ['girders', 'rafters'],
+  ['girder', 'rafter'],
   ['modules', 'wagons'],
   ['module', 'wagon'],
   ['hydroponics', 'herb boxes'],
