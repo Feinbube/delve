@@ -99,7 +99,7 @@ const SKILL_GLYPH: Record<string, string> = {
   mind_lance: 'beam', mind_over_matter: 'shield', precog_shot: 'eye', psi_capacitor: 'bolt', empathic_surge: 'heart', thought_spear: 'brain',
   mind_fortress: 'shield',
   // Ironmark Company and the Lattice (M5)
-  pin_down: 'crosshair', kill_order: 'eye', hailstorm: 'bullets', shield_bash: 'shield', hold_the_line: 'horn',
+  pin_down: 'crosshair', kill_order: 'eye', hailstorm: 'bullets', grapple_out: 'arrow', shield_bash: 'shield', hold_the_line: 'horn',
   breaching_charge: 'bomb', adaptive_plating: 'shield', fire_mission: 'flame', trauma_injector: 'syringe',
   crystal_shard: 'crystal', prism_beam: 'beam', refraction_ward: 'crystal', resonance_pulse: 'wave', stellar_lance: 'star',
   encase: 'snow', lattice_mend: 'crystal', shatter_strike: 'fist', crystal_eruption: 'crystal', maw_of_the_deep: 'jaw', starfall: 'star',

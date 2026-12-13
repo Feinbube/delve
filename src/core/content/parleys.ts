@@ -99,6 +99,16 @@ export const PARLEYS: ParleyDef[] = [
     ],
   },
   {
+    id: 'vesna_rustbucket',
+    speaker: 'Vesna Crane',
+    opening: "Magpie! Small Drift. Moll's coilgun is mine, I called it first. Walk away and we both drink tonight.",
+    options: [
+      { say: 'Split it: you take the flak schematic, we take the coilgun.', reply: "'Fine. You always were good at sharing my things.' The Shrike's crew slip out the back.", result: 'standDown' },
+      { say: "Captain: 'Freighter kids share. Take two med-gels for the road and stay out of the bar.'", reply: "'Ha. Born between ports? Me too. Deal.'", result: 'standDown', requires: { origin: 'freighter' }, cost: { medgel: 2 } },
+      fight('Called it? We are standing in it.', "'I hoped you would say that.'"),
+    ],
+  },
+  {
     id: 'cookhouse_inspector',
     speaker: 'Cookhouse Guard',
     opening: 'Smells like trouble. You from Station Medical?',

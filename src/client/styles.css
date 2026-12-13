@@ -720,3 +720,8 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
 .saga-log details { margin: 0.3rem 0; }
 .saga-log summary { cursor: pointer; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.06em; }
 .choices-made { margin: 0.2rem 0; padding-left: 1.2rem; font-size: 0.85rem; }
+.badge.talk { background: #3a2a10; color: var(--elite); border-color: var(--elite); }
+.talk { margin: 0.6rem 0; padding: 0.5rem 0.7rem; border: 1px solid var(--elite); background: rgba(255, 210, 74, 0.04); }
+.talk h3 { margin: 0 0 0.3rem; }
+.talk .epilogue { max-width: none; margin: 0.2rem 0 0.5rem; }
+.talk-call { text-align: left; width: 100%; cursor: pointer; }

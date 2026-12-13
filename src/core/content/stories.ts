@@ -66,11 +66,13 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
     home('Dock Authority', 'Depot\'s quiet. Payment\'s on its way.'),
   ],
   the_bruiser: [
+    arrive('Vesna Crane', 'Vesna Crane, the Shrike. Knuckles has a trick I want and you have a siphon. Paid in advance. Don\'t make me regret it.'),
     arrive('Magpie ops', 'Knuckles runs this yard. Wound him, then siphon the tether trick out of his head.'),
     see(1, 'Knuckles', 'Wrong yard, Magpie. Come here.'),
     got('tether', 'psion', 'Got it. His whole trick is in my head now. It itches.'),
     got('tether', 'Magpie ops', 'Pattern secured. Now get out before his friends wake up.'),
     home('Magpie ops', 'Mag Tether\'s in the archive. That\'s how we grow: one stolen trick at a time.'),
+    home('Vesna Crane', 'Nice work. Keep the pattern, I only wanted to see if you could do it. We will be seeing a lot of each other, Magpie.'),
   ],
   distress_beacon: [
     arrive('Taro', 'If anyone hears this: I\'m in the reactor room. There\'s a warden outside. It charges before it hits. Please hurry.'),
@@ -143,6 +145,7 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   rustbucket: [
     arrive('Moll', 'Jo and her gunslingers are drinking my bar dry. Get them out. There\'s a coilgun behind the counter.'),
     see(3, 'Silver Jo', 'Last call, Magpies. Count to one.'),
+    beaten(4, 'lead', 'Vesna fired a line into the vents and was gone before her gunner hit the floor. The Shrike always has a way out.'),
     got('fan', 'marksman', 'Fan the Hammer. Her whole cylinder in one breath. I see it now.'),
     home('Moll', 'First round\'s on the house. Every round, actually. For a year.'),
   ],
@@ -277,6 +280,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
   scrap_armada: [
     arrive('Kaia', 'Every clan boss lashed his hulk to one armada and crowned a Warlord. My old bounty is on the flagship.'),
     see(4, 'lead', 'Two warlords. Of course there are two.'),
+    see(5, 'Vesna Crane', 'Every time, Magpie. Every single time. Fine: whoever walks out of here keeps the chest.'),
+    got('grapple', 'lead', 'The Shrike\'s hook is ours. Vesna went out laughing, the way she did everything.'),
     got('chest', 'Kaia', 'The implant chest. And my bounty sheet. Let\'s see who owes who now.'),
     home('Kaia', 'The armada is scattering. The belt is going to be very quiet for a while.'),
   ],
@@ -341,6 +346,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
     arrive('Orbital Survey', 'The whole asteroid is hollow and the walls are growing. Dr. Rhee is somewhere inside. Find her.'),
     arrive('Isolde', 'This is Rhee. I\'m in the deep hall. The crystals move when you aren\'t looking at them. Please hurry.'),
     see(0, 'lead', 'Living crystal. Hit it hard. It cracks.'),
+    see(5, 'Vesna Crane', 'Magpie! Of course. Rhee\'s survey data is worth a fortune and I got here first.'),
+    beaten(5, 'Vesna Crane', 'Not today, Magpie! Give Rhee my regards.'),
     see(3, 'psion', 'It isn\'t a mind the way we are. It\'s a song. The whole tomb is singing.'),
     got('isolde', 'Isolde', 'You came. I read the walls while I waited: these are tombs, and the guards never stopped guarding. I\'m coming with you.'),
     home('Orbital Survey', 'Dr. Rhee is safe, and talking very fast. She says this is the find of the millennium. Of several millennia.'),

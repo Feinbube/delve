@@ -131,6 +131,7 @@ export const NAMED_HOSTILES: Record<string, string> = {
   Slice: 'scav_cutter',
   'Gorran the Wall': 'scav_warlord',
   'Silver Jo': 'scav_gunslinger',
+  'Vesna Crane': 'shrike_captain',
   'Head Cook Varn': 'scav_chemist',
   'Warden Bastion': 'bastion_frame',
   Whisper: 'cult_mindbreaker',

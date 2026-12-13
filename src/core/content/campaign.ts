@@ -300,4 +300,22 @@ export const CAMPAIGN_SKILLS: SkillDef[] = [
     windup: true,
     tags: ['area', 'energy'],
   }),
+  // =========================================================================
+  // The Shrike: Vesna Crane's rival salvage crew
+  // =========================================================================
+  skill({
+    id: 'grapple_out',
+    name: 'Grapple Out',
+    description: 'Bonus action: fire a line to an empty tile within 6 and swing there. Evasive 1 turn (attacks against you have disadvantage).',
+    slot: 'utility',
+    discipline: 'marksman',
+    cost: 'bonus',
+    cooldown: 3,
+    range: 6,
+    targeting: { kind: 'tile', requireEmpty: true },
+    resolution: auto,
+    effects: [{ type: 'teleport' }],
+    selfEffects: [status('evasive', 1)],
+    tags: ['movement', 'defense'],
+  }),
 ];

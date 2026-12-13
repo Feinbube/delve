@@ -28,6 +28,7 @@ import { SITE_LAYOUTS } from '../content/sites';
 import { SKILLS } from '../content/skills';
 import { STORIES } from '../content/stories';
 import { BLACK_BOX, CROSSROADS, ENDING_CODA, ENDINGS, GATE_CHOICE } from '../content/saga';
+import { TALKS } from '../content/talks';
 import { STATUSES, SURFACES } from '../content/statuses';
 import { SUMMONS } from '../content/summons';
 import { TREES } from '../content/trees';
@@ -216,7 +217,7 @@ function applyFantasy(): void {
   convertAll(STORIES, done, 'stories', seen);
   writeText(SCENES, FANTASY_TEXT.scenes, done, 'scenes');
   convertAll(SCENES, done, 'scenes', seen);
-  const saga: [string, unknown][] = [['blackBox', BLACK_BOX], ['crossroads', CROSSROADS], ['gate', GATE_CHOICE], ['endings', ENDINGS], ['coda', ENDING_CODA]];
+  const saga: [string, unknown][] = [['blackBox', BLACK_BOX], ['crossroads', CROSSROADS], ['gate', GATE_CHOICE], ['endings', ENDINGS], ['coda', ENDING_CODA], ['talks', TALKS]];
   for (const [key, obj] of saga) {
     writeText(obj, FANTASY_TEXT[key], done, key);
     convertAll(obj, done, key, seen);

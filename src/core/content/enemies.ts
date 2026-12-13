@@ -382,6 +382,19 @@ export const ENEMIES: EnemyTemplate[] = [
     skills: ['burst_carbine', 'fan_the_hammer', 'flashbang', 'tactical_retreat', 'survival_instinct'],
   },
   {
+    // The Shrike's captain at the last meeting (earlier she is a named gunslinger).
+    id: 'shrike_captain',
+    name: 'Shrike Captain',
+    faction: 'scavengers',
+    tier: 'elite',
+    threat: 5,
+    glyph: 'V',
+    description: 'A rival salvager who takes what she came for and leaves through the nearest hole.',
+    stats: stats({ maxHp: 46, maxShield: 8, defense: 15, speed: 6, initiative: 4, accuracy: 6, power: 3, saves: { body: 1, reflex: 4, mind: 2 } }),
+    skills: ['burst_carbine', 'grapple_out', 'flashbang', 'deadeye'],
+    items: { smoke_bomb: 1 },
+  },
+  {
     id: 'scav_chemist',
     name: 'Scav Chemist',
     faction: 'scavengers',

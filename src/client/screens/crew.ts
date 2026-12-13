@@ -1,4 +1,8 @@
 import {
+  bondOf,
+  chooseBond,
+  pendingTalks,
+  talkFor,
   BAR_SIZE,
   BELT_CHARGES,
   BELT_SLOTS,
@@ -46,6 +50,7 @@ import { h } from '../dom';
 import { skillMeta } from '../format';
 import { icon } from './combatHud';
 import { openMirror } from './creator';
+import { spokenLines } from './saga';
 
 /** Which bar slot the player is filling (kept across refreshes). */
 let activeSlot: number | null = null;
@@ -55,6 +60,7 @@ let barMessage: string | null = null;
 export function renderCrew(app: App): HTMLElement {
   const meta = app.meta;
   const member = meta.roster.find((m) => m.id === app.crewId) ?? meta.roster[0]!;
+  const talking = new Set(pendingTalks(meta).map((t) => t.crew));
   const roster = h(
     'div',
     { class: 'roster' },
@@ -73,6 +79,7 @@ export function renderCrew(app: App): HTMLElement {
         portraitImg(crewPortrait(m.id), 2, true),
         h('span', null, m.name, h('small', null, `Lv ${levelOf(m.xp)} ${className(m)}`)),
         points > 0 ? h('span', { class: 'badge new' }, `${points} pt`) : null,
+        talking.has(m.id) ? h('span', { class: 'badge talk' }, 'talk') : null,
       );
     }),
   );
@@ -91,6 +98,7 @@ function detail(app: App, m: CrewMember): HTMLElement {
       { class: 'crew-head-info' },
       h('h2', null, `${m.name} · ${className(m)}`),
       h('p', { class: 'muted' }, m.bio),
+      m.bond && bondOf(m.id, m.bond) ? h('div', { class: 'card-trait' }, h('span', { class: 'badge' }, bondOf(m.id, m.bond)!.name), ` ${bondOf(m.id, m.bond)!.description}`) : null,
       m.origin
         ? h(
             'div',
@@ -138,12 +146,52 @@ function detail(app: App, m: CrewMember): HTMLElement {
     'div',
     { class: 'crew-detail' },
     head,
+    talkPanel(app, m),
     h('nav', { class: 'tabs crew-tabs' }, tab('skills', 'Skills', points > 0 ? `${points} pt` : undefined), tab('gear', 'Belt and gear')),
     ...(crewTab === 'skills'
       ? [barEditor(app, m), tree(app, m, m.discipline), secondaryPicker(app, m), m.secondary ? tree(app, m, m.secondary) : null]
       : [belt(app, m), implants(app, m), artifactSocket(app, m)]),
   );
 }
+
+/** A crew member's talk aboard, while it waits for an answer (or right after one). */
+function talkPanel(app: App, m: CrewMember): HTMLElement | null {
+  const talk = talkFor(m.id);
+  if (!talk) return null;
+  const just = lastBond?.crew === m.id ? bondOf(m.id, lastBond.bond) : undefined;
+  if (just) {
+    return h('div', { class: 'talk' }, h('h3', null, talk.title), h('div', { class: 'epilogue' }, ...spokenLines(app.meta, [{ speaker: m.id, line: just.reply }])), h('p', { class: 'good' }, `Bond: ${just.name}. ${just.description}`));
+  }
+  if (!pendingTalks(app.meta).some((t) => t.crew === m.id)) return null;
+  return h(
+    'div',
+    { class: 'talk' },
+    h('h3', null, `${m.name.split(' ')[0]} wants a word · ${talk.title}`),
+    h('div', { class: 'epilogue' }, ...spokenLines(app.meta, talk.lines)),
+    h(
+      'div',
+      { class: 'pick-grid two' },
+      ...talk.bonds.map((b) =>
+        h(
+          'button',
+          {
+            class: 'pick-card',
+            onclick: () => {
+              chooseBond(app.meta, m.id, b.id);
+              lastBond = { crew: m.id, bond: b.id };
+              app.refresh();
+            },
+          },
+          h('b', null, `“${b.say}”`),
+          h('small', { class: 'muted' }, `Bond: ${b.name}. ${b.description}`),
+        ),
+      ),
+    ),
+  );
+}
+
+/** The bond just chosen, so its answer shows until the player looks elsewhere. */
+let lastBond: { crew: string; bond: string } | null = null;
 
 type CrewTab = 'skills' | 'gear';
 /** Which half of the crew quarters is open: the bar and trees, or belt, implants and artifact. */

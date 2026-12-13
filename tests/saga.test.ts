@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyResult,
+  chooseBond,
+  CREW,
+  crewStats,
+  pendingTalks,
+  TALKS,
   BLACK_BOX,
   blackBox,
   chooseCrossroads,
@@ -117,5 +123,39 @@ describe('scene speakers', () => {
     ]);
     expect(lines.map((l) => l.line)).toEqual(['named', 'aboard']);
     expect(lines[1]!.crewId).toBe(meta.roster[0]!.id);
+  });
+});
+
+describe('talk aboard', () => {
+  it('every recruit has one talk with two bonds', () => {
+    const recruits = CREW.map((c) => c.id).filter((id) => id !== 'captain');
+    for (const id of recruits) {
+      const talk = TALKS.find((t) => t.crew === id);
+      expect(talk, id).toBeDefined();
+      expect(new Set(talk!.bonds.map((b) => b.id)).size).toBe(2);
+    }
+  });
+
+  it('opens after two contracts home, and the bond adds to their stats', () => {
+    const meta = createNewMeta();
+    const m = meta.roster[0]!;
+    expect(pendingTalks(meta)).toEqual([]);
+    const exp = startExpedition(meta, 'shakedown', [m.id]);
+    exp.phase = 'extracted';
+    applyResult(meta, exp);
+    const exp2 = startExpedition(meta, 'shakedown', [m.id]);
+    exp2.phase = 'extracted';
+    applyResult(meta, exp2);
+    expect(m.outings).toBe(2);
+    expect(pendingTalks(meta).map((t) => t.crew)).toContain(m.id);
+    const talk = TALKS.find((t) => t.crew === m.id)!;
+    const before = crewStats(m);
+    const bond = chooseBond(meta, m.id, talk.bonds[0]!.id);
+    expect(pendingTalks(meta).map((t) => t.crew)).not.toContain(m.id);
+    const after = crewStats(m);
+    for (const [k, v] of Object.entries(bond.bonus)) {
+      if (typeof v === 'number') expect((after as unknown as Record<string, number>)[k]).toBe((before as unknown as Record<string, number>)[k]! + v);
+    }
+    expect(() => chooseBond(meta, m.id, talk.bonds[1]!.id)).toThrow(/already/);
   });
 });

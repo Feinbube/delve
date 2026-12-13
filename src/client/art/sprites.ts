@@ -597,6 +597,7 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   // Arsenal hostiles (M2).
   scav_cutter: { rows: HUMANOID, palette: { ...SKIN, h: '#3a2a22', v: '#ff3c3c', a: '#5a1e1a', b: '#8a2e26', c: '#b8503a', d: '#3a2e22', k: '#1d1814', g: '#c9c2b8', G: '#ff7a2f' } },
   scav_sniper: { rows: HUMANOID, palette: { ...SKIN, h: '#3f4a2a', v: '#9df0ff', a: '#2f3a24', b: '#4a5a34', c: '#6e7f4a', d: '#2a2a22', k: '#1d1814', g: '#5d6676', G: '#2a2f38' } },
+  shrike_captain: { rows: HUMANOID, palette: { ...SKIN, h: '#e8e0d0', v: '#5ee8c5', a: '#1c2a3a', b: '#2e4a66', c: '#4f7aa0', d: '#14202c', k: '#0e141c', g: '#d9d9d9', G: '#8a8478' } },
   scav_gunslinger: { rows: HUMANOID, palette: { ...SKIN, h: '#c23b2b', v: '#ffd24a', a: '#4a2e1c', b: '#7a4b2a', c: '#a8703e', d: '#2a1e16', k: '#1d1814', g: '#d9d9d9', G: '#8a8478' } },
   scav_chemist: { rows: HUMANOID, palette: { ...SKIN, h: '#5f9a3a', v: '#b6ff4a', a: '#3f5a2a', b: '#6a8a3a', c: '#9ab85a', d: '#2a3a1e', k: '#141a10', g: '#b6ff4a', G: '#3f6e2a' } },
   scav_butcher: { rows: HUMANOID_BIG, palette: { ...SKIN, h: '#1a1a1a', v: '#ff3c3c', a: '#3a2a2a', b: '#d6d0c4', c: '#a82a2a', d: '#5a1e1a', D: '#8a2e26', k: '#141210' } },

@@ -6,7 +6,7 @@
 import { BLACK_BOX, CROSSROADS, ENDING_CODA, ENDINGS, GATE_CHOICE, type BlackBoxLog, type CrossroadsDef, type CrossroadsOption, type ThreatShift } from '../content/saga';
 import type { ContractDef } from '../content/contracts';
 import type { SceneLine } from '../content/lifepath';
-import { CREW } from '../content';
+import { bondOf, CREW, TALK_AFTER_OUTINGS, TALKS, type BondDef, type TalkDef } from '../content';
 import { DISCIPLINES, type CrewId, type Discipline } from '../types';
 import { grantReward } from '../expedition/results';
 import { CAPTAIN_ID } from './captain';
@@ -120,4 +120,23 @@ export function speakLines(meta: MetaState, lines: SceneLine[]): SpokenLine[] {
 
 function isCrewId(id: string): boolean {
   return CREW.some((c) => c.id === id);
+}
+
+/** Crew who want a word: aboard, home from enough contracts, no bond yet. */
+export function pendingTalks(meta: MetaState): TalkDef[] {
+  return TALKS.filter((t) => {
+    const m = meta.roster.find((x) => x.id === t.crew);
+    return m !== undefined && !m.bond && (m.outings ?? 0) >= TALK_AFTER_OUTINGS;
+  });
+}
+
+/** Answer a crew member's talk: the bond is theirs for good. */
+export function chooseBond(meta: MetaState, crew: CrewId, bondId: string): BondDef {
+  const member = meta.roster.find((m) => m.id === crew);
+  if (!member) throw new Error(`Not aboard: ${crew}`);
+  if (member.bond) throw new Error(`${member.name} already has a bond`);
+  const bond = bondOf(crew, bondId);
+  if (!bond) throw new Error(`Unknown bond ${bondId} for ${crew}`);
+  member.bond = bond.id;
+  return bond;
 }

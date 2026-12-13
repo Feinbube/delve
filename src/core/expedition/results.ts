@@ -194,6 +194,7 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
     meta.inventory.psi += psiPerContract(meta);
   }
   for (const member of meta.roster) member.xp += result.crew.includes(member.id) ? result.xp : result.benchXp;
+  if (!result.prologue) for (const member of meta.roster) if (result.crew.includes(member.id)) member.outings = (member.outings ?? 0) + 1;
   advancePrologue(meta, exp.contractId, result.completed);
   return result;
 }

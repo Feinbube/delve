@@ -1,4 +1,4 @@
-import { contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
+import { pendingTalks, contractMedgel, CORE_TIERS, firstVisit, getCrewSeed, getLivery, MODULES, partySize, sealedRoom, SKILLS, type MetaState } from '../../core';
 import type { App, Screen } from '../app';
 import { hubArt, type HubArt, SHIP_H, SHIP_W, shipCssSize, type Hotspot, type ShipLook, type ShipStation } from '../art/ship';
 import { audio } from '../audio/engine';
@@ -89,6 +89,8 @@ export class ShipScreen implements Screen {
         : guide === 'board'
           ? `Now the bridge: take the first contract from the bounty board.${left ? ` It goes back for ${left}.` : ''}`
           : null;
+    const talks = pendingTalks(meta);
+    const talkText = !guideText && talks.length ? `${talks.map((t) => getCrewSeed(t.crew).name.split(' ')[0]).join(' and ')} ${talks.length === 1 ? 'wants' : 'want'} a word. Crew quarters.` : null;
     this.el = h(
       'div',
       { class: 'screen ship' },
@@ -128,6 +130,7 @@ export class ShipScreen implements Screen {
       ),
       app.notice ? h('div', { class: 'notice' }, h('span', null, app.notice), h('button', { class: 'small', onclick: () => app.dismissNotice() }, 'OK')) : null,
       guideText ? h('div', { class: 'guide' }, h('b', null, 'First visit'), h('span', null, guideText)) : null,
+      talkText ? h('button', { class: 'guide talk-call', onclick: () => ((app.crewId = talks[0]!.crew), app.go('crew')) }, h('b', null, 'Aboard'), h('span', null, talkText)) : null,
       this.stage,
       panel,
       app.station === 'ship' ? sagaPanel(app) : null,

@@ -204,6 +204,7 @@ export const TREES: ClassTree[] = [
     passive('psisight', 2, 2, 'Psi Sight', '+2 Mind and Reflex saves', { saves: { mind: 2, reflex: 2 } }, 'kevlar', 1),
     pattern('traumakit', 2, 2, 'Trauma Kit', 'trauma_kit', 'rally'),
     pattern('retreat', 2, 3, 'Tactical Retreat', 'tactical_retreat', 'camo'),
+    pattern('grapple', 2, 4, 'Grapple Out', 'grapple_out', 'retreat'),
     pattern('burrow', 2, 3, 'Burrow', 'burrow', 'camo'),
     pattern('instinct', 2, 3, 'Survival Instinct', 'survival_instinct', 'traumakit'),
     // M5: the Ironmark Company and the Lattice.

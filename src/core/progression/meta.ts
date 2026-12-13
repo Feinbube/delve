@@ -31,6 +31,10 @@ export interface CrewMember {
   belt: (SkillId | null)[];
   /** The captain only: where they were born (its trait adds to their stats). */
   origin?: OriginId;
+  /** Contracts this crew member came home from (talks open after a few). */
+  outings?: number;
+  /** The bond chosen in their talk aboard (content/talks.ts): a small perk for good. */
+  bond?: string;
 }
 
 /**

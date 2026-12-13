@@ -197,9 +197,9 @@ export const CONTRACTS: ContractDef[] = [
   {
     id: 'the_bruiser',
     name: 'The Bruiser',
-    client: 'A rival salvage crew',
+    client: 'Vesna Crane (the Shrike)',
     briefing:
-      'A scav enforcer called Knuckles drags people off their feet with a mag tether. We want that trick. Slot Neural Siphon on someone before you launch.',
+      'A scav enforcer called Knuckles drags people off their feet with a mag tether. Vesna Crane, captain of the rival salvage cutter Shrike, wants that trick taken off him and pays first. Slot Neural Siphon on someone before you launch.',
     faction: 'scavengers',
     tier: 1,
     threat: 2,
@@ -600,6 +600,8 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.5, members: [named('scav_sniper', 'longshot', 'Longshot'), 'scav_thug', 'scav_rat', 'scav_thug'] },
       { at: 0.75, members: [named('scav_houndmaster', 'kennel', 'Kennelmaster Pell'), 'scav_gunslinger', 'scav_rat', 'scav_gunslinger'] },
       { at: 1, members: [named('scav_gunslinger', 'jo', 'Silver Jo'), 'scav_sniper', 'scav_thug', 'scav_rat', 'scav_sniper'] },
+      // The Shrike's crew, after the same schematic.
+      { at: 0.65, members: ['scav_gunslinger', 'scav_gunner'], parley: 'vesna_rustbucket' },
     ],
     objectives: [
       { id: 'fan', kind: 'hunt', primary: true, label: 'Capture Fan the Hammer from Silver Jo', skill: 'fan_the_hammer', carrier: 'jo', xp: 180, rewards: [{ kind: 'pattern', skill: 'fan_the_hammer' }, { kind: 'artifact', artifact: 'duelist_ribbon' }] },
@@ -1024,11 +1026,14 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.6, members: ['scav_firebug', 'scav_sniper', 'scav_thug', 'scav_rat', 'scav_rat'], patrol: true },
       { at: 0.8, members: ['scav_butcher', 'scav_houndmaster', 'scav_patcher', 'scav_gunner'] },
       { at: 1, members: ['scav_warlord', 'scav_warlord', 'scav_patcher', 'scav_sniper', 'scav_gunslinger', 'scav_rat'] },
+      // Vesna Crane, the last time: she came for the same chest.
+      { at: 0.7, members: [named('shrike_captain', 'vesna', 'Vesna Crane'), 'scav_gunslinger', 'scav_gunner'] },
     ],
     objectives: [
       { id: 'chest', kind: 'retrieve', primary: true, label: "Crack the flagship's implant chest", item: 'Implant chest', at: 1, xp: 320, rewards: [{ kind: 'implant', implant: 'kill_switch' }, { kind: 'implant', implant: 'synthetic_muscle' }, { kind: 'artifact', artifact: 'trophy_chain' }] },
       { id: 'idol', kind: 'retrieve', label: 'Take the clan blood idol', item: 'Blood idol', at: 0.6, xp: 60, rewards: [{ kind: 'artifact', artifact: 'blood_idol' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 50, rewards: [{ kind: 'psi', count: 2 }] },
+      { id: 'grapple', kind: 'hunt', label: 'Capture Grapple Out from Vesna Crane', skill: 'grapple_out', carrier: 'vesna', xp: 120, rewards: [{ kind: 'pattern', skill: 'grapple_out' }] },
     ],
     requires: { core: 4, contracts: ['baron_throne'] },
   },
@@ -1215,6 +1220,7 @@ export const CONTRACTS: ContractDef[] = [
     briefing:
       'A survey drone cracked open an asteroid and found it hollow: halls of living crystal, older than anything in the lanes. Survey\'s xenoarchaeologist, Dr. Isolde Rhee, went in after the drone. Her beacon still answers. Nothing else does.',
     faction: 'lattice',
+    mixed: 'scavengers',
     tier: 3,
     threat: 6,
     site: { seed: 51459, rooms: 10, themes: ['crystal', 'cryo', 'crystal', 'breached', 'crystal'], target: 'crystal' },
@@ -1224,6 +1230,8 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.6, members: ['lattice_encaser', 'lattice_shardling', 'lattice_shardling', 'lattice_sentinel', 'lattice_encaser'], patrol: true },
       { at: 0.8, members: [named('lattice_encaser', 'warden', 'The Glass Warden'), 'lattice_resonator', 'lattice_shardling', 'lattice_shardling', 'lattice_resonator'] },
       { at: 1, members: ['lattice_resonator', 'lattice_sentinel', 'lattice_weaver', 'lattice_shardling', 'lattice_shardling', 'lattice_resonator'] },
+      // The Shrike got here first.
+      { at: 0.5, members: [named('scav_gunslinger', 'vesna', 'Vesna Crane'), 'scav_gunner', 'scav_cutter'] },
     ],
     objectives: [
       { id: 'isolde', kind: 'rescue', primary: true, label: 'Find Dr. Isolde Rhee', item: 'Isolde Rhee', at: 1, xp: 260, rewards: [{ kind: 'recruit', crew: 'isolde' }, { kind: 'artifact', artifact: 'frost_glass' }] },
