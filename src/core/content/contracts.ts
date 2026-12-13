@@ -359,7 +359,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.25, members: ['cult_thrall', 'cult_thrall', 'cult_acolyte', 'cult_thrall', 'cult_thrall'], parley: 'chapel_flock' },
       { at: 0.5, members: [named('cult_zealot', 'zealot'), 'cult_thrall', 'cult_thrall', 'cult_thrall'] },
-      { at: 0.75, members: ['cult_acolyte', 'cult_zealot', 'cult_thrall', 'cult_acolyte'], patrol: true },
+      { at: 0.75, members: ['cult_bonecantor', 'cult_zealot', 'cult_thrall', 'cult_acolyte'], patrol: true },
       { at: 1, members: ['cult_hierophant', 'cult_thrall', 'cult_acolyte', 'cult_thrall'], piece: true },
     ],
     objectives: [
@@ -457,7 +457,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.15, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter', 'xeno_skitter'], parley: 'brood_pickets' },
       { at: 0.35, members: [named('xeno_skitter', 'skitter'), 'xeno_stalker', 'xeno_spitter', 'xeno_skitter', 'xeno_spitter', 'xeno_stalker'] },
-      { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_skitter', 'xeno_skitter', 'xeno_spitter', 'xeno_skitter'] },
+      { at: 0.55, members: [named('xeno_brute', 'brute'), 'xeno_shepherd', 'xeno_skitter', 'xeno_spitter', 'xeno_skitter'] },
       { at: 0.75, members: ['xeno_stalker', 'xeno_spitter', 'xeno_stalker', 'xeno_skitter', 'xeno_spitter', 'xeno_stalker'], patrol: true },
       { at: 1, members: ['broodmother', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'], piece: true, rule: { kind: 'flood', name: 'Brood Bile', every: 2, tiles: 5, surface: 'toxic', duration: 8 } },
     ],
@@ -577,13 +577,14 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 18211, rooms: 5, themes: ['hydroponics', 'hive', 'medbay'], target: 'hydroponics' },
     groups: [
       { at: 0.3, members: ['xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'], patrol: true },
-      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
+      { at: 0.65, members: [named('xeno_stinger', 'stinger', 'Burrowing Stinger'), 'xeno_shepherd', 'xeno_skitter', 'xeno_skitter'] },
       { at: 1, members: [named('xeno_sporecaster', 'bloom', 'Bloom'), 'xeno_skitter', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
     ],
     objectives: [
       { id: 'rifle', kind: 'retrieve', primary: true, label: 'Take the sedative rifle schematic', item: 'Sedative Rifle schematic', at: 0.65, xp: 120, rewards: [{ kind: 'schematic', skill: 'sedative_rifle' }, { kind: 'artifact', artifact: 'venom_gland' }] },
       { id: 'sting', kind: 'hunt', label: 'Capture Venom Sting', skill: 'venom_sting', carrier: 'stinger', xp: 50, rewards: [{ kind: 'pattern', skill: 'venom_sting' }, { kind: 'implant', implant: 'toxin_filter' }] },
       { id: 'regrowth', kind: 'hunt', label: 'Capture Regrowth from Bloom', skill: 'regrowth', carrier: 'bloom', xp: 50, rewards: [{ kind: 'pattern', skill: 'regrowth' }, { kind: 'plant', plant: 'bitter_kelp' }] },
+      { id: 'tamsin', kind: 'rescue', label: 'Find Tamsin in the spore beds', item: 'Tamsin', at: 0.45, xp: 70, rewards: [{ kind: 'recruit', crew: 'tamsin' }] },
     ],
     requires: { core: 1, contracts: ['the_bruiser'] },
   },
@@ -698,7 +699,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.25, members: ['xeno_skitter', 'xeno_stinger', 'xeno_skitter', 'xeno_skitter'], parley: 'burrow_feeders' },
       { at: 0.5, members: [named('xeno_stinger', 'digger', 'Digger'), 'xeno_sporecaster', 'xeno_skitter', 'xeno_sporecaster'] },
-      { at: 0.75, members: ['xeno_stalker', 'xeno_sporecaster', 'xeno_skitter', 'xeno_stalker'], patrol: true },
+      { at: 0.75, members: ['xeno_shepherd', 'xeno_sporecaster', 'xeno_skitter', 'xeno_stalker'], patrol: true },
       { at: 1, members: [named('xeno_ravager', 'ravager', 'The Unseen'), 'xeno_stinger', 'xeno_skitter', 'xeno_skitter', 'xeno_stinger'] },
     ],
     objectives: [
@@ -723,7 +724,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.25, members: ['cult_thrall', 'cult_mindbreaker', 'cult_thrall', 'cult_thrall'], patrol: true, parley: 'market_whisperer' },
       { at: 0.5, members: [named('cult_gravitist', 'bender', 'The Bender'), 'cult_thrall', 'cult_thrall', 'cult_thrall'] },
       { at: 0.75, members: [named('cult_mindbreaker', 'whisper', 'Whisper'), 'cult_blood_priest', 'cult_thrall', 'cult_blood_priest'] },
-      { at: 1, members: ['cult_blood_priest', 'cult_gravitist', 'cult_thrall', 'cult_thrall', 'cult_blood_priest'] },
+      { at: 1, members: ['cult_blood_priest', 'cult_gravitist', 'cult_bonecantor', 'cult_thrall', 'cult_blood_priest'] },
     ],
     objectives: [
       { id: 'blade', kind: 'retrieve', primary: true, label: 'Take the psi blade schematic', item: 'Psi Blade schematic', at: 1, xp: 180, rewards: [{ kind: 'schematic', skill: 'psi_blade' }] },
@@ -797,7 +798,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.2, members: ['xeno_skitter', 'xeno_stinger', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
       { at: 0.4, members: [named('xeno_ravager', 'ghost', 'Ghost'), 'xeno_skitter', 'xeno_sporecaster', 'xeno_skitter'] },
       { at: 0.6, members: ['xeno_stalker', 'xeno_stinger', 'xeno_spitter', 'xeno_skitter', 'xeno_stalker'], patrol: true },
-      { at: 0.8, members: ['xeno_sporecaster', 'xeno_stalker', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter', 'xeno_sporecaster'] },
+      { at: 0.8, members: [named('xeno_alpha', 'alpha', 'The Pack Alpha'), 'xeno_shepherd', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 1, members: [named('xeno_brute', 'ram', 'The Ram'), 'xeno_ravager', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
     ],
     objectives: [
@@ -850,7 +851,7 @@ export const CONTRACTS: ContractDef[] = [
     site: { seed: 41017, rooms: 7, themes: ['cargo', 'barracks', 'breached', 'medbay'], target: 'bridge', piece: 'breach_bridge' },
     groups: [
       { at: 0.25, members: ['hollow_husk', 'hollow_husk', 'hollow_drifter', 'hollow_husk'] },
-      { at: 0.5, members: ['hollow_husk', 'hollow_mender', 'hollow_drifter', 'hollow_husk'], patrol: true },
+      { at: 0.5, members: ['hollow_husk', 'hollow_gravewright', 'hollow_drifter', 'hollow_husk'], patrol: true },
       { at: 0.75, members: ['hollow_warden', 'hollow_husk', 'hollow_husk', 'hollow_warden'] },
       { at: 1, members: [named('hollow_warden', 'mate', 'First Mate Orsolya'), 'hollow_mender', 'hollow_drifter', 'hollow_husk'], piece: true },
     ],
@@ -858,6 +859,7 @@ export const CONTRACTS: ContractDef[] = [
       { id: 'log', kind: 'retrieve', primary: true, label: 'Recover the gate log', item: 'Gate log', at: 1, piece: true, xp: 200, rewards: [{ kind: 'rune', name: 'Rune of the Pale Wake' }, { kind: 'artifact', artifact: 'null_lens' }] },
       { id: 'shard', kind: 'retrieve', label: 'Pry loose a gate shard', item: 'Gate shard', at: 0.6, xp: 50, rewards: [{ kind: 'artifact', artifact: 'gate_shard' }] },
       { id: 'psi', kind: 'retrieve', label: 'Recover psi crystals', item: 'Psi crystals', at: 0.4, xp: 40, rewards: [{ kind: 'psi', count: 1 }] },
+      { id: 'corvin', kind: 'rescue', label: 'Cut Corvin out of the morgue locker', item: 'Corvin', at: 0.7, xp: 90, rewards: [{ kind: 'recruit', crew: 'corvin' }] },
     ],
     requires: { core: 2, contracts: ['signal_chapel'] },
   },
@@ -874,7 +876,7 @@ export const CONTRACTS: ContractDef[] = [
     groups: [
       { at: 0.2, members: ['hollow_husk', 'hollow_drifter', 'hollow_husk', 'hollow_husk'] },
       { at: 0.45, members: ['hollow_engine', 'hollow_husk', 'hollow_husk', 'hollow_engine'], patrol: true },
-      { at: 0.7, members: ['hollow_mender', 'hollow_warden', 'hollow_drifter', 'hollow_mender'] },
+      { at: 0.7, members: ['hollow_mender', 'hollow_warden', 'hollow_gravewright', 'hollow_mender'] },
       { at: 1, members: ['hollow_engine', 'hollow_mender', 'hollow_drifter', 'hollow_husk', 'hollow_husk', 'hollow_engine'] },
     ],
     objectives: [
@@ -900,7 +902,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.2, members: ['hollow_husk', 'cult_thrall', 'cult_thrall', 'hollow_drifter', 'hollow_husk'], parley: 'cathedral_penitents' },
       { at: 0.4, members: ['hollow_mender', 'cult_mindbreaker', 'hollow_husk', 'hollow_husk', 'hollow_mender'] },
       { at: 0.6, members: ['hollow_warden', 'hollow_engine', 'cult_thrall', 'cult_thrall', 'hollow_warden'], patrol: true },
-      { at: 0.8, members: ['cult_zealot', 'hollow_drifter', 'hollow_mender', 'hollow_husk', 'cult_zealot'] },
+      { at: 0.8, members: [named('hollow_reaper', 'reaper', 'The Sexton'), 'hollow_gravewright', 'hollow_husk', 'cult_zealot'] },
       { at: 1, members: [named('hollow_seer', 'seer', 'The Altar Seer'), 'hollow_warden', 'hollow_mender', 'hollow_husk', 'hollow_husk'], piece: true },
     ],
     objectives: [
@@ -978,7 +980,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.2, members: ['hollow_husk', 'hollow_husk', 'hollow_husk', 'hollow_mender', 'hollow_drifter'] },
       { at: 0.4, members: ['hollow_warden', 'hollow_drifter', 'hollow_drifter', 'hollow_husk'] },
       { at: 0.6, members: ['hollow_engine', 'hollow_engine', 'hollow_mender', 'hollow_husk', 'hollow_husk'], patrol: true },
-      { at: 0.8, members: ['hollow_seer', 'hollow_warden', 'hollow_mender', 'hollow_drifter'] },
+      { at: 0.8, members: ['hollow_reaper', 'hollow_warden', 'hollow_mender', 'hollow_gravewright'] },
       { at: 1, members: [named('hollow_seer', 'navigator', 'The Navigator'), 'hollow_seer', 'hollow_warden', 'hollow_warden', 'hollow_husk', 'hollow_husk'], rule: { kind: 'overload', name: 'The Regent Dreams', every: 3, dice: '1d6', damageType: 'psionic' } },
     ],
     objectives: [

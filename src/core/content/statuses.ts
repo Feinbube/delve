@@ -205,6 +205,21 @@ export const STATUSES: StatusDef[] = [
     kind: 'buff',
     modifiers: { power: 2, accuracy: 1, defense: -2 },
   },
+  // --- Biomancer and Necrotech -------------------------------------------
+  {
+    id: 'feral',
+    name: 'Feral',
+    description: '+2 power, +2 speed and +1 Defense.',
+    kind: 'buff',
+    modifiers: { power: 2, speed: 2, defense: 1 },
+  },
+  {
+    id: 'tangled',
+    name: 'Tangled',
+    description: '-2 Defense and -2 speed. Thermal damage sets the growth alight (Kindling).',
+    kind: 'debuff',
+    modifiers: { defense: -2, speed: -2 },
+  },
 ];
 
 export const SURFACES: SurfaceDef[] = [
@@ -258,6 +273,15 @@ export const SURFACES: SurfaceDef[] = [
     description: 'Scalding vapour. Attacks against units inside have disadvantage.',
     obscures: true,
     color: '#e6eef5',
+  },
+  {
+    id: 'overgrowth',
+    name: 'Overgrowth',
+    description: 'Grasping bio-growth: Tangles units in it and hides them (attacks against them have disadvantage). Flammable.',
+    applies: { status: 'tangled', duration: 1 },
+    obscures: true,
+    flammable: true,
+    color: '#4f8a3a',
   },
 ];
 
@@ -367,5 +391,23 @@ export const COMBOS: ComboDef[] = [
     damageType: 'psionic',
     bonus: '1d6',
     applies: { status: 'rooted', duration: 1 },
+  },
+  {
+    id: 'kindling',
+    name: 'Kindling',
+    description: 'Thermal damage on a Tangled target sets the growth on it alight: +2d6 thermal and Burning 2 turns, and Tangled ends.',
+    status: 'tangled',
+    damageType: 'thermal',
+    bonus: '2d6',
+    applies: { status: 'burning', duration: 2 },
+  },
+  {
+    id: 'rot',
+    name: 'Rot',
+    description: 'Toxic damage on a Weakened target rots it from inside: +2d4 toxic and Poisoned 2 turns, and Weakened ends.',
+    status: 'weakened',
+    damageType: 'toxic',
+    bonus: '2d4',
+    applies: { status: 'poisoned', duration: 2 },
   },
 ];

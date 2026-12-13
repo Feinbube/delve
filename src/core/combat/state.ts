@@ -80,6 +80,8 @@ export interface CombatUnit {
   lastStandUsed?: boolean;
   /** Extra turns for this unit's summons. */
   summonTurns?: number;
+  /** A corpse that was raised, burst or harvested: nothing more can be done with it. */
+  spent?: boolean;
 }
 
 /** One successful capture. `isNew` = not in the archive (or captured earlier this fight). */
@@ -225,7 +227,11 @@ export type CombatEvent =
   | { type: 'artifactTriggered'; unitId: UnitId; artifactId: string }
   | { type: 'summoned'; unitId: UnitId; ownerId: UnitId; summonId: SummonId; pos: Vec; turns: number }
   /** A summon leaves the field: its time ran out, its caster went down, or a new cast replaced it. */
-  | { type: 'unsummoned'; unitId: UnitId; reason: 'expired' | 'ownerDown' | 'replaced' }
+  | { type: 'unsummoned'; unitId: UnitId; reason: 'expired' | 'ownerDown' | 'replaced' | 'spent' }
+  /** A corpse rises on the caster's side (`unitId` is the new unit, `corpseId` the body). */
+  | { type: 'raised'; unitId: UnitId; corpseId: UnitId; ownerId: UnitId; pos: Vec; turns: number }
+  /** A corpse is used up by a skill (burst, harvested). */
+  | { type: 'corpseSpent'; corpseId: UnitId; pos: Vec }
   | { type: 'siphoned'; unitId: UnitId; targetId: UnitId; templateId: string; skillId: SkillId; isNew: boolean }
   | { type: 'echoGained'; unitId: UnitId; skillId: SkillId; replaced: SkillId | null }
   // Environment

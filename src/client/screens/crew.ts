@@ -34,6 +34,8 @@ import {
   setBarSlot,
   setBeltSlot,
   setSecondary,
+  pairOf,
+  PAIRS,
   skillPoints,
   SOCKET_LEVELS,
   SUPPLY_IDS,
@@ -287,7 +289,8 @@ function belt(app: App, m: CrewMember): HTMLElement {
 
 function className(m: CrewMember): string {
   const primary = DISCIPLINE_DEFS[m.discipline].name;
-  return m.secondary ? `${primary}/${DISCIPLINE_DEFS[m.secondary].name}` : primary;
+  const pair = pairOf(m.discipline, m.secondary);
+  return m.secondary ? `${primary}/${DISCIPLINE_DEFS[m.secondary].name}${pair ? ` (${pair.title})` : ''}` : primary;
 }
 
 /** PRG-16: pick a second class whose skill nodes this crew member can also unlock. */
@@ -309,8 +312,9 @@ function secondaryPicker(app: App, m: CrewMember): HTMLElement {
       { class: 'muted' },
       locked
         ? `Opens at level ${SECONDARY_LEVEL}: unlock the skills of a second class (not its passives). Its starting skills cost 1 point each.`
-        : 'Unlock skills from a second class tree (not its passives); its starting skills cost 1 point each. Switching refunds those points.',
+        : 'Unlock skills from a second class tree (not its passives); its starting skills cost 1 point each. Switching refunds those points. Every pairing also teaches its own pair technique.',
     ),
+    pairLine(app, m),
     h(
       'div',
       { class: 'secondary-pick' },
@@ -318,12 +322,30 @@ function secondaryPicker(app: App, m: CrewMember): HTMLElement {
       ...DISCIPLINES.filter((d) => d !== m.discipline).map((d) =>
         h(
           'button',
-          { class: `small${m.secondary === d ? ' on' : ''}`, disabled: !!secondaryBlocker(m, d), title: DISCIPLINE_DEFS[d].role, onclick: () => choose(d) },
+          { class: `small${m.secondary === d ? ' on' : ''}`, disabled: !!secondaryBlocker(m, d), title: pairHint(app, m, d), onclick: () => choose(d) },
           DISCIPLINE_DEFS[d].name,
         ),
       ),
     ),
   );
+}
+
+/** What a pairing teaches, for a button's tooltip: named once found, a riddle before. */
+function pairHint(app: App, m: CrewMember, d: Discipline): string {
+  const pair = pairOf(m.discipline, d);
+  if (!pair) return DISCIPLINE_DEFS[d].role;
+  const found = (app.meta.pairs ?? []).includes(pair.skill);
+  return `${DISCIPLINE_DEFS[d].role}\nPair: ${pair.title}${found ? ` (teaches ${getSkill(pair.skill).name})` : ' (technique not found yet)'}`;
+}
+
+/** The current pairing's technique, and how many of the 21 the ship has found. */
+function pairLine(app: App, m: CrewMember): HTMLElement {
+  const pair = pairOf(m.discipline, m.secondary);
+  const found = (app.meta.pairs ?? []).length;
+  const tally = `Pair techniques found: ${found}/${PAIRS.length}.`;
+  if (!pair) return h('p', { class: 'muted' }, tally);
+  const skill = getSkill(pair.skill);
+  return h('p', null, h('b', null, `${pair.title}: ${skill.name}. `), skill.description.replace(/^Pair technique\. /, ''), h('span', { class: 'muted' }, ` ${tally}`));
 }
 
 function barEditor(app: App, m: CrewMember): HTMLElement {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DISCIPLINES,
   applyResult,
   boardContracts,
   CONTRACTS,
@@ -24,8 +25,8 @@ import {
 const voidSkills = SKILLS.filter((s) => s.tags.includes('void'));
 
 describe('void skills and the Hollow (2f)', () => {
-  it('has 15 void skills, three per class, each behind a void rune on its class tree', () => {
-    expect(voidSkills.length).toBe(15);
+  it('has 21 void skills, three per class, each behind a void rune on its class tree', () => {
+    expect(voidSkills.length).toBe(DISCIPLINES.length * 3);
     for (const skill of voidSkills) {
       const node = TREES.flatMap((t) => t.nodes).find((n) => n.grants.kind === 'skill' && n.grants.skill === skill.id);
       expect(node, skill.id).toBeDefined();
@@ -60,9 +61,9 @@ describe('weapons and psi techniques', () => {
     }
   });
 
-  it('has 20 psi nodes, six of them skills', () => {
+  it('has 25 psi nodes, six of them skills', () => {
     const psi = TREES.flatMap((t) => t.nodes).filter((n) => n.key?.kind === 'psi');
-    expect(psi.length).toBe(20);
+    expect(psi.length).toBe(25);
     expect(psi.filter((n) => n.grants.kind === 'skill').length).toBe(6);
   });
 });

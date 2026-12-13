@@ -34,6 +34,29 @@ export function unitAt(state: CombatState, p: Vec): CombatUnit | undefined {
   return state.units.find((u) => u.state !== 'dead' && vecEq(u.pos, p));
 }
 
+/** A body a skill can still use: a slain hostile (never a summon) nobody raised or burst yet. */
+export const isCorpse = (u: CombatUnit): boolean => u.state === 'dead' && !u.summon && !u.spent && u.tier !== 'crew';
+
+/** Unused corpses lying on these tiles (the most recent body on a tile first). */
+export function corpsesOn(state: CombatState, tiles: Vec[]): CombatUnit[] {
+  const keys = new Set(tiles.map(vecKey));
+  const out: CombatUnit[] = [];
+  const taken = new Set<string>();
+  for (let i = state.units.length - 1; i >= 0; i--) {
+    const u = state.units[i]!;
+    const key = vecKey(u.pos);
+    if (!isCorpse(u) || !keys.has(key) || taken.has(key)) continue;
+    taken.add(key);
+    out.push(u);
+  }
+  return out;
+}
+
+/** An attack a summon can make on command: a plain, instant strike at one foe. */
+export function commandAttack(skill: SkillDef): boolean {
+  return skill.targeting.kind === 'unit' && skill.targeting.who === 'enemy' && !skill.windup && skill.slot !== 'item' && skill.effects.some((e) => e.type === 'damage');
+}
+
 export function foesOf(state: CombatState, unit: CombatUnit): CombatUnit[] {
   return state.units.filter((u) => isActive(u) && areFoes(u, unit));
 }
@@ -323,6 +346,11 @@ export function targetBlocker(state: CombatState, unit: CombatUnit, skill: Skill
       return null;
     }
     if (!isWalkable(state.map, target) && tileInfo(state.map, target).blocksSight) return 'Cannot target a wall';
+    if (t.corpse && corpsesOn(state, t.area ? areaTiles(state, skill, target, from) : [target]).length === 0) return t.area ? 'No corpse in the area' : 'Needs a corpse';
+    if (t.ownSummon) {
+      const own = unitAt(state, target);
+      if (!own || own.summon?.ownerId !== unit.id || !isActive(own)) return 'Needs one of your summons';
+    }
     if (t.requireEmpty) {
       if (!isWalkable(state.map, target)) return 'Tile is not walkable';
       const occupant = unitAt(state, target);

@@ -16,7 +16,7 @@ import type { ContractId } from './contracts';
 import type { PlantId } from './items';
 
 export type OriginId = 'dockside' | 'consortium' | 'choir' | 'frontier' | 'freighter';
-export type CareerId = 'marine' | 'tracker' | 'yard' | 'medic' | 'sensitive';
+export type CareerId = 'marine' | 'tracker' | 'yard' | 'medic' | 'sensitive' | 'handler' | 'morgue';
 export type BreakId = 'claim' | 'debt' | 'void' | 'tomb';
 export type LiveryId = 'magpie' | 'rust' | 'ice' | 'ember' | 'void';
 export type RepairId = 'hydroponics' | 'lockers' | 'scanners';
@@ -130,6 +130,8 @@ export const CAREERS: CareerDef[] = [
   { id: 'yard', name: 'Yard engineer', discipline: 'engineer', blurb: 'Ships, drones and things that go bang.', chapter: 'last_job_yard' },
   { id: 'medic', name: 'Clinic medic', discipline: 'medic', blurb: 'Keeping people alive in places that would rather they died.', chapter: 'last_job_medic' },
   { id: 'sensitive', name: 'Psi-sensitive', discipline: 'psion', blurb: 'You hear minds. Some of them hear you back.', chapter: 'last_job_sensitive' },
+  { id: 'handler', name: 'Xeno-handler', discipline: 'biomancer', blurb: 'Gene farm pens, splice beasts and a wolf that answers to you alone.', chapter: 'last_job_handler' },
+  { id: 'morgue', name: 'Morgue technician', discipline: 'necrotech', blurb: 'You wire dead nerves for research. Once, the research walked.', chapter: 'last_job_morgue' },
 ];
 
 export const BREAKS: BreakDef[] = [

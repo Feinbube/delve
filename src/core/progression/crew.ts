@@ -2,7 +2,7 @@
  * Crew levels, derived stats and skill bars. Level, skill points, sockets and stats are
  * computed from XP, nodes and implants; only those are stored.
  */
-import { DISCIPLINE_DEFS, getImplant, getNode, getOrigin, getSkill, hasSkill, bondOf, pathOf, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getImplant, getNode, getOrigin, getSkill, hasSkill, bondOf, pairOf, pathOf, type TreeNode } from '../content';
 import type { Affinity, DamageType, SkillId, StatBonus, UnitStats } from '../types';
 import type { CrewMember } from './meta';
 
@@ -91,8 +91,11 @@ export function crewStats(member: Pick<CrewMember, 'discipline' | 'xp' | 'nodes'
   return stats;
 }
 
-/** Skills this crew member can put on the bar: unlocked tree skills plus Neural Siphon. */
-export function unlockedSkills(member: Pick<CrewMember, 'nodes'> & Partial<Pick<CrewMember, 'discipline' | 'path'>>): SkillId[] {
+/**
+ * Skills this crew member can put on the bar: unlocked tree skills, their path's skill, the
+ * pair technique of their two classes, plus Neural Siphon.
+ */
+export function unlockedSkills(member: Pick<CrewMember, 'nodes'> & Partial<Pick<CrewMember, 'discipline' | 'path' | 'secondary'>>): SkillId[] {
   const out: SkillId[] = [];
   for (const id of member.nodes) {
     const grant = getNode(id).grants;
@@ -100,6 +103,8 @@ export function unlockedSkills(member: Pick<CrewMember, 'nodes'> & Partial<Pick<
   }
   const path = member.discipline ? pathOf(member.discipline, member.path) : null;
   if (path && !out.includes(path.skill)) out.push(path.skill);
+  const pair = member.discipline ? pairOf(member.discipline, member.secondary) : null;
+  if (pair && !out.includes(pair.skill)) out.push(pair.skill);
   out.push('siphon');
   return out;
 }

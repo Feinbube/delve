@@ -69,6 +69,14 @@ export const CREW_LOOKS: Record<CrewId, Look> = {
     head: 'human', skin: '#f0d2ba', hair: { style: 'braids', color: '#d6d0c4' }, eyes: '#2f8a9a', eyewear: 'glasses', glass: '#7fe0e8', marks: ['freckles'],
     outfit: '#2f6f80', trim: '#ffe27a', collar: 'coat', plate: PLATE.crew,
   },
+  tamsin: {
+    head: 'human', skin: '#a8724e', hair: { style: 'mohawk', color: '#3f6e2a' }, eyes: '#b6ff4a', marks: ['paint'], markColor: '#3f6e2a',
+    outfit: '#3f6e48', trim: '#6a4a2a', collar: 'coat', gear: ['earring'], plate: PLATE.crew,
+  },
+  corvin: {
+    head: 'human', skin: '#d8ccc0', hair: { style: 'swept', color: '#2a2a2e' }, eyes: '#7dffb0', eyewear: 'mask', glass: '#7dffb0', marks: ['scar'],
+    outfit: '#4a4e58', trim: '#d8d4c4', collar: 'high', plate: PLATE.crew,
+  },
 };
 
 /** The captain's look, set from the save (the app calls setCaptainLook whenever it renders). */

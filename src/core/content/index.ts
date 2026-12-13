@@ -15,6 +15,7 @@ import { SKILLS } from './skills';
 import { COMBOS, STATUSES, SURFACES } from './statuses';
 import { SUMMONS } from './summons';
 import { TREES, type ClassTree, type TreeNode } from './trees';
+import { PAIRS } from './pairs';
 
 export { ENEMIES } from './enemies';
 export { PROPS } from './props';
@@ -36,6 +37,7 @@ export * from './paths';
 export * from './lifepath';
 export * from './sites';
 export * from './factions';
+export * from './pairs';
 
 function indexById<T extends { id: string }>(items: T[], kind: string): Map<string, T> {
   const map = new Map<string, T>();
@@ -221,6 +223,29 @@ export function validateContent(): string[] {
       else if (skill.effects.some((e) => e.type === 'summon' || e.type === 'siphon')) problems.push(`summon ${summon.id}: summons cannot summon or siphon (${id})`);
     }
   }
+  for (const skill of SKILLS) {
+    const t = skill.targeting;
+    const raises = skill.effects.some((e) => e.type === 'raise' || e.type === 'consumeCorpse');
+    if (raises && (t.kind !== 'tile' || !t.corpse)) problems.push(`${skill.id}: raising or using a corpse needs a corpse target`);
+    if (skill.effects.some((e) => e.type === 'consumeSummon') && (t.kind !== 'tile' || !t.ownSummon)) problems.push(`${skill.id}: spending a summon needs an own-summon target`);
+    if (skill.effects.some((e) => e.type === 'command') && (t.kind !== 'unit' || t.who !== 'enemy')) problems.push(`${skill.id}: a command needs an enemy target`);
+  }
+  for (const summon of SUMMONS) {
+    for (const id of summon.skills) if (skills.get(id)?.effects.some((e) => e.type === 'raise' || e.type === 'command')) problems.push(`summon ${summon.id}: summons cannot raise or command (${id})`);
+  }
+  // Multiclassing: one technique for every pair of classes, none for a class with itself.
+  const pairKeys = new Set<string>();
+  for (const p of PAIRS) {
+    const key = [...p.classes].sort().join('+');
+    if (p.classes[0] === p.classes[1]) problems.push(`pair ${key}: needs two classes`);
+    if (pairKeys.has(key)) problems.push(`pair ${key}: listed twice`);
+    pairKeys.add(key);
+    const skill = skills.get(p.skill);
+    if (!skill) problems.push(`pair ${key}: unknown skill ${p.skill}`);
+    else if (skill.capturable || skill.discipline !== 'any' || skill.slot === 'elite') problems.push(`pair ${key}: ${p.skill} must be an uncapturable, non-elite 'any' skill`);
+  }
+  const want = (DISCIPLINES.length * (DISCIPLINES.length - 1)) / 2;
+  if (pairKeys.size !== want) problems.push(`pairs: ${pairKeys.size} of ${want} class pairings have a technique`);
   problems.push(...validateProgression());
   problems.push(...validateLifePath());
   return problems;

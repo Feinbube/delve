@@ -182,7 +182,7 @@ function slotSiphon(party: CrewMember[], contract: ContractDef): void {
 }
 
 /** The secondary class a sensible player picks at level 4 (PRG-16). */
-const SECONDARY: Record<Discipline, Discipline> = { vanguard: 'medic', marksman: 'engineer', engineer: 'marksman', medic: 'vanguard', psion: 'medic' };
+const SECONDARY: Record<Discipline, Discipline> = { vanguard: 'medic', marksman: 'engineer', engineer: 'marksman', medic: 'vanguard', psion: 'medic', biomancer: 'medic', necrotech: 'vanguard' };
 
 function levelUp(meta: MetaState): void {
   for (const m of meta.roster) {

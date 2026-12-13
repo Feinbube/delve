@@ -62,6 +62,19 @@ const GLYPHS: Record<string, string[]> = {
 };
 
 const SKILL_GLYPH: Record<string, string> = {
+  // Biomancer and Necrotech.
+  barbed_lash: 'chain', bonded_beast: 'jaw', pack_command: 'horn', sap_mend: 'leaf', snare_vines: 'web', feral_form: 'claw',
+  rallying_howl: 'horn', entangle: 'web', barkskin: 'shell', call_razorback: 'jaw', pack_mending: 'leaf', thorn_volley: 'needle',
+  stampede: 'jaw', wild_growth: 'leaf', primal_roar: 'wave', hollow_hound: 'portal', rot_bloom: 'cloud', devouring_vines: 'vortex',
+  leech_bolt: 'needle', bone_thrall: 'skull', raise_dead: 'skull', corpse_burst: 'burst', grave_chill: 'snow', sacrifice: 'bomb',
+  soul_harvest: 'heart', life_leech: 'droplet', bone_armor: 'shell', plague_cloud: 'cloud', enfeeble: 'hex', death_knell: 'hourglass',
+  dark_frenzy: 'mask', bone_ward: 'shield', grave_swap: 'swap', army_of_the_dead: 'skull', soul_storm: 'vortex', entropy_touch: 'palm',
+  grave_tide: 'wave', hollow_rising: 'skull',
+  // Pair techniques.
+  pin_and_pound: 'arrow', breach_charge: 'bomb', battle_triage: 'cross', kinetic_slam: 'fist', mauling_charge: 'claw', blood_oath: 'blade',
+  smart_round: 'crosshair', tranq_shot: 'syringe', mindsight_shot: 'eye', hunting_party: 'horn', rot_round: 'bullets', field_hospital: 'cross',
+  psi_amplifier: 'wave', bio_bomb: 'leaf', galvanic_raise: 'bolt', soothing_mind: 'brain', verdant_bloom: 'leaf', plague_doctor: 'mask',
+  mind_meld: 'brain', soul_rend: 'blade', rot_and_bloom: 'leaf',
   dash: 'boot', shove: 'palm', interact: 'gear', siphon: 'brain', stabilize: 'heart',
   shock_maul: 'hammer', breach_shotgun: 'shotgun', flamer: 'flame', adrenal_surge: 'arrow', bulwark: 'shield',
   mag_tether: 'magnet', seismic_slam: 'fist',
@@ -123,6 +136,8 @@ const FANTASY_COLOR: Record<Discipline | 'any', string> = {
   engineer: '#a8701a',
   medic: '#b89a4a',
   psion: '#5a3a8a',
+  biomancer: '#3e6a2a',
+  necrotech: '#3a2a3a',
   any: '#5a6a2a',
 };
 
@@ -132,6 +147,8 @@ export const DISCIPLINE_COLOR: Record<Discipline | 'any', string> = {
   engineer: '#b07c18',
   medic: '#b8404c',
   psion: '#6a46a8',
+  biomancer: '#3f8a4a',
+  necrotech: '#3a4a46',
   any: '#4f7a2a',
 };
 

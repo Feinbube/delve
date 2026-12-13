@@ -103,4 +103,6 @@ export const DEFAULT_BELTS: Record<Discipline, SkillId[]> = {
   engineer: ['hand_grenade', 'smoke_bomb'],
   medic: ['stim_shot', 'smoke_bomb'],
   psion: ['stun_grenade', 'stim_shot'],
+  biomancer: ['stim_shot', 'smoke_bomb'],
+  necrotech: ['stun_grenade', 'stim_shot'],
 };

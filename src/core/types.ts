@@ -16,8 +16,8 @@ export type CrewId = string;
 export type Faction = 'crew' | 'hostile';
 
 /** Professions. A crew member can equip skills of their discipline plus 'any'. */
-export type Discipline = 'vanguard' | 'marksman' | 'engineer' | 'medic' | 'psion';
-export const DISCIPLINES: readonly Discipline[] = ['vanguard', 'marksman', 'engineer', 'medic', 'psion'];
+export type Discipline = 'vanguard' | 'marksman' | 'engineer' | 'medic' | 'psion' | 'biomancer' | 'necrotech';
+export const DISCIPLINES: readonly Discipline[] = ['vanguard', 'marksman', 'engineer', 'medic', 'psion', 'biomancer', 'necrotech'];
 
 /**
  * - kinetic: standard.
@@ -88,8 +88,11 @@ export type TargetingDef =
   | { kind: 'self'; area?: AreaDef }
   /** A unit. 'ally' includes the caster; 'downedAlly' targets incapacitated allies. */
   | { kind: 'unit'; who: 'enemy' | 'ally' | 'any' | 'downedAlly'; area?: AreaDef }
-  /** A ground tile. */
-  | { kind: 'tile'; area?: AreaDef; requireEmpty?: boolean };
+  /**
+   * A ground tile. `corpse`: the tile (or, with an area, a tile in it) must hold a corpse
+   * nobody has used yet. `ownSummon`: the tile must hold one of the caster's own summons.
+   */
+  | { kind: 'tile'; area?: AreaDef; requireEmpty?: boolean; corpse?: boolean; ownSummon?: boolean };
 
 export type ResolutionDef =
   /** d20 + accuracy (+ bonus) vs Defense; nat 20 crits (double dice), nat 1 misses. */
@@ -148,7 +151,22 @@ export type EffectDef =
    * tiles around it. They fight on the caster's side for `duration` of their own turns,
    * collapse when the caster goes down, and a new cast replaces the last pack.
    */
-  | { type: 'summon'; summon: SummonId; duration: number; count?: number };
+  | { type: 'summon'; summon: SummonId; duration: number; count?: number }
+  /**
+   * After the skill resolves against its targets: each of the caster's summons that can
+   * reach the target unit with an attack from where it stands strikes it at once, free.
+   */
+  | { type: 'command' }
+  /**
+   * Per cast: every unused corpse on the skill's tiles rises on the caster's side for
+   * `duration` of its own turns, at half its HP, with its own (non-elite) skills. The
+   * caster keeps at most `limit` risen from this skill; raising more crumbles the oldest.
+   */
+  | { type: 'raise'; duration: number; limit: number }
+  /** Per cast: the corpse on the target tile is used up (it cannot be raised or used again). */
+  | { type: 'consumeCorpse' }
+  /** Per cast: the caster's own summon on the target tile is spent (it leaves the field). */
+  | { type: 'consumeSummon' };
 
 export interface SkillDef {
   id: SkillId;

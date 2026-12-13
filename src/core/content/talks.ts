@@ -159,6 +159,23 @@ export const TALKS: TalkDef[] = [
       bond('read', 'Keep reading. We need what they know.', 'I will. I will tell you when it gets dark.', 'Reader', '+1 power and +1 accuracy.', { power: 1, accuracy: 1 }),
       bond('look', 'Look up from the walls sometimes. At us.', 'At you. Yes. That is a good place to look.', 'Looked up', '+5 max HP.', { maxHp: 5 }),
     ],
+  },  {
+    crew: 'tamsin',
+    title: 'The kennel',
+    lines: [{ speaker: 'tamsin', line: 'She sleeps by my bunk. The others step around her like she is a bomb. She is not a bomb. She is the only one who never left.' }],
+    bonds: [
+      bond('pack', 'Then we are her pack now. All of us.', 'Pack. All right. Then she will bite for you too.', 'One pack', '+2 initiative: Tamsin and the wolf move as one.', { initiative: 2 }),
+      bond('wild', 'Some things should stay a little wild.', 'Good. So should I.', 'Still wild', '+1 power.', { power: 1 }),
+    ],
+  },
+  {
+    crew: 'corvin',
+    title: 'Night shift',
+    lines: [{ speaker: 'corvin', line: 'People ask what it feels like, wiring the dead. Nothing. It feels like nothing. That is the part that keeps me up.' }],
+    bonds: [
+      bond('tool', 'It is a tool. You use it to bring us home.', 'A tool. Yes. I can live with a tool.', 'Just a tool', '+2 Mind saves and +3 max HP.', { saves: { mind: 2 }, maxHp: 3 }),
+      bond('feel', 'Then let it feel like something. Anger, if you have to.', 'Anger. That I have plenty of.', 'Cold anger', '+1 accuracy.', { accuracy: 1 }),
+    ],
   },
 ];
 

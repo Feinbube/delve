@@ -275,7 +275,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 4, reflex: 2, mind: 3 },
       affinities: { toxic: 'immune' },
     }),
-    skills: ['rending_claws', 'acid_spit', 'chitin_harden', 'pounce', 'web_spray', 'spawn_brood', 'brood_shriek', 'plague_bomb'],
+    skills: ['rending_claws', 'acid_spit', 'chitin_harden', 'pounce', 'web_spray', 'spawn_brood', 'brood_shriek', 'plague_bomb', 'wild_growth'],
   },
 
   // --- Cult of the Deep Signal -------------------------------------------------
@@ -562,7 +562,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'X',
     description: 'A herald of the Signal. Slips between moments and calls down a psychic storm.',
     stats: stats({ maxHp: 42, maxShield: 10, defense: 14, accuracy: 5, power: 3, saves: { body: 1, reflex: 2, mind: 4 } }),
-    skills: ['mind_spike', 'mind_blast', 'time_slip', 'call_the_faithful', 'psychic_storm'],
+    skills: ['mind_spike', 'mind_blast', 'time_slip', 'call_the_faithful', 'psychic_storm', 'soul_storm'],
   },
 
   // --- The Hollow (2f): crews that came back through the void gate wrong ----------
@@ -598,7 +598,7 @@ export const ENEMIES: EnemyTemplate[] = [
     glyph: 'O',
     description: 'A boarding marine folded around a gravity knot. Drags you in and holds you there.',
     stats: stats({ maxHp: 24, maxShield: 6, defense: 14, speed: 4, accuracy: 4, power: 2, saves: { body: 3, reflex: 0, mind: 2 }, affinities: { psionic: 'resist', kinetic: 'resist' } }),
-    skills: ['shock_maul', 'gravity_slam', 'void_aegis', 'event_horizon'],
+    skills: ['shock_maul', 'gravity_slam', 'void_aegis', 'event_horizon', 'hollow_hound'],
     items: { emp_grenade: 1 },
   },
   {
@@ -894,7 +894,7 @@ export const ENEMIES: EnemyTemplate[] = [
       saves: { body: 5, reflex: 0, mind: 3 },
       affinities: { toxic: 'immune', kinetic: 'resist' },
     }),
-    skills: ['rending_claws', 'acid_spit', 'tail_sweep', 'spawn_brood', 'devour', 'maw_of_the_deep'],
+    skills: ['rending_claws', 'acid_spit', 'tail_sweep', 'spawn_brood', 'devour', 'maw_of_the_deep', 'primal_roar'],
   },
   {
     id: 'the_architect',
@@ -916,5 +916,62 @@ export const ENEMIES: EnemyTemplate[] = [
       affinities: { energy: 'resist', psionic: 'resist' },
     }),
     skills: ['prism_beam', 'lattice_mend', 'event_horizon', 'crystal_eruption', 'stellar_lance', 'starfall', 'oblivion'],
+  },
+
+  // --- Callers: carriers of the Biomancer and Necrotech skills ----------------------
+  {
+    id: 'xeno_shepherd',
+    name: 'Brood Shepherd',
+    faction: 'xenos',
+    tier: 'standard',
+    threat: 3,
+    glyph: 'P',
+    description: 'A slow, soft xeno the brood will not let die. It grows vines out of its back and something bigger out of its belly.',
+    stats: stats({ maxHp: 20, defense: 12, speed: 5, initiative: 1, accuracy: 4, power: 2, saves: { body: 2, reflex: 0, mind: 2 } }),
+    skills: ['thorn_volley', 'entangle', 'barkskin', 'call_razorback'],
+  },
+  {
+    id: 'xeno_alpha',
+    name: 'Hive Alpha',
+    faction: 'xenos',
+    tier: 'elite',
+    threat: 6,
+    glyph: 'A',
+    description: 'Leads the hunt with a splice wolf at heel and a howl that turns a pack into an army.',
+    stats: stats({ maxHp: 42, defense: 14, speed: 6, initiative: 3, accuracy: 5, power: 3, saves: { body: 3, reflex: 2, mind: 1 } }),
+    skills: ['rending_claws', 'bonded_beast', 'pack_command', 'feral_form', 'rallying_howl', 'pack_mending', 'stampede'],
+  },
+  {
+    id: 'cult_bonecantor',
+    name: 'Bone Cantor',
+    faction: 'cult',
+    tier: 'standard',
+    threat: 3,
+    glyph: 'B',
+    description: 'Sings the Signal into dead nerves. A rigged corpse walks beside it; it would rather you joined the choir that way.',
+    stats: stats({ maxHp: 17, defense: 12, speed: 5, initiative: 1, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 3 } }),
+    skills: ['death_knell', 'bone_thrall', 'enfeeble', 'plague_cloud', 'sacrifice'],
+  },
+  {
+    id: 'hollow_gravewright',
+    name: 'Gravewright',
+    faction: 'hollow',
+    tier: 'standard',
+    threat: 3,
+    glyph: 'G',
+    description: 'Walks the Hollow decks putting the dead back to work, yours included.',
+    stats: stats({ maxHp: 18, defense: 12, speed: 5, initiative: 1, accuracy: 4, power: 2, saves: { body: 1, reflex: 0, mind: 3 }, affinities: { psionic: 'resist' } }),
+    skills: ['leech_bolt', 'raise_dead', 'dark_frenzy', 'bone_armor', 'hollow_rising', 'rot_bloom'],
+  },
+  {
+    id: 'hollow_reaper',
+    name: 'Hollow Reaper',
+    faction: 'hollow',
+    tier: 'elite',
+    threat: 7,
+    glyph: 'R',
+    description: 'Harvests whatever the Hollow leave behind, and calls the rest back up to fight again.',
+    stats: stats({ maxHp: 44, defense: 14, speed: 5, initiative: 2, accuracy: 5, power: 4, saves: { body: 2, reflex: 1, mind: 5 }, affinities: { psionic: 'resist', toxic: 'resist' } }),
+    skills: ['life_leech', 'soul_harvest', 'bone_ward', 'grave_swap', 'entropy_touch', 'grave_tide', 'devouring_vines', 'army_of_the_dead'],
   },
 ];

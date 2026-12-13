@@ -470,9 +470,42 @@ export class Director {
         });
         this.at(470, () => {
           const u = vm.unit(e.unitId);
-          if (u) u.gone = true;
+          if (!u) return;
+          u.gone = true;
+          // Bodies stay on the floor for skills that use them (summons leave nothing).
+          const unit = state.units.find((x) => x.id === e.unitId);
+          u.corpse = !!unit && !unit.summon && unit.tier !== 'crew' && !unit.spent;
         });
         this.advance(240);
+        return;
+      case 'raised':
+        this.at(0, () => {
+          const unit = state.units.find((u) => u.id === e.unitId);
+          const body = vm.unit(e.corpseId);
+          if (body) body.corpse = false;
+          if (!unit) return;
+          const v = vm.addUnit(unit);
+          Object.assign(v, { x: e.pos.x, y: e.pos.y, hp: unit.stats.maxHp, shield: 0, state: 'active', gone: false, alpha: 0, flash: 1 });
+          v.flashColor = '#7dffb0';
+          const pt = this.unitPt(e.unitId);
+          fx.ring(pt, 2, 14, '#7dffb0', 500);
+          fx.burst(pt, ['#7dffb0', '#d8d4c4'], 14, 40, { life: 500, gravity: -30 });
+          this.sfx('summon', pt, 0.7);
+        });
+        this.tween(0, 420, (p) => {
+          const u = vm.unit(e.unitId);
+          if (u && !u.gone) u.alpha = p;
+        });
+        this.advance(320);
+        return;
+      case 'corpseSpent':
+        this.at(0, () => {
+          const body = vm.unit(e.corpseId);
+          if (body) body.corpse = false;
+          const pt = { x: e.pos.x * TILE + TILE / 2, y: e.pos.y * TILE + TILE / 2 };
+          fx.burst(pt, ['#d8d4c4', '#8a7e6a', '#7dffb0'], 12, 50, { life: 450, gravity: 60 });
+        });
+        this.advance(120);
         return;
       case 'revived':
         this.at(0, () => {

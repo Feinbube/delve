@@ -89,6 +89,38 @@ export const DISCIPLINE_DEFS: Record<Discipline, DisciplineDef> = {
       saves: { body: 0, reflex: 2, mind: 5 },
     },
   },
+  biomancer: {
+    id: 'biomancer',
+    name: 'Biomancer',
+    role: 'Grows and commands beasts. A bonded pet, pack commands, tangling growth.',
+    glyph: '♣',
+    stats: {
+      maxHp: 30,
+      maxShield: 4,
+      defense: 13,
+      speed: 6,
+      initiative: 2,
+      accuracy: 5,
+      power: 3,
+      saves: { body: 3, reflex: 1, mind: 2 },
+    },
+  },
+  necrotech: {
+    id: 'necrotech',
+    name: 'Necrotech',
+    role: 'Raises the fallen to fight for you. Corpse bursts, minion sacrifice, life drain.',
+    glyph: '☠',
+    stats: {
+      maxHp: 26,
+      maxShield: 6,
+      defense: 12,
+      speed: 6,
+      initiative: 1,
+      accuracy: 5,
+      power: 4,
+      saves: { body: 2, reflex: 0, mind: 4 },
+    },
+  },
 };
 
 export interface CrewSeed {
@@ -113,6 +145,8 @@ export const CREW: CrewSeed[] = [
   { id: 'brann', name: 'Brann Okafor', discipline: 'vanguard', bio: 'Breach-team sergeant, the last of his squad. Hits doors and foes the same way.' },
   { id: 'sable', name: 'Sable', discipline: 'psion', bio: 'Choir defector who still hears the hymn at night, and answers it with violence.' },
   { id: 'hal', name: 'Hal Brask', discipline: 'engineer', bio: 'Ironmark combat engineer, jailed for refusing to breach a hab with families inside. Knows every Company trick.' },
+  { id: 'tamsin', name: 'Tamsin Vael', discipline: 'biomancer', bio: 'Xeno-handler from a frontier gene farm. Raised a splice wolf from a vat and never learned to trust people half as much.' },
+  { id: 'corvin', name: 'Corvin Hask', discipline: 'necrotech', bio: 'Morgue technician who wired the dead to walk when the morgue was overrun. The board revoked his licence; the survivors did not complain.' },
   { id: 'isolde', name: 'Isolde Rhee', discipline: 'medic', bio: 'Xenoarchaeologist and field surgeon. Went into the Lattice tombs after a drone and came out reading their walls.' },
 ];
 

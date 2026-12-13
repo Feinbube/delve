@@ -8,7 +8,7 @@
  *   2. If the best plan is worth it, return [move?, useSkill].
  *   3. Otherwise advance towards the nearest foe (dashing if nothing else to do), then end turn.
  */
-import { getProp, getSkill, getStatus, getSummon, getSurface } from '../content';
+import { getEnemy, getProp, getSkill, getStatus, getSummon, getSurface, isSummonId } from '../content';
 import { averageDice } from '../dice';
 import { chebyshev, DIRS8, MELEE, octile, vecEq, vecKey, type Vec } from '../geometry';
 import { isBehindCover } from '../grid/los';
@@ -29,6 +29,8 @@ import {
   hasStatus,
   hitChance,
   comboOn,
+  commandAttack,
+  corpsesOn,
   damageBonuses,
   interruptsCast,
   isActive,
@@ -533,12 +535,54 @@ function summonWorth(threat: number): number {
   return 4 + threat * 2.5;
 }
 
+/** How much a summon on the field is worth by kind: a called summon, or a risen corpse (its template). */
+function summonThreat(u: CombatUnit): number {
+  return isSummonId(u.sourceId) ? getSummon(u.sourceId).threat : getEnemy(u.sourceId).threat;
+}
+
+/** A live summon's remaining worth. */
+function liveWorth(u: CombatUnit): number {
+  return summonWorth(summonThreat(u)) * Math.min(u.summon?.turnsLeft ?? 0, 3) / 3;
+}
+
+/**
+ * Value of the minion skills: raising corpses (worth their template, less any risen that
+ * would crumble), commanding the pack (each summon's own strike on the target), spending a
+ * summon or a corpse (what it would still have been worth).
+ */
+function minionValue(state: CombatState, unit: CombatUnit, skill: SkillDef, target: Vec, from: Vec): number {
+  let value = 0;
+  for (const effect of skill.effects) {
+    if (effect.type === 'raise') {
+      const corpses = corpsesOn(state, skill.targeting.area ? areaTiles(state, skill, target, from) : [target]);
+      if (corpses.length === 0 || foesOf(state, unit).length === 0) continue;
+      for (const c of corpses) value += summonWorth(getEnemy(c.sourceId).threat) * 0.5 * Math.min(effect.duration, 3) / 3;
+      const mine = state.units.filter((u) => u.summon?.ownerId === unit.id && u.summon.skillId === skill.id && isActive(u));
+      for (const u of mine.slice(0, Math.max(0, mine.length + corpses.length - effect.limit))) value -= liveWorth(u) + 1;
+    } else if (effect.type === 'command') {
+      const foe = unitAt(state, target);
+      if (!foe) continue;
+      for (const u of state.units) {
+        if (u.summon?.ownerId !== unit.id || !isActive(u)) continue;
+        const attack = u.skills.map(getSkill).find((s) => commandAttack(s) && (u.cooldowns[s.id] ?? 0) === 0 && targetBlocker(state, u, s, foe.pos) === null);
+        if (attack) value += valueAgainst(state, u, foe, attack, u.pos, u.pos);
+      }
+    } else if (effect.type === 'consumeSummon') {
+      const own = unitAt(state, target);
+      if (own?.summon) value -= liveWorth(own) + 1;
+    } else if (effect.type === 'consumeCorpse') {
+      value -= 1;
+    }
+  }
+  return value;
+}
+
 /** The live summons `owner` keeps on the field, valued (they collapse if it goes down). */
 function packWorth(state: CombatState, owner: CombatUnit): number {
   let worth = 0;
   for (const u of state.units) {
     if (u.summon?.ownerId !== owner.id || !isActive(u)) continue;
-    worth += summonWorth(getSummon(u.sourceId).threat) * Math.min(u.summon.turnsLeft, 3) / 3;
+    worth += liveWorth(u);
   }
   return worth;
 }
@@ -584,6 +628,7 @@ function scoreSkillFrom(state: CombatState, unit: CombatUnit, skill: SkillDef, f
     for (const t of affectedUnits(state, unit, skill, target, from)) value += valueAgainst(state, unit, t, skill, from, origin);
     value += environmentValue(state, ctx, unit, skill, target, from);
     if (summon) value += summonValue(state, unit, skill, summon, target);
+    value += minionValue(state, unit, skill, target, from);
     if (surface?.type === 'createSurface' && getSurface(surface.surface).obscures) {
       // Smoke is worth it when it shelters allies.
       value += affectedUnits(state, unit, { ...skill, affects: 'allies' }, target, from).length * 2;

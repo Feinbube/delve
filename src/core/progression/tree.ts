@@ -1,7 +1,7 @@
 /**
  * Skill tree rules: what a node needs, whether a crew member can unlock it, and why not.
  */
-import { DISCIPLINE_DEFS, getNode, getTree, keySources, PATH_LEVEL, PATHS, patternSources, type ContractDef, type PathDef, type TreeNode } from '../content';
+import { DISCIPLINE_DEFS, getNode, getTree, keySources, pairOf, PATH_LEVEL, PATHS, patternSources, type ContractDef, type PathDef, type TreeNode } from '../content';
 import type { Discipline } from '../types';
 import { getMember, type CrewMember, type MetaState } from './meta';
 import { autoFillBar, levelOf, nodeCost, SECONDARY_LEVEL, skillPoints, unlockedSkills } from './crew';
@@ -132,7 +132,17 @@ export function setSecondary(meta: MetaState, crewId: string, discipline: Discip
   if (member.secondary === discipline) return;
   member.nodes = member.nodes.filter((id) => getNode(id).discipline === member.discipline);
   member.secondary = discipline;
+  // The pairing's technique: learned at once (and recorded as found), slotted if there is room.
+  const pair = pairOf(member.discipline, discipline);
+  if (pair) {
+    meta.pairs ??= [];
+    if (!meta.pairs.includes(pair.skill)) meta.pairs.push(pair.skill);
+  }
   trimBar(member);
+  if (pair && !member.bar.includes(pair.skill)) {
+    const free = member.bar.indexOf(null);
+    if (free >= 0) member.bar[free] = pair.skill;
+  }
 }
 
 /** Nodes of a class tree (the crew member's own by default) with their status. */

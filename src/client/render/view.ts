@@ -3,7 +3,7 @@
  * plays events back, then snaps to it (sync) once the show is over, so the picture
  * always ends up exactly where the rules are.
  */
-import { vecKey, type CombatState, type CombatUnit, type ExpeditionHostile, type ExpeditionState, type Faction, type GridMap, type UnitState, type Vec } from '../../core';
+import { isCorpse, vecKey, type CombatState, type CombatUnit, type ExpeditionHostile, type ExpeditionState, type Faction, type GridMap, type UnitState, type Vec } from '../../core';
 import type { Pose } from '../art/sprites';
 import type { SurfaceView } from '../art/surfaces';
 
@@ -32,6 +32,8 @@ export interface UnitView {
   statuses: string[];
   /** Hidden from drawing (dead and faded). */
   gone: boolean;
+  /** A body a skill can still use (raise, burst, harvest): drawn as remains on the floor. */
+  corpse?: boolean;
   /** A held pose (attacking, hit) until `poseUntil`; otherwise idle, breathing or walking. */
   pose: Pose;
   poseUntil: number;
@@ -62,6 +64,7 @@ function unitView(u: CombatUnit, prev: UnitView | undefined): UnitView {
     scale: 1,
     statuses: u.statuses.map((s) => s.id),
     gone: u.state === 'dead',
+    corpse: isCorpse(u),
     pose: 'idle',
     poseUntil: 0,
     casting: u.casting?.skillId ?? null,

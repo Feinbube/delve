@@ -95,6 +95,40 @@ const CREW_TEMPLATES: Record<Discipline, string[]> = {
     '..abbbbbbbbba...',
     '..aaakk.kkaaa...',
   ],
+  // Biomancer: field coat over a bio-suit, a vine whip, a glowing graft on the shoulder.
+  biomancer: [
+    '.....aaaa.......',
+    '....abccba......',
+    '....bvvvwb......',
+    '..e.bvvvvb......',
+    '.eEe.abba.......',
+    '..ddbbbbbbd.....',
+    '..dbbeebbbbd....',
+    '..dbbeebbbbdx...',
+    '..kbbbbbbbbkxx..',
+    '...affffffa..x..',
+    '...dbba.abbd..x.',
+    '....bba.abb...x.',
+    '....kk...kk.....',
+    '...kkk...kkk....',
+  ],
+  // Necrotech: long rubber apron, a bone-white skull rebreather, a needle rig on the arm.
+  necrotech: [
+    '.....aaaaa......',
+    '....accccca.....',
+    '....cvkcvkc.....',
+    '....ccckccc.....',
+    '.....ckkkc......',
+    '...aabbbbbaa....',
+    '..abbbeebbbba.g.',
+    '..bbbbeebbbbbgG.',
+    '..kbbbbbbbbbkg..',
+    '...abbbbbbba....',
+    '...abbbbbbba....',
+    '...abbbbbbba....',
+    '....aa...aa.....',
+    '...kkk...kkk....',
+  ],
 };
 
 const CREW_PALETTES: Record<Discipline, Palette> = {
@@ -117,6 +151,14 @@ const CREW_PALETTES: Record<Discipline, Palette> = {
   psion: {
     a: '#26163d', b: '#4f327c', c: '#8a62c6', e: '#f3c6ff', E: '#c07cff', v: '#f3c6ff',
     k: '#9aa6bd',
+  },
+  biomancer: {
+    a: '#1f3a2a', b: '#3f6e48', c: '#7fb07a', d: '#6a4a2a', e: '#b6ff4a', E: '#f0ffd0', v: '#b6ff4a',
+    w: '#f0ffd0', k: '#141a12', f: '#3a2e1e', x: '#5f9a3a',
+  },
+  necrotech: {
+    a: '#26282e', b: '#4a4e58', c: '#d8d4c4', e: '#7dffb0', v: '#7dffb0', k: '#121316',
+    g: '#c9d3e0', G: '#6c7a8f',
   },
 };
 
@@ -652,6 +694,17 @@ const HOSTILE_ART: Record<string, HostileArt> = {
   phantom: { rows: ROBED, palette: { ...PALE, a: '#3a2a6e', b: '#6a5ab8', c: '#a89af0', e: '#ffffff', g: '#c07cff', G: '#6a3a9a' } },
   war_hound: { rows: STALKER, palette: { a: '#2a2f38', b: '#5a6576', c: '#9aa6b8', e: '#ff4b4b', s: '#e9eef5', k: '#15171c' } },
   spore_pod: { rows: POD, palette: { b: '#8a6a1a', c: '#d8a83a', d: '#5a3a1a', D: '#a85a2a', e: '#b6ff4a', E: '#f0ffd0', k: '#24140a' } },
+  splice_wolf: { rows: STALKER, palette: { a: '#2a3a2a', b: '#4f6e4a', c: '#8fb07a', e: '#b6ff4a', s: '#e6f0d0', k: '#121a10' } },
+  razorback: { rows: BRUTE, palette: { a: '#2a2018', b: '#5a4630', c: '#8a7048', d: '#3f6e2a', D: '#5f9a3a', e: '#ffd24a', s: '#e6dcc0', k: '#140f0a' } },
+  void_stalker: { rows: STALKER, palette: { a: '#0e0e1a', b: '#2a2c4c', c: '#4a4e7a', e: '#c0b4ff', s: '#e0e4f0', k: '#07070e' } },
+  rigged_corpse: { rows: THRALL, palette: { s: '#b8b4a4', S: '#7e7a6c', h: '#2a2a2a', v: '#7dffb0', e: '#7dffb0', V: '#7dffb0', a: '#2a2c30', b: '#4a4e54', c: '#c9d3e0', k: '#101114' } },
+  void_husk: { rows: THRALL, palette: { ...HOLLOW, h: '#0e0e16', v: '#ffffff', e: '#c0b4ff', V: '#ffffff', a: '#14142a', b: '#2a2c4c', c: '#4a4e7a', k: '#07070e' } },
+  // Carriers of the caller skills.
+  xeno_shepherd: { rows: SPITTER, palette: { b: '#3a4a2a', c: '#6a8a4a', d: '#5a3a1a', D: '#8a6a2a', e: '#b6ff4a', E: '#f0ffd0', k: '#141a0a' } },
+  xeno_alpha: { rows: STALKER, palette: { a: '#2a1a1a', b: '#5a2f3a', c: '#8a4a5a', e: '#ffb347', s: '#f0e0d0', k: '#160c0c' } },
+  cult_bonecantor: { rows: ROBED, palette: { ...PALE, a: '#2a2a2a', b: '#4a4a46', c: '#d8d4c4', e: '#7dffb0', g: '#c9a24a', G: '#7a5a1a' } },
+  hollow_gravewright: { rows: ROBED, palette: { ...HOLLOW, a: '#141420', b: '#2a2c3a', c: '#d8d4e4', e: '#7dffb0', g: '#9a8cff', G: '#4a3e9a' } },
+  hollow_reaper: { rows: HIEROPHANT, palette: { ...HOLLOW, a: '#0a0a12', b: '#1a1a2a', c: '#d8d4e4', d: '#7dffb0', D: '#3a8a5a', e: '#7dffb0' } },
 };
 
 const fantasyArt = new Map<string, HostileArt>();
@@ -707,8 +760,8 @@ function captainKey(): string {
 }
 
 /** Uniform shades and accent letters of each class sprite. */
-const UNIFORM: Record<Discipline, string[]> = { vanguard: ['a', 'b', 'c'], marksman: ['a', 'b', 'c'], engineer: ['a', 'b', 'c'], medic: ['a', 'b', 'c'], psion: ['a', 'b'] };
-const ACCENT: Record<Discipline, string[]> = { vanguard: ['d', 'D'], marksman: ['d'], engineer: ['d', 'D'], medic: ['r'], psion: ['c'] };
+const UNIFORM: Record<Discipline, string[]> = { vanguard: ['a', 'b', 'c'], marksman: ['a', 'b', 'c'], engineer: ['a', 'b', 'c'], medic: ['a', 'b', 'c'], psion: ['a', 'b'], biomancer: ['a', 'b', 'c'], necrotech: ['a', 'b'] };
+const ACCENT: Record<Discipline, string[]> = { vanguard: ['d', 'D'], marksman: ['d'], engineer: ['d', 'D'], medic: ['r'], psion: ['c'], biomancer: ['d'], necrotech: ['e'] };
 
 function crewPalette(discipline: Discipline, captain: boolean): Palette {
   const base = (currentSetting() === 'fantasy' ? FANTASY_CREW_PALETTES : CREW_PALETTES)[discipline];
@@ -727,6 +780,24 @@ function crewPalette(discipline: Discipline, captain: boolean): Palette {
 
 /** Is this unit the captain (drawn in their own colours)? */
 const isCaptain = (unit: Pick<CombatUnit, 'faction' | 'sourceId'>): boolean => unit.faction === 'crew' && unit.sourceId === CAPTAIN_ID;
+
+/** Remains on the floor: a body a Necrotech can still raise, burst or harvest. */
+const REMAINS = [
+  '................',
+  '....bb..........',
+  '...bccb.....b...',
+  '...bkcb..bbccb..',
+  '....bb..bccbb...',
+  '..b.bccccb......',
+  '.bcbbbcbbcb..b..',
+  '..b..b.b..bbcb..',
+  '...........bb...',
+];
+
+export function remainsSprite(): HTMLCanvasElement {
+  const fantasy = currentSetting() === 'fantasy';
+  return cached(`remains:${fantasy}`, () => buildSprite(REMAINS, fantasy ? { b: '#8a7e6a', c: '#e8dcc0', k: '#2a1a10' } : { b: '#6a7080', c: '#c9cfd8', k: '#7dffb0' }));
+}
 
 export function hostileSprite(templateId: string): HTMLCanvasElement {
   return cached(`hostile:${templateId}`, () => {

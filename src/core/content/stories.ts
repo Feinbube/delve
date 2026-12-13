@@ -108,6 +108,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
     arrive('Hydroponics Guild', 'Something is growing in the seed vault that we did not plant. The lab is past the grow rooms.'),
     see(2, 'medic', 'That sporecaster heals the others. Bloom, they call it. Take it out early.'),
     got('rifle', 'Hydroponics Guild', 'The sedative rifle schematic. Our lab tech left it to be found.'),
+    see(1, 'lead', 'That soft one with the vines. The others guard it like it matters.'),
+    got('tamsin', 'tamsin', 'Easy. Easy! I\'m the gene tech, not the crop. My wolf\'s in a cage two rooms back. Get me out, and you get both of us.'),
     home('Hydroponics Guild', 'We\'ll burn the vault from the outside. Thank you for going in.'),
   ],
   // --- Tier 2 ------------------------------------------------------------------------------
@@ -184,6 +186,8 @@ export const STORIES: Partial<Record<ContractId, StoryBeat[]>> = {
     see(0, 'lead', 'They\'re not breathing. They\'re still walking.'),
     see(3, 'First Mate Orsolya', 'We saw the other side. Come. We will show you.'),
     got('log', 'Salvage Guild', 'The log is intact. Whatever it says, we need to read it.'),
+    see(1, 'lead', 'That one is pulling the dead crew back up off the deck. Kill it first, and burn what it leaves.'),
+    got('corvin', 'corvin', 'Took you long enough. The walking ones keep the morgue tidy, I\'ll give them that. Hand me my rig: I know how they do it now.'),
     home('Salvage Guild', 'The log names the Pale Regent. That ship went through first.'),
   ],
   lacuna: [

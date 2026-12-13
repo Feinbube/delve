@@ -91,7 +91,7 @@ Three choices about your past, each followed by playing what it led to, then the
 | Step | You choose | It decides | Then you play |
 |---|---|---|---|
 | 1. Born | Where you grew up (5 origins) | A trait, a parley tag, an old contact | — |
-| 2. Trained | What you did for a living (5 careers) | Your class and its five starting skills | Chapter 1: The last job (alone) |
+| 2. Trained | What you did for a living (7 careers) | Your class and its five starting skills | Chapter 1: The last job (alone) |
 | 3. The break | What ended that life (4 breaks) | A keepsake artifact, which faction it is personal with | Chapter 2: Getting out (with Rook and Sabine) |
 | 4. The Magpie | Who comes with you: Rook or Sabine | Your first crewmate; the other one is your first contract | Chapter 3: Claiming the Magpie |
 | 5. The ship | A livery and the first repair | Hub and title colours; a small starting perk | — (the hub opens) |
@@ -128,7 +128,8 @@ that fire when the thing first matters and "walk here" steps marked on the floor
 
 1. **The last job** (alone): moving, the camera, fog of war, sight cones and being
    spotted; the first fight (action, bonus action, movement, hit chance, cover, ending
-   the turn) with your four class skills. One map, five career versions of the job: the
+   the turn) with your four class skills. One map, seven career versions of the job (the xeno-handler locks the gene farm's pens beside
+   her wolf, the morgue technician raises the cultists she kills): the
    marine holds a door, the tracker takes the high ground, the engineer sets off a fuel
    cell, the medic stabilises a downed client, the psion stuns. Each version has its own
    named foe at the back (Silas Varr for the tracker, Elder Thessaly for the psion). It
@@ -344,16 +345,27 @@ in the party. Parleys (above, under Expeditions) add more lines from the other s
 ## Crew, levels and skill trees ✅
 
 ### Crew
-- Five classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**.
-- You start with two crew (Rook, Vanguard; Sabine, Marksman). Twelve more join through rescue
-  objectives (14 in all: Vanguard Rook, Dutch, Brann; Marksman Sabine, Kaia, Wren; Engineer
-  Taro, Juno, Hal; Medic Mireille, Oren, Isolde; Psion Ves'tari, Sable). A recruit joins at the level of
+- Seven classes (disciplines): **Vanguard**, **Marksman**, **Engineer**, **Medic**, **Psion**,
+  and the two callers who fight through others: **Biomancer** (fantasy: Druid; a bonded
+  beast, pack commands, tangling growth, a feral graft) and **Necrotech** (fantasy:
+  Necromancer; raises slain foes, bursts corpses, spends minions, drains life).
+- You start with two crew (Rook, Vanguard; Sabine, Marksman). Fourteen more join through rescue
+  objectives (16 in all: Vanguard Rook, Dutch, Brann; Marksman Sabine, Kaia, Wren; Engineer
+  Taro, Juno, Hal; Medic Mireille, Oren, Isolde; Psion Ves'tari, Sable; Biomancer Tamsin, from
+  the Spore Garden; Necrotech Corvin, from the Pale Wake). A recruit joins at the level of
   the least experienced crew member, so late rescues can keep up.
 - **Secondary class** (Guild Wars dual profession): from level 4 a crew member may take a
   second class. They can then unlock that class's **skill** nodes (with the same keys),
   never its passives; its starting skills cost 1 point instead of 0. Changing or dropping
   the secondary class refunds its points (runes and psi points are not refunded). A
   Vanguard/Medic heals; a Marksman/Engineer lays turrets behind the rifle line.
+- **Pair techniques** (content/pairs.ts): every pairing of two classes (21 in all, either
+  order) has a title and a technique neither class knows alone: Vanguard/Necrotech is a
+  Death Knight with Blood Oath, Marksman/Biomancer a Huntmaster with Hunting Party,
+  Engineer/Necrotech a Galvanist with Galvanic Raise. Taking the secondary class teaches it
+  on the spot (slotted if there is room); dropping the class forgets it. No foe carries
+  them, so the only way to collect all 21 is to try the pairings; the crew screen counts the
+  ones the ship has found (`meta.pairs`) and names a pairing's technique once found.
 - Each crew member levels up individually from contract XP. Every crew member on the
   contract gets the XP for each objective brought home, plus 5 XP per threat point of the
   hostiles defeated.
@@ -368,7 +380,8 @@ level 9 around tier 3, level 10 by tier 4 and 11–12 during tier 5, so the late
 not played at the cap.
 
 ### Skill trees
-Each class has a tree of 39–45 nodes in three branches (e.g. Marksman: *Rifles*,
+Each class has a tree of 26–48 nodes in three branches (the two callers have smaller trees
+that lean on the xeno skills any class can learn) (e.g. Marksman: *Rifles*,
 *Tactics*, *Field*): about 25 skills (four to six elites), three void skills and six
 to eight passives. A node can grant a skill or a passive bonus (stats now; conditional
 bonuses 🔭). The crew screen draws each branch as a tree, children under their parent.
@@ -607,8 +620,9 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   - *Summon*: call units onto an empty tile (Deploy Turret, Combat Drone, Drone Swarm,
     Medi-Drone, Spore Pod, Unleash Hound, Spawn Brood, Call the Faithful, Phantom
     Double). See Summons below.
-- **Summons** (8 kinds: auto-turret, combat drone, medi-drone, spore pod, attack hound,
-  skitterling, risen faithful, psi phantom). Crew and hostiles call them with the same
+- **Summons** (13 kinds: auto-turret, combat drone, medi-drone, spore pod, attack hound,
+  skitterling, risen faithful, psi phantom, splice wolf, razorback, hollow stalker, rigged
+  corpse, void husk). Crew and hostiles call them with the same
   skills, so capturing the Broodmother's Spawn Brood gives the crew skitterlings.
   - A summon joins its caster's side, acts right after the caster and is run by the AI
     (crew summons too: they are drones and beasts, not crew).
@@ -622,7 +636,20 @@ diagonals 1.5, so melee reach (1.5) covers all 8 neighbours.
   (Engineer, a combat drone), Loyal Hound (Marksman, an attack hound), Nurse Drone (Medic, a
   medi-drone) and Bound Thrall (Psion, a risen faithful). Each is a pattern carried by a
   hostile that walks in with its own companion: the Houndmaster, the Ironmark Operator and
-  Corpsman, and the Blood Priest.
+  Corpsman, and the Blood Priest. The Biomancer starts with Bonded Beast (a splice wolf) and
+  the Necrotech with Bone Thrall (a rigged corpse); the Hive Alpha and the Bone Cantor walk
+  in with theirs.
+- **Pack commands** (`command` effect): Pack Command and Hunting Party mark a foe, then each
+  of the caster's summons that can reach it with an attack from where it stands strikes it
+  at once, free. Where the pack stands matters.
+- **Corpses**: a slain hostile (never a summon, never crew) leaves a body on the floor until
+  a skill uses it. Reanimate (`raise`) stands it up on the caster's side for 3 turns at half
+  HP with its own skills (no elites, items or summons), at most two at a time; Army of the
+  Dead raises every body in an area. Corpse Burst and Harvest use a body up (`consumeCorpse`).
+  Sacrifice spends one of your own summons in a blast (`consumeSummon`). Corpses are shared:
+  a hostile Gravewright raises its fallen allies, so kill it first or burst the bodies.
+- **Overgrowth** (surface): tangles (-2 Defense, -2 speed) and hides whoever stands in it,
+  and burns like a fuel slick. Snare Vines, Wild Growth and Bio-Bomb grow it.
 - **Reactions:** leaving a foe's melee reach provokes an opportunity attack. While the
   party has Neural Siphon slotted, crew **hold their reaction** against a foe that is below
   half HP and still carries a pattern you lack, so an automatic hit never kills a capture.
@@ -688,6 +715,8 @@ carry a bonus against that status (Shatter Strike) are the combo and get nothing
 | Nailed Down | Rooted | kinetic | +1d8 kinetic, Bleeding 2 |
 | Choking Fumes | Burning | toxic | +1d6 toxic, Blinded 2 |
 | Night Terror | Blinded | psionic | +1d6 psionic, Rooted 1 |
+| Kindling | Tangled | thermal | +2d6 thermal, Burning 2 |
+| Rot | Weakened | toxic | +2d4 toxic, Poisoned 2 |
 
 Combos chain: Steam Burst and Choking Fumes leave Blinded, which Night Terror sets off; Night
 Terror leaves Rooted, which Nailed Down sets off; Nailed Down leaves Bleeding for Hemorrhage.
@@ -695,7 +724,10 @@ Terror leaves Rooted, which Nailed Down sets off; Nailed Down leaves Bleeding fo
 Every class's fifth starting skill is one half of a combo, paired with another class's basic
 weapon: Cryo Gauntlet (vanguard, Frozen), Flare Round (marksman, thermal for the medic's
 Corrodes), Coolant Spray (engineer, Chilled for its own Arc Caster), Neuro Dart (medic, Hexed for
-the psion), Stasis Grip (psion, Frozen). A few hostiles carry them too.
+the psion), Stasis Grip (psion, Frozen), Snare Vines (biomancer, Rooted for the marksman's Rail
+Rifle), Grave Chill (necrotech, Chilled for the engineer's Arc Caster). A few hostiles carry them
+too. Two more combos came with the callers: **Kindling** (thermal on Tangled: +2d6 and Burning)
+and **Rot** (toxic on Weakened: +2d4 and Poisoned; Enfeeble then Leech Bolt).
 
 ### The pattern hunt ✅
 

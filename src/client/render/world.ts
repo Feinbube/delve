@@ -9,7 +9,7 @@
 import { currentSetting, doorAt, getProp, getTile, type GridMap, type Vec } from '../../core';
 import { textSprite, textWidth } from '../art/font';
 import { cached, canvas, ctx2d, hash2, shade, silhouette } from '../art/pixels';
-import { coverSprite, frameFlash, hovers, propFlash, propSprite, unitFrame, unitSprite, type Pose } from '../art/sprites';
+import { coverSprite, remainsSprite, frameFlash, hovers, propFlash, propSprite, unitFrame, unitSprite, type Pose } from '../art/sprites';
 import { drawGas, drawSurfaces, surfaceLight } from '../art/surfaces';
 import { drawVoid, PLATFORM_LIFT, renderRoom, TILE, type RoomArt, type Theme } from '../art/terrain';
 import { statusColor } from './director';
@@ -163,7 +163,10 @@ export class WorldRenderer {
       actors.push({ y: ty + 0.15, draw: () => this.drawDoor(now, tx, ty, d) });
     }
     for (const u of vm.units.values()) {
-      if (u.gone) continue;
+      if (u.gone) {
+        if (u.corpse && inView(u.x * TILE, u.y * TILE)) actors.push({ y: u.y - 0.4, draw: () => ctx.drawImage(remainsSprite(), u.x * TILE, u.y * TILE + 6) });
+        continue;
+      }
       actors.push({ y: u.y + (u.state === 'downed' ? 0.05 : 0.5), draw: () => this.drawUnit(now, u, vm.activeId === u.id, overlay.selectedId === u.id, markers.cores.get(u.id)) });
       u.flash = Math.max(0, u.flash - 0.12);
     }

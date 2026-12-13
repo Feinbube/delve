@@ -91,7 +91,7 @@ describe('the captain and the life path', () => {
                 expect(prologueStep(meta)).toBe('done');
                 n++;
               }
-    expect(n).toBe(5 * 5 * 4 * 2 * 5 * 3);
+    expect(n).toBe(5 * CAREERS.length * 4 * 2 * 5 * 3);
   });
 
   it('the career sets the class and its four starting skills; the origin adds its trait', () => {

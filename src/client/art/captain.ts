@@ -31,7 +31,7 @@ export const MARKS: Choice<Mark | 'none'>[] = [c('none', 'None'), c('scar', 'Sca
 export const GEAR: Choice<Gear | 'none'>[] = [c('none', 'None'), c('earring', 'Earring'), c('headset', 'Headset'), c('cap', 'Cap')];
 
 /** What a career wears at the collar (the captain's portrait follows their old job). */
-const CAREER_COLLAR: Record<CareerId, Collar> = { marine: 'armor', tracker: 'coat', yard: 'jumpsuit', medic: 'high', sensitive: 'robe' };
+const CAREER_COLLAR: Record<CareerId, Collar> = { marine: 'armor', tracker: 'coat', yard: 'jumpsuit', medic: 'high', sensitive: 'robe', handler: 'coat', morgue: 'high' };
 
 const MARK_COLORS: Record<string, string> = { scar: '#d08a7a', tattoo: '#2a4a6a', paint: '#2a1a2e' };
 const GLASS: Record<string, string> = { glasses: '#9fd8ff', 'goggles-up': '#ffb347', goggles: '#ffd24a', monocle: '#7dff9a', visor: '#4fd8ff', cyber: '#ff5a4a' };

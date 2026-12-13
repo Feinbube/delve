@@ -185,9 +185,9 @@ describe('companions: pets, drones and minions', () => {
     expect(thrall.faction).toBe('hostile');
   });
 
-  it('every class but the Vanguard has one, and an enemy carries each', () => {
+  it('every class but the Vanguard has one (Biomancer and Necrotech start with theirs), and an enemy carries each', () => {
     const companions = SKILLS.filter((s) => s.companion);
-    expect(companions.length).toBe(4);
+    expect(companions.length).toBe(6);
     const carried = new Set(ENEMIES.flatMap((e) => e.skills));
     for (const s of companions) {
       expect(isCompanionSkill(s.id)).toBe(true);

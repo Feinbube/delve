@@ -118,6 +118,8 @@ export interface MetaState {
   tracked?: SkillId[];
   /** Archive milestones already paid (by pattern count). */
   milestones?: number[];
+  /** Pair techniques found by taking a secondary class (content/pairs.ts). */
+  pairs?: SkillId[];
 }
 
 /** Recruits join at the level of the least experienced crew member, so they can keep up. */

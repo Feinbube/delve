@@ -98,6 +98,42 @@ export const FANTASY_CREW_TEMPLATES: Record<Discipline, string[]> = {
     '..abbbbbbbbba...',
     '..aaakk.kkaaa...',
   ],
+  // Druid: antlered hood, a staff that sprouts leaves, a leaf-green mantle.
+  biomancer: [
+    '...g......g.....',
+    '...gg.aa.gg..x..',
+    '....gabbag..xex.',
+    '....abbbba...x..',
+    '....bssssb...k..',
+    '....svsvsb...k..',
+    '....bssssb...k..',
+    '..ddbbbbbbdd.k..',
+    '..dDbbccbbDdkk..',
+    '..ddbbccbbdd.k..',
+    '...abbbbbba..k..',
+    '...abbbbbba..k..',
+    '....bba.abb.....',
+    '....kk...kk.....',
+    '...kkk...kkk....',
+  ],
+  // Necromancer: a deep black hood, a skull-capped staff with a green flame.
+  necrotech: [
+    '.....aaaa....e..',
+    '....abbbba..eEe.',
+    '...abbbbbba..e..',
+    '...ab.vv.ba.ccc.',
+    '...ab.ss.ba.cvc.',
+    '....abbbba...k..',
+    '...abbccbba..k..',
+    '..abbbccbbbbbk..',
+    '..kbbbccbbbb.k..',
+    '...abbbbbbba.k..',
+    '...abbbbbbba.k..',
+    '..abbbbbbbbba...',
+    '..abbbbbbbbba...',
+    '..aaakk.kkaaa...',
+    '................',
+  ],
 };
 
 export const FANTASY_CREW_PALETTES: Record<Discipline, Palette> = {
@@ -120,6 +156,14 @@ export const FANTASY_CREW_PALETTES: Record<Discipline, Palette> = {
   psion: {
     a: '#1e1430', b: '#402a5e', c: '#7c5aaa', e: '#b4ffc4', E: '#3ee08a', s: '#dcb898', v: '#3ee08a',
     k: '#5e3c22',
+  },
+  biomancer: {
+    a: '#2a3a1a', b: '#4a6a2a', c: '#8aa84a', d: '#6a4426', D: '#3e2614', g: '#c8b088', s: '#d8a880',
+    v: '#2a1c12', x: '#7ed05a', e: '#e8ffb0', k: '#4a3220',
+  },
+  necrotech: {
+    a: '#121014', b: '#2a2630', c: '#6a2a3a', e: '#b4ffc4', E: '#3ee08a', s: '#d8ccc0', v: '#3ee08a',
+    k: '#4a3a2a',
   },
 };
 

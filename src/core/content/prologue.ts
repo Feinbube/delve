@@ -136,6 +136,30 @@ const LAST_JOBS: LastJob[] = [
     job: { kind: 'retrieve', label: 'Silence the hymn stone', item: 'Hymn stone' },
     classTip: 'Psion: Mind Spike ignores shields. Kinetic Wave shoves everything in a cone 2 tiles back. Phase Step teleports you up to 5 tiles without drawing a parting shot.',
   },
+  {
+    career: 'handler',
+    name: 'The last job: the open pens',
+    client: 'Hydroponics Guild',
+    briefing: 'Wild xenos broke into the gene farm\'s pens overnight. Your splice wolf is still in its kennel at the back. Clear the grow bay, get to the pen controls and lock the farm down.',
+    faction: 'xenos',
+    themes: ['hydroponics', 'hive'],
+    first: 'xeno_skitter',
+    back: ['xeno_skitter', 'xeno_skitter'],
+    job: { kind: 'retrieve', label: 'Lock down the pen controls', item: 'Pen controls' },
+    classTip: 'Biomancer: your Splice Wolf fights beside you from the first turn. Pack Command (bonus action) makes it strike the foe you point at, right now. Snare Vines roots a group and grows cover that hides you (but burns).',
+  },
+  {
+    career: 'morgue',
+    name: 'The last job: night shift',
+    client: 'Station Medical',
+    briefing: 'Cultists broke into the station morgue to take bodies for their choir. The bodies are your research. Clear the cold room and seal the vault before they carry anything out.',
+    faction: 'cult',
+    themes: ['medbay', 'chapel'],
+    first: 'cult_thrall',
+    back: ['cult_thrall', 'cult_thrall'],
+    job: { kind: 'retrieve', label: 'Seal the morgue vault', item: 'Morgue vault' },
+    classTip: 'Necrotech: your Rigged Corpse fights beside you. Every foe you kill leaves a body: Reanimate raises it on your side with its own skills, and Corpse Burst blows it up under its friends.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -371,6 +395,18 @@ export const PROLOGUE_STORIES: Record<string, StoryBeat[]> = {
     see(1, 'Elder Thessaly', 'You hear it too. Stay. Sing with us.'),
     got('job', 'captain', 'Quiet. Finally quiet.'),
     home('Orbital Survey', 'The tender\'s silent. Whatever you did, it worked. Payment sent.'),
+  ],
+  last_job_handler: [
+    arrive('captain', 'The pens are open. Something is eating the seedlings. Hold on, girl, I\'m coming.'),
+    see(1, 'captain', 'Two more by the controls. Wolf, with me.'),
+    got('job', 'captain', 'Pens locked. Every gate, every vent.'),
+    home('Hydroponics Guild', 'The farm\'s quiet. Keep the wolf. Nobody else can get near it anyway.'),
+  ],
+  last_job_morgue: [
+    arrive('Doctor Amsel', 'They\'re in the cold room. Taking bodies. Please, those are people\'s families.'),
+    see(1, 'captain', 'Two of them by the vault. Fine. I have friends in here too.'),
+    got('job', 'captain', 'Vault sealed. Nobody leaves who came in on a gurney.'),
+    home('Doctor Amsel', 'I saw what you did in there. I won\'t write it down. Go, before someone else does.'),
   ],
   getting_out_claim: [
     arrive('Rook', 'Ironmark cells. They took our claim and they\'ll sell us to the mines. Not today.'),

@@ -21,6 +21,8 @@ import {
   bestCaptureOption,
   damageablePropAt,
   comboOn,
+  commandAttack,
+  corpsesOn,
   damageBonuses,
   hasLastStand,
   getUnit,
@@ -32,6 +34,7 @@ import {
   saveBonus,
   saveDC,
   stat,
+  targetBlocker,
   unitAt,
 } from './queries';
 import type { CombatEvent, CombatState, CombatUnit, InterruptReason, UnitId } from './state';
@@ -139,7 +142,7 @@ function applyArtifactEffect(state: CombatState, unit: CombatUnit, effect: Artif
 // ---------------------------------------------------------------------------
 
 /** Take a summon off the field (it stays in `units` as dead, so ids never repeat). */
-export function dismissSummon(unit: CombatUnit, reason: 'expired' | 'ownerDown' | 'replaced', events: Events): void {
+export function dismissSummon(unit: CombatUnit, reason: 'expired' | 'ownerDown' | 'replaced' | 'spent', events: Events): void {
   interruptCast(unit, 'downed', events);
   unit.state = 'dead';
   unit.statuses = [];
@@ -209,6 +212,78 @@ export function summonUnits(state: CombatState, caster: CombatUnit, skill: Skill
     applySurfaceAt(state, unit, events);
   }
   return ids;
+}
+
+/** Skills a risen corpse keeps: its own, minus elites, items, captures and anything that calls more bodies. */
+function risenSkills(corpse: CombatUnit): SkillId[] {
+  const keep = corpse.skills.filter((id) => {
+    const s = getSkill(id);
+    if (s.slot === 'universal' || s.slot === 'item' || s.slot === 'elite') return false;
+    return !s.effects.some((e) => e.type === 'summon' || e.type === 'siphon' || e.type === 'raise');
+  });
+  return [...keep, ...(corpse.stats.speed > 0 ? ['dash'] : [])];
+}
+
+/**
+ * Raise every unused corpse on `tiles` for the caster: each rises on (or beside) its body
+ * at half its HP with its own skills, takes its turns right after the caster, and counts
+ * as one of the caster's summons. Past the skill's limit, the oldest risen crumble.
+ */
+export function raiseCorpses(state: CombatState, caster: CombatUnit, skill: SkillDef, effect: Extract<EffectDef, { type: 'raise' }>, tiles: Vec[], events: Events): UnitId[] {
+  const ids: UnitId[] = [];
+  const turns = effect.duration + (caster.summonTurns ?? 0);
+  let at = state.order.indexOf(caster.id) + 1;
+  for (const corpse of corpsesOn(state, tiles)) {
+    const mine = state.units.filter((u) => u.summon?.ownerId === caster.id && u.summon.skillId === skill.id && u.state !== 'dead');
+    for (let i = 0; i <= mine.length - effect.limit; i++) dismissSummon(mine[i]!, 'replaced', events);
+    const pos = summonTiles(state, corpse.pos, 1)[0];
+    if (!pos) continue;
+    corpse.spent = true;
+    const maxHp = Math.ceil(corpse.stats.maxHp / 2);
+    const id = `${caster.id}~risen~${state.units.length}`;
+    const unit: CombatUnit = {
+      id,
+      name: `Risen ${corpse.name}`,
+      faction: caster.faction,
+      sourceId: corpse.sourceId,
+      tier: 'minion',
+      glyph: corpse.glyph,
+      pos: { ...pos },
+      hp: maxHp,
+      shield: 0,
+      stats: { ...structuredClone(corpse.stats), maxHp, maxShield: 0 },
+      skills: risenSkills(corpse),
+      echo: null,
+      casting: null,
+      cooldowns: {},
+      statuses: [],
+      state: 'active',
+      economy: { action: false, bonus: false, reaction: true, movement: 0 },
+      summon: { ownerId: caster.id, skillId: skill.id, turnsLeft: turns },
+    };
+    state.units.push(unit);
+    state.order.splice(at, 0, id);
+    if (at <= state.turnIndex) state.turnIndex += 1;
+    at += 1;
+    ids.push(id);
+    events.push({ type: 'raised', unitId: id, corpseId: corpse.id, ownerId: caster.id, pos: { ...pos }, turns });
+    applySurfaceAt(state, unit, events);
+  }
+  return ids;
+}
+
+/**
+ * A pack command: each of the caster's summons that can strike the unit on `target` from
+ * where it stands does so now with its first ready attack. Costs the summons nothing.
+ */
+export function commandSummons(state: CombatState, caster: CombatUnit, target: Vec, events: Events): void {
+  for (const u of [...state.units]) {
+    if (u.summon?.ownerId !== caster.id || !isActive(u)) continue;
+    const foe = unitAt(state, target);
+    if (!foe || !isActive(foe) || !areFoes(foe, u)) return;
+    const attack = u.skills.map(getSkill).find((s) => commandAttack(s) && (u.cooldowns[s.id] ?? 0) === 0 && targetBlocker(state, u, s, foe.pos) === null);
+    if (attack) resolveSkill(state, u, attack, { ...foe.pos }, { ...u.pos }, events);
+  }
 }
 
 /** End of a summon's own turn (or a skipped one): count down, and leave when time is up. */
@@ -386,7 +461,7 @@ export function resolveCast(state: CombatState, caster: CombatUnit, events: Even
 // Skill execution
 // ---------------------------------------------------------------------------
 
-const PER_CAST = new Set<EffectDef['type']>(['teleport', 'createSurface', 'dash', 'interact']);
+const PER_CAST = new Set<EffectDef['type']>(['teleport', 'createSurface', 'dash', 'interact', 'summon', 'command', 'raise', 'consumeCorpse', 'consumeSummon']);
 
 interface EffectOptions {
   crit: boolean;
@@ -464,6 +539,10 @@ function applyEffectToUnit(
     case 'dash':
     case 'interact':
     case 'summon':
+    case 'command':
+    case 'raise':
+    case 'consumeCorpse':
+    case 'consumeSummon':
       return; // per-cast, handled in executeSkill
   }
 }
@@ -566,6 +645,17 @@ function resolveSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, t
       operateProp(state, caster, target, events);
     } else if (effect.type === 'summon') {
       summonUnits(state, caster, skill, effect, target, events);
+    } else if (effect.type === 'raise') {
+      raiseCorpses(state, caster, skill, effect, skill.targeting.area ? tiles : [target], events);
+    } else if (effect.type === 'consumeCorpse') {
+      const corpse = corpsesOn(state, [target])[0];
+      if (corpse) {
+        corpse.spent = true;
+        events.push({ type: 'corpseSpent', corpseId: corpse.id, pos: { ...corpse.pos } });
+      }
+    } else if (effect.type === 'consumeSummon') {
+      const own = unitAt(state, target);
+      if (own?.summon?.ownerId === caster.id && isActive(own)) dismissSummon(own, 'spent', events);
     }
   }
 
@@ -606,4 +696,6 @@ function resolveSkill(state: CombatState, caster: CombatUnit, skill: SkillDef, t
   for (const effect of skill.selfEffects ?? []) {
     applyEffectToUnit(state, caster, caster, effect, from, { crit: false, halved: false, negateRiders: false }, events);
   }
+
+  if (skill.effects.some((e) => e.type === 'command') && isActive(caster)) commandSummons(state, caster, target, events);
 }

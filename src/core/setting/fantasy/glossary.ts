@@ -42,6 +42,13 @@ export const FANTASY_GLOSSARY: [string, string][] = [
   ['medic', 'cleric'],
   ['psions', 'witches'],
   ['psion', 'witch'],
+  ['biomancers', 'druids'],
+  ['biomancer', 'druid'],
+  ['necrotechs', 'necromancers'],
+  ['necrotech', 'necromancer'],
+  ['xeno-handler', 'beast-keeper'],
+  ['splice wolf', 'grey wolf'],
+  ['rigged corpse', 'skeleton'],
   ['psi-sensitive', 'second-sighted'],
   // The hub and its parts
   ['Magpie ops', 'the caravan master'],

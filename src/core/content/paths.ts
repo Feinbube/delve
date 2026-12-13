@@ -36,6 +36,14 @@ export const PATHS: Record<Discipline, [PathDef, PathDef]> = {
     { id: 'mindbreaker', name: 'Mindbreaker', description: 'Turn minds inside out: +1 power and +1 accuracy. Learns Psychic Lash.', bonus: { power: 1, accuracy: 1 }, skill: 'psychic_lash' },
     { id: 'warper', name: 'Warper', description: 'Bend the room: +1 speed, +1 Defense and +4 shield. Learns Displacement.', bonus: { speed: 1, defense: 1, maxShield: 4 }, skill: 'displacement' },
   ],
+  biomancer: [
+    { id: 'packleader', name: 'Packleader', description: 'Fight through the pack: +1 power and +2 initiative. Learns Rallying Howl.', bonus: { power: 1, initiative: 2 }, skill: 'rallying_howl' },
+    { id: 'shapeshifter', name: 'Shapeshifter', description: 'Become the beast: +6 max HP and +1 speed. Learns Feral Graft.', bonus: { maxHp: 6, speed: 1 }, skill: 'feral_form' },
+  ],
+  necrotech: [
+    { id: 'gravelord', name: 'Gravelord', description: 'Command the dead: +1 power and +2 Mind saves. Learns Dark Frenzy.', bonus: { power: 1, saves: { mind: 2 } }, skill: 'dark_frenzy' },
+    { id: 'bloodletter', name: 'Bloodletter', description: 'Live off the living: +5 max HP and +1 accuracy. Learns Life Leech.', bonus: { maxHp: 5, accuracy: 1 }, skill: 'life_leech' },
+  ],
 };
 
 export const pathOf = (discipline: Discipline, id: string | undefined): PathDef | null => (id ? PATHS[discipline].find((p) => p.id === id) ?? null : null);
