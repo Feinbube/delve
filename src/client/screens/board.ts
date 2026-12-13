@@ -1,4 +1,5 @@
 import {
+  trackedOn,
   alreadyCollected,
   boardContracts,
   contractStatus,
@@ -54,6 +55,7 @@ export function renderBoard(app: App): HTMLElement {
         contract.name,
         h('small', null, status.available ? `${contract.client}${contract.tutorial ? ' · lesson' : ''}` : status.missing.join(' · ')),
       ),
+      trackedOn(app.meta, contract).length ? h('span', { class: 'badge new', title: `Followed patterns here: ${trackedOn(app.meta, contract).map((id) => getSkill(id).name).join(', ')}` }, '◎') : null,
       status.completed ? h('span', { class: 'badge known' }, `done${record && record.attempts > 1 ? ` ×${record.attempts}` : ''}`) : status.available ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge' }, 'locked'),
     );
   };
@@ -162,10 +164,10 @@ function brief(app: App, contract: ContractDef): HTMLElement {
       ...patterns.map((p) =>
         h(
           'span',
-          { class: `chip ${known.has(p.skill) ? '' : 'huntable'}`, title: `Carried by ${p.carriers.join(', ')}` },
+          { class: `chip ${known.has(p.skill) ? '' : 'huntable'}${app.meta.tracked?.includes(p.skill) ? ' tracked' : ''}`, title: `Carried by ${p.carriers.join(', ')}` },
           icon(p.skill, 2),
           getSkill(p.skill).name,
-          known.has(p.skill) ? null : h('span', { class: 'badge new' }, 'NEW'),
+          known.has(p.skill) ? null : h('span', { class: 'badge new' }, app.meta.tracked?.includes(p.skill) ? '◎ FOLLOWED' : 'NEW'),
         ),
       ),
     ),

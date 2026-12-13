@@ -9,7 +9,6 @@ import {
   getImplant,
   keySources,
   partySize,
-  patternSources,
   MODULES,
   PLANTS,
   rewardSources,
@@ -17,49 +16,138 @@ import {
   sealedRoom,
   SKILLS,
   type Discipline,
+  type Reward,
+  collectablePatterns,
+  collectedPatterns,
+  contractStatus,
+  getSkill,
+  huntLead,
+  isTracked,
+  MAX_TRACKED,
+  nextMilestone,
+  toggleTracked,
+  TRACES_PER_PATTERN,
 } from '../../core';
 import type { App } from '../app';
 import { h } from '../dom';
 import { skillMeta } from '../format';
 import { icon } from './combatHud';
 
-/** The archive: every capturable skill, known or not, and where to find the rest. */
+/** The skill open in the archive's hunting card (module state: it survives refreshes). */
+let codexSkill: string | null = null;
+
+/** The archive: every capturable skill, known or not, and how to hunt the rest. */
 export function renderArchive(app: App): HTMLElement {
-  const known = new Set(app.meta.known);
+  const meta = app.meta;
+  const known = new Set(meta.known);
   const capturable = SKILLS.filter((s) => s.capturable);
   const groups: (Discipline | 'any')[] = [...DISCIPLINES, 'any'];
+  const next = nextMilestone(meta);
+  const have = collectedPatterns(meta);
+  const tracked = meta.tracked ?? [];
+  const elites = capturable.filter((s) => s.slot === 'elite');
   return h(
     'section',
     { class: 'panel archive' },
     h('h2', null, `Pattern archive ${capturable.filter((s) => known.has(s.id)).length}/${capturable.length}`),
     h(
       'p',
+      { class: 'muted' },
+      `Collected ${have}/${collectablePatterns()} · elite patterns ${elites.filter((s) => known.has(s.id)).length}/${elites.length}`,
+      next ? ` · next milestone at ${next.count}: ${next.name} (${rewardText(next.reward)})` : ' · every milestone reached',
+    ),
+    h(
+      'p',
       { class: 'capture-howto' },
       h('b', null, 'Patterns unlock tree nodes. '),
-      'Siphon a carrier (below half HP, within 2 tiles; elites must be Stunned or Rooted) and extract alive. Some patterns and schematics are also contract rewards. A known pattern is shared by the whole crew: anyone whose tree has that node can unlock it.',
+      `Siphon a carrier (below half HP, within 2 tiles; elites must be Stunned or Rooted) and extract alive, or take a trace as spoils after a fight (${TRACES_PER_PATTERN} traces make the pattern). Click a pattern to see who carries it and where; follow up to ${MAX_TRACKED} and the board and fights point them out.`,
     ),
+    tracked.length ? h('p', null, h('b', null, 'Following: '), tracked.map((id) => getSkill(id).name).join(', ')) : null,
+    codexSkill ? huntCard(app, codexSkill) : null,
     ...groups.map((g) => {
       const skills = capturable.filter((s) => s.discipline === g);
       if (skills.length === 0) return null;
+      const got = skills.filter((s) => known.has(s.id)).length;
       return h(
         'div',
         { class: 'archive-group' },
-        h('h4', null, g === 'any' ? 'Any class' : DISCIPLINE_DEFS[g].name),
+        h('h4', null, `${g === 'any' ? 'Any class' : DISCIPLINE_DEFS[g].name} ${got}/${skills.length}`),
         h(
           'div',
           { class: 'archive-skills' },
           ...skills.map((s) => {
-            const where = [...new Set([...patternSources(s.id), ...keySources({ kind: 'pattern', skill: s.id })].map((c) => c.name))];
+            const traces = meta.traces?.[s.id] ?? 0;
             return h(
-              'span',
-              { class: `chip slot-${s.slot}${known.has(s.id) ? '' : ' unknown'}`, title: `${s.name}: ${skillMeta(s)}\n${s.description}${where.length ? `\nFound on: ${where.join(', ')}` : ''}` },
+              'button',
+              {
+                class: `chip slot-${s.slot}${known.has(s.id) ? '' : ' unknown'}${codexSkill === s.id ? ' selected' : ''}${tracked.includes(s.id) ? ' tracked' : ''}`,
+                title: `${s.name}: ${skillMeta(s)}\n${s.description}`,
+                onclick: () => {
+                  codexSkill = codexSkill === s.id ? null : s.id;
+                  app.refresh();
+                },
+              },
               known.has(s.id) ? icon(s.id, 2) : null,
               known.has(s.id) ? s.name : `? ${s.name}`,
+              !known.has(s.id) && traces > 0 ? h('span', { class: 'badge' }, `${traces}/${TRACES_PER_PATTERN}`) : null,
+              tracked.includes(s.id) ? h('span', { class: 'badge new' }, '◎') : null,
             );
           }),
         ),
       );
     }),
+  );
+}
+
+function rewardText(r: Reward): string {
+  if (r.kind === 'psi') return `${r.count} psi point${r.count > 1 ? 's' : ''}`;
+  if (r.kind === 'rune') return 'a void rune';
+  return r.kind;
+}
+
+/** One pattern up close: what it does, who carries it, where they stand, and a Follow button. */
+function huntCard(app: App, skillId: string): HTMLElement {
+  const meta = app.meta;
+  const s = getSkill(skillId);
+  const lead = huntLead(meta, skillId, (c) => contractStatus(meta, c).available);
+  const tracked = isTracked(meta, skillId);
+  const full = (meta.tracked?.length ?? 0) >= MAX_TRACKED;
+  return h(
+    'div',
+    { class: 'hunt-card' },
+    h('div', { class: 'hunt-head' }, icon(s.id, 3), h('div', null, h('h3', null, s.name), h('small', { class: 'muted' }, skillMeta(s)))),
+    h('p', null, s.description),
+    lead.known
+      ? h('p', { class: 'good' }, 'The ship knows this pattern.')
+      : h('p', null, lead.traces > 0 ? `Traces held: ${lead.traces}/${TRACES_PER_PATTERN}.` : 'No traces yet.'),
+    lead.carriers.length
+      ? h('p', null, h('b', null, 'Carried by: '), lead.carriers.map((c) => `${c.name}${c.tier === 'elite' || c.tier === 'boss' ? ` (${c.tier})` : ''}`).join(', '))
+      : h('p', { class: 'muted' }, 'No foe carries it: only a contract pays it.'),
+    lead.contracts.length
+      ? h(
+          'p',
+          null,
+          h('b', null, 'Where: '),
+          ...lead.contracts.map((c, i) =>
+            h('span', { class: c.open ? '' : 'muted' }, `${i ? ', ' : ''}${c.contract.name}${c.reward ? ' (reward)' : ''}${c.open ? '' : ' (locked)'}`),
+          ),
+        )
+      : null,
+    lead.known
+      ? null
+      : h(
+          'button',
+          {
+            class: tracked ? 'small' : 'small primary',
+            disabled: !tracked && full,
+            title: !tracked && full ? `You already follow ${MAX_TRACKED} patterns` : undefined,
+            onclick: () => {
+              toggleTracked(meta, skillId);
+              app.refresh();
+            },
+          },
+          tracked ? 'Stop following' : 'Follow this pattern',
+        ),
   );
 }
 

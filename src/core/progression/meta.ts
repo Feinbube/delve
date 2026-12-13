@@ -114,6 +114,10 @@ export interface MetaState {
   choices?: Record<string, string>;
   /** Black box entries already played. */
   heardLogs?: string[];
+  /** Patterns the player follows (progression/hunting.ts): marked on the board and in fights. */
+  tracked?: SkillId[];
+  /** Archive milestones already paid (by pattern count). */
+  milestones?: number[];
 }
 
 /** Recruits join at the level of the least experienced crew member, so they can keep up. */

@@ -90,6 +90,9 @@ export function renderDebrief(app: App, result: ExpeditionResult): HTMLElement {
             ...(result.traces.some((t) => !t.learned)
               ? [h('p', { class: 'muted' }, `Traces kept: ${result.traces.filter((t) => !t.learned).map((t) => `${getSkill(t.skill).name} (${t.have}/${TRACES_PER_PATTERN})`).join(', ')}. One more of each makes the pattern.`)]
               : []),
+            ...(result.milestones ?? []).map((m) =>
+              h('p', { class: 'good' }, `Archive milestone: ${m.name} (${m.count} patterns collected). ${m.reward.kind === 'psi' ? `+${m.reward.count} psi point${m.reward.count > 1 ? 's' : ''}` : '+1 void rune'}.`),
+            ),
             h('h3', null, 'Supplies'),
             Object.keys(result.supplies).length
               ? h(

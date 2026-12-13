@@ -730,3 +730,14 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
 .where .fight-rule { margin-top: 3px; align-self: flex-start; padding: 1px 6px; border-radius: 4px; font-size: 12px; color: #ffcf9a; background: rgba(120, 60, 20, 0.45); cursor: help; }
 .where .fight-rule.imminent { color: #fff; background: rgba(170, 40, 30, 0.75); animation: rule-pulse 1s ease-in-out infinite; }
 @keyframes rule-pulse { 50% { opacity: 0.65; } }
+
+/* The archive's hunting card. */
+.archive .chip { cursor: pointer; font: inherit; }
+.archive .chip.selected { outline: 2px solid #ffd27a; }
+.archive .chip.tracked { box-shadow: 0 0 0 1px #ffb070 inset; }
+.hunt-card { border: 1px solid rgba(255, 210, 122, 0.35); background: rgba(40, 30, 10, 0.35); border-radius: 6px; padding: 10px 14px; margin: 8px 0 12px; }
+.hunt-card .hunt-head { display: flex; gap: 10px; align-items: center; }
+.hunt-card h3 { margin: 0; }
+.tracked-here { color: #ffcf9a; }
+.help-combos dt { margin-top: 6px; }
+.help-combos dd { margin: 0 0 0 12px; color: #c9c1b0; }

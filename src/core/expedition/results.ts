@@ -2,6 +2,7 @@
  * What comes home: rewards, patterns and XP, applied to the save on extraction.
  * A wipe brings nothing back.
  */
+import { claimMilestones, pruneTracked, type ArchiveMilestone } from '../progression/hunting';
 import { getContract, getModule, type CoreTier, type ObjectiveDef, type Reward } from '../content';
 import { levelOf } from '../progression/crew';
 import { contractRecord, newCrewMember, recruitXp, type MetaState } from '../progression/meta';
@@ -40,6 +41,8 @@ export interface ExpeditionResult {
   levelUps: { crewId: CrewId; from: number; to: number }[];
   /** Items back to the stores: what was left on the belts, plus the restock. */
   supplies: Record<SkillId, number>;
+  /** Archive milestones this contract's patterns reached (paid on extraction). */
+  milestones?: ArchiveMilestone[];
   /** Closing lines of the contract's story (only when the primary objective came home). */
   epilogue?: StoryLine[];
   /** A prologue chapter: it pays no XP (the prologue's end does), and a wipe replays it. */
@@ -195,6 +198,9 @@ export function applyResult(meta: MetaState, exp: ExpeditionState): ExpeditionRe
   }
   for (const member of meta.roster) member.xp += result.crew.includes(member.id) ? result.xp : result.benchXp;
   if (!result.prologue) for (const member of meta.roster) if (result.crew.includes(member.id)) member.outings = (member.outings ?? 0) + 1;
+  pruneTracked(meta);
+  const reached = claimMilestones(meta, (r) => grantReward(meta, r));
+  if (reached.length) result.milestones = reached;
   advancePrologue(meta, exp.contractId, result.completed);
   return result;
 }

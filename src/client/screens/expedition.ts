@@ -582,7 +582,9 @@ export class ExpeditionScreen implements Screen {
       if (hst.route?.kind === 'patrol') this.hint('patrol');
       if (!this.announced.has(hst.id)) {
         this.announced.add(hst.id);
-        this.toast(`${hst.name} ahead.`, 'info');
+        const followed = (this.app.meta.tracked ?? []).filter((id) => hst.skills.includes(id) && !this.app.meta.known.includes(id));
+        if (followed.length) this.toast(`${hst.name} ahead. It carries ${followed.map((id) => getSkill(id).name).join(' and ')}: a pattern you follow.`, 'capture', followed[0], 6000);
+        else this.toast(`${hst.name} ahead.`, 'info');
       }
     }
     const objectiveSeen = exp.objectives.some((o) => o.pos && !o.done && seen.has(o.pos.y * exp.map.width + o.pos.x));

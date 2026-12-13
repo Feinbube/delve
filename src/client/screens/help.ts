@@ -2,6 +2,7 @@
  * How to play and the keys, as an overlay. Opened with ? anywhere, from the settings
  * panel, or from the title screen; closes on Escape, ? or a click outside.
  */
+import { COMBOS, getStatus } from '../../core';
 import { h } from '../dom';
 
 let overlay: HTMLElement | null = null;
@@ -75,6 +76,9 @@ export function showHelp(): void {
       { class: 'help-keys' },
       ...KEYS.map(([title, rows]) => h('div', null, h('h3', null, title), h('dl', null, ...rows.flatMap(([k, what]) => [h('dt', null, h('span', { class: 'key' }, k)), h('dd', null, what)])))),
     ),
+    h('h3', null, `Status combos (${COMBOS.length})`),
+    h('p', { class: 'muted' }, 'Set a foe up with a status, then hit it with the right damage. The hit preview shows when a combo will go off. Foes use them on you too.'),
+    h('dl', { class: 'help-combos' }, ...COMBOS.flatMap((c) => [h('dt', null, h('b', null, c.name), ` · ${getStatus(c.status).name}`), h('dd', null, c.description)])),
   );
   overlay = h('div', { class: 'help-overlay', onpointerdown: (ev: Event) => ev.target === overlay && closeHelp() }, card);
   document.body.append(overlay);

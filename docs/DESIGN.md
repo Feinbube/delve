@@ -680,6 +680,17 @@ carry a bonus against that status (Shatter Strike) are the combo and get nothing
 | Short Circuit | Chilled | energy | Stunned 1 turn |
 | Flashpoint | Corroded | thermal | +2d4 thermal, Burning 2 |
 | Mind Break | Hexed | psionic | +1d6 psionic, Dazed 2 |
+| Steam Burst | Frozen | thermal | +1d8 thermal, Blinded 1 |
+| Thermal Shock | Chilled | thermal | +2d6 thermal |
+| Meltdown | Irradiated | energy | +2d6 energy, Burning 2 |
+| Feedback | Shocked | psionic | +2d4 psionic, Dazed 1 |
+| Hemorrhage | Bleeding | kinetic | +2d4 kinetic, Weakened 2 |
+| Nailed Down | Rooted | kinetic | +1d8 kinetic, Bleeding 2 |
+| Choking Fumes | Burning | toxic | +1d6 toxic, Blinded 2 |
+| Night Terror | Blinded | psionic | +1d6 psionic, Rooted 1 |
+
+Combos chain: Steam Burst and Choking Fumes leave Blinded, which Night Terror sets off; Night
+Terror leaves Rooted, which Nailed Down sets off; Nailed Down leaves Bleeding for Hemorrhage.
 
 Every class's fifth starting skill is one half of a combo, paired with another class's basic
 weapon: Cryo Gauntlet (vanguard, Frozen), Flare Round (marksman, thermal for the medic's
