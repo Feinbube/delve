@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHIVE_MILESTONES, claimMilestones, collectedPatterns, createNewMeta, getContract, huntLead, MAX_TRACKED, SKILLS, STARTER_SKILLS, toggleTracked, trackedOn } from '../src/core';
+import { ARCHIVE_MILESTONES, BOARD_CONTRACTS, startExpedition, wantedOn, claimMilestones, collectedPatterns, createNewMeta, getContract, huntLead, MAX_TRACKED, SKILLS, STARTER_SKILLS, toggleTracked, trackedOn } from '../src/core';
 
 const collectable = SKILLS.filter((s) => s.capturable && !STARTER_SKILLS.includes(s.id)).map((s) => s.id);
 
@@ -38,5 +38,23 @@ describe('the hunt for patterns', () => {
     expect(meta.inventory.runes).toBe(runes + 1);
     expect(claimMilestones(meta, () => {})).toEqual([]);
     expect(ARCHIVE_MILESTONES.at(-1)!.count).toBeLessThanOrEqual(collectable.length);
+  });
+});
+
+describe('wanted elites on replays', () => {
+  it('a finished contract hides an elite carrying an unknown elite pattern', () => {
+    const meta = createNewMeta();
+    const contract = BOARD_CONTRACTS.find((c) => !c.tutorial && c.tier === 2)!;
+    expect(wantedOn(meta, contract)).toBeNull();
+    meta.contracts[contract.id] = { completed: true, collected: [], attempts: 1 };
+    const wanted = wantedOn(meta, contract)!;
+    expect(wanted).not.toBeNull();
+    expect(meta.known).not.toContain(wanted.skill);
+    const exp = startExpedition(meta, contract.id, [meta.roster[0]!.id]);
+    const h = exp.hostiles.find((x) => x.key === 'wanted')!;
+    expect(h.template).toBe(wanted.template);
+    expect(h.skills).toContain(wanted.skill);
+    expect(new Set(exp.hostiles.map((x) => x.id)).size).toBe(exp.hostiles.length);
+    expect(exp.hostiles.filter((x) => x.pos.x === h.pos.x && x.pos.y === h.pos.y)).toHaveLength(1);
   });
 });

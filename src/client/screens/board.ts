@@ -1,5 +1,6 @@
 import {
   trackedOn,
+  wantedOn,
   alreadyCollected,
   boardContracts,
   contractStatus,
@@ -55,6 +56,7 @@ export function renderBoard(app: App): HTMLElement {
         contract.name,
         h('small', null, status.available ? `${contract.client}${contract.tutorial ? ' · lesson' : ''}` : status.missing.join(' · ')),
       ),
+      wantedOn(app.meta, contract) ? h('span', { class: 'badge new', title: `Wanted: ${wantedOn(app.meta, contract)!.name}` }, 'WANTED') : null,
       trackedOn(app.meta, contract).length ? h('span', { class: 'badge new', title: `Followed patterns here: ${trackedOn(app.meta, contract).map((id) => getSkill(id).name).join(', ')}` }, '◎') : null,
       status.completed ? h('span', { class: 'badge known' }, `done${record && record.attempts > 1 ? ` ×${record.attempts}` : ''}`) : status.available ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge' }, 'locked'),
     );
@@ -158,6 +160,9 @@ function brief(app: App, contract: ContractDef): HTMLElement {
     ...objectives,
     h('h3', null, 'On site'),
     namedTargets(contract).length ? h('p', { class: 'muted' }, `Named: ${namedTargets(contract).join(', ')}`) : null,
+    wantedOn(app.meta, contract)
+      ? h('p', { class: 'tracked-here' }, h('b', null, 'Wanted: '), `${wantedOn(app.meta, contract)!.name} is aboard, carrying the elite pattern ${getSkill(wantedOn(app.meta, contract)!.skill).name}.`)
+      : null,
     h(
       'div',
       { class: 'archive-skills' },

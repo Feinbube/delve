@@ -127,6 +127,8 @@ export type ExpeditionPhase = 'explore' | 'parley' | 'combat' | 'extracted' | 'w
 
 export interface ExpeditionState {
   contractId: ContractId;
+  /** The wanted elite hidden on a replay (progression/hunting.ts). */
+  wanted?: { name: string; skill: SkillId };
   map: GridMap;
   rooms: SiteRoom[];
   /** Room id per tile, -1 outside rooms. */

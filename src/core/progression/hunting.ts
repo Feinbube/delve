@@ -3,6 +3,7 @@
  * what the archive pays as it fills (milestones).
  */
 import { BOARD_CONTRACTS, ENEMIES, getSkill, SKILLS, STARTER_SKILLS, type ContractDef, type Reward } from '../content';
+import { hashString } from '../rng';
 import type { EnemyTier, SkillId } from '../types';
 import type { MetaState } from './meta';
 
@@ -76,7 +77,8 @@ export function huntLead(meta: MetaState, skill: SkillId, isOpen: (c: ContractDe
   const contracts = BOARD_CONTRACTS.flatMap((c) => {
     const carried = c.groups.some((g) => g.members.some((m) => ids.has(typeof m === 'string' ? m : m.template)));
     const reward = c.objectives.some((o) => o.rewards.some((r) => (r.kind === 'pattern' || r.kind === 'schematic') && r.skill === skill));
-    return carried || reward ? [{ contract: c, open: isOpen(c), reward }] : [];
+    const wanted = wantedOn(meta, c)?.skill === skill;
+    return carried || reward || wanted ? [{ contract: c, open: isOpen(c), reward }] : [];
   }).sort((a, b) => Number(b.open) - Number(a.open) || a.contract.tier - b.contract.tier);
   return { skill, known: meta.known.includes(skill), traces: meta.traces?.[skill] ?? 0, carriers, contracts };
 }
@@ -104,6 +106,7 @@ export function trackedOn(meta: MetaState, contract: ContractDef): SkillId[] {
     if (meta.known.includes(skill)) return false;
     const ids = new Set(ENEMIES.filter((e) => e.skills.includes(skill)).map((e) => e.id));
     return (
+      wantedOn(meta, contract)?.skill === skill ||
       contract.groups.some((g) => g.members.some((m) => ids.has(typeof m === 'string' ? m : m.template))) ||
       contract.objectives.some((o) => o.rewards.some((r) => (r.kind === 'pattern' || r.kind === 'schematic') && r.skill === skill))
     );
@@ -113,4 +116,33 @@ export function trackedOn(meta: MetaState, contract: ContractDef): SkillId[] {
 /** Learned patterns drop off the followed list. */
 export function pruneTracked(meta: MetaState): void {
   if (meta.tracked) meta.tracked = meta.tracked.filter((s) => !meta.known.includes(s));
+}
+
+// ---------------------------------------------------------------------------
+// Wanted: a finished contract, played again, hides an elite carrier of an elite pattern the
+// ship does not know yet. A new one turns up after every launch while any remain.
+// ---------------------------------------------------------------------------
+
+const NICKNAMES = ['Ashgrin', 'Old Rivet', 'the Widow', 'Halfmoon', 'Cinder', 'Gallows', 'Lockjaw', 'Blackwater', 'the Quiet', 'Saltbone', 'Ninefingers', 'Rustheart'];
+
+export interface Wanted {
+  template: string;
+  /** Display name: the template's name and a nickname. */
+  name: string;
+  /** The elite pattern it carries that the ship lacks. */
+  skill: SkillId;
+}
+
+/** The wanted elite on a replay of this contract, if there is one. */
+export function wantedOn(meta: MetaState, contract: ContractDef): Wanted | null {
+  const record = meta.contracts[contract.id];
+  if (contract.prologue || contract.tutorial || !record?.completed) return null;
+  const factions = new Set([contract.faction, ...(contract.mixed ? [contract.mixed] : [])]);
+  const options = ENEMIES.filter((e) => e.tier === 'elite' && factions.has(e.faction)).flatMap((e) =>
+    e.skills.filter((id) => getSkill(id).slot === 'elite' && getSkill(id).capturable && !meta.known.includes(id)).map((skill) => ({ e, skill })),
+  );
+  if (options.length === 0) return null;
+  const roll = hashString(contract.id) + record.attempts;
+  const pick = options[roll % options.length]!;
+  return { template: pick.e.id, name: `${pick.e.name} "${NICKNAMES[roll % NICKNAMES.length]}"`, skill: pick.skill };
 }

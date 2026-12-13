@@ -583,7 +583,8 @@ export class ExpeditionScreen implements Screen {
       if (!this.announced.has(hst.id)) {
         this.announced.add(hst.id);
         const followed = (this.app.meta.tracked ?? []).filter((id) => hst.skills.includes(id) && !this.app.meta.known.includes(id));
-        if (followed.length) this.toast(`${hst.name} ahead. It carries ${followed.map((id) => getSkill(id).name).join(' and ')}: a pattern you follow.`, 'capture', followed[0], 6000);
+        if (hst.key === 'wanted' && exp.wanted) this.toast(`Wanted: ${hst.name} ahead. It carries the elite pattern ${getSkill(exp.wanted.skill).name}: wear it down, stun or root it, and siphon.`, 'capture', exp.wanted.skill, 7000);
+        else if (followed.length) this.toast(`${hst.name} ahead. It carries ${followed.map((id) => getSkill(id).name).join(' and ')}: a pattern you follow.`, 'capture', followed[0], 6000);
         else this.toast(`${hst.name} ahead.`, 'info');
       }
     }

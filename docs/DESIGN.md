@@ -697,6 +697,15 @@ weapon: Cryo Gauntlet (vanguard, Frozen), Flare Round (marksman, thermal for the
 Corrodes), Coolant Spray (engineer, Chilled for its own Arc Caster), Neuro Dart (medic, Hexed for
 the psion), Stasis Grip (psion, Frozen). A few hostiles carry them too.
 
+### The pattern hunt ✅
+
+`progression/hunting.ts`. The archive is a hunting codex: each pattern shows what it does, who
+carries it, which contracts they stand in, and the traces held. Up to three patterns can be
+followed: the board marks contracts that hold them and the expedition calls out a sighted carrier.
+Archive milestones (5, 10, 15, 20, 30, 40 patterns beyond the starters) pay psi points and void
+runes. Wanted elites: a finished contract, played again, hides a nicknamed elite of its faction
+carrying an elite pattern the ship lacks; a different one turns up after each launch.
+
 ### Paths (level 4) ✅
 
 At level 4 each crew member picks one of two paths for their class (content/paths.ts): a stat

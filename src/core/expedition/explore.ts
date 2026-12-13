@@ -10,6 +10,7 @@ import { createRng } from '../rng';
 import { addBonus, barSkills, crewStats } from '../progression/crew';
 import { beltCharges, contractMedgel, expeditionPerks, shipCrewBonuses } from '../progression/ship';
 import { effectiveThreat } from '../progression/board';
+import { wantedOn } from '../progression/hunting';
 import { getMember, type MetaState } from '../progression/meta';
 import type { CrewId, EnemyTier, SkillId, UnitStats } from '../types';
 import { engage, finishFight } from './fight';
@@ -128,12 +129,48 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     clock: 0,
     sneaking: false,
   };
+  addWanted(meta, exp);
   if (site.marks?.length) exp.marks = site.marks.map((pos) => ({ pos: { ...pos }, reached: false }));
   if (meta.captain && party.includes(CAPTAIN_ID)) exp.captain = { origin: meta.captain.origin, career: meta.captain.career, break: meta.captain.break, companion: meta.captain.companion };
   // Sensor Suite Mk II: the layout is known before anyone steps off the ramp.
   if (exp.perks?.layout) exp.explored.fill(1);
   reveal(exp);
   return exp;
+}
+
+/**
+ * A replayed contract hides a wanted elite (progression/hunting.ts): it joins a middle group
+ * that does not talk first, on a free tile beside it.
+ */
+function addWanted(meta: MetaState, exp: ExpeditionState): void {
+  const contract = getContract(exp.contractId);
+  const wanted = wantedOn(meta, contract);
+  if (!wanted) return;
+  const groups = contract.groups.map((g, i) => ({ g, i })).filter(({ g, i }) => !g.parley && exp.hostiles.some((h) => h.group === i));
+  const home = groups[Math.floor(groups.length / 2)];
+  if (!home) return;
+  const anchor = exp.hostiles.find((h) => h.group === home.i)!;
+  const taken = new Set([...exp.hostiles.map((h) => vecKey(h.pos)), ...exp.crew.map((c) => vecKey(c.pos))]);
+  const spot = [...floodFill(exp.map, anchor.pos, { budget: 4 }).values()].sort((a, b) => a.cost - b.cost).find((n) => !taken.has(vecKey(n.pos)));
+  if (!spot) return;
+  const t = getEnemy(wanted.template);
+  const stats = scaleHostile(t.stats, effectiveThreat(meta, contract), t.tier);
+  exp.hostiles.push({
+    id: `h${exp.hostiles.length + 1}`,
+    template: t.id,
+    name: wanted.name,
+    tier: t.tier,
+    glyph: t.glyph,
+    key: 'wanted',
+    group: home.i,
+    pos: { ...spot.pos },
+    hp: stats.maxHp,
+    stats,
+    skills: [...t.skills],
+    ...(t.items ? { charges: { ...t.items } } : {}),
+    alive: true,
+  });
+  exp.wanted = { name: wanted.name, skill: wanted.skill };
 }
 
 // ---------------------------------------------------------------------------
