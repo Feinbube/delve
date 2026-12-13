@@ -5,7 +5,7 @@
  */
 type TextPatch = { [key: string]: string | TextPatch | (TextPatch | undefined)[] };
 
-export const FANTASY_TEXT: Record<string, Record<string, TextPatch>> = {
+export const FANTASY_TEXT: Record<string, Record<string, TextPatch | (TextPatch | undefined)[]>> = {
 
   skills: {
     barbed_lash: { description: 'Range 3: a whip of living thorn for 1d8 + power physical, and the foe is dragged 1 tile towards you.' },
@@ -180,6 +180,35 @@ export const FANTASY_TEXT: Record<string, Record<string, TextPatch>> = {
     hydroponics: { name: 'Herb boxes', description: 'Clear the weeds and turn the boxes on the wagon roof. A patch fern takes root: +1 salve on every contract.' },
     lockers: { name: 'Store chests', description: 'Force the jammed chests: +2 hand bombs and +2 healing draughts in the stores.' },
     scanners: { name: 'Lookout perch', description: 'Mend the perch on the lead wagon: the company see 1 tile further until a Crow\'s Nest is built.' },
+  },
+  stories: {
+    spore_garden: [
+      undefined,
+      undefined,
+      undefined,
+      { line: 'That soft one with the briars on its back. The others guard it like it matters.' },
+      { line: 'Easy. Easy! I\'m the druid, not the crop. My wolf\'s penned two rooms back. Get me out, and you get both of us.' },
+    ],
+    last_job_handler: [
+      { line: 'The fold is open. Something is trampling the saplings. Hold on, girl, I\'m coming.' },
+      { line: 'Two more by the fold gate. Wolf, with me.' },
+      { line: 'Fold shut. Every gate, every gap in the hedge.' },
+      { line: 'The grove\'s quiet. Keep the wolf. Nobody else can get near it anyway.' },
+    ],
+    last_job_morgue: [
+      { line: 'They\'re in the ossuary. Taking bodies. Please, those are people\'s families.' },
+      { line: 'Two of them by the crypt door. Fine. I have friends down here too.' },
+      { line: 'Crypt sealed. Nobody leaves who came in on a bier.' },
+      { line: 'I saw what you did down there. I won\'t write it down. Go, before someone else does.' },
+    ],
+    pale_wake: [
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { line: 'That one is pulling the dead sailors back up off the planks. Kill it first, and burn what it leaves.' },
+      { line: 'Took you long enough. The walking ones keep the crypt tidy, I\'ll give them that. Hand me my staff: I know how they do it now.' },
+    ],
   },
   scenes: {
     last_job: { lines: [{ line: 'One more job. Then the coin, then out.' }] },

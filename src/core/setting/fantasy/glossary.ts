@@ -191,4 +191,6 @@ export const FANTASY_GLOSSARY: [string, string][] = [
 export const FANTASY_CLEANUPS: [RegExp, string][] = [
   // "a Core Mk II core" -> "a Hearthstone II hearthstone" -> "a Hearthstone II"
   [/(Hearthstone [IV]+) hearthstone/g, '$1'],
+  // The theme name swap catches the guild: "Hydroponics Guild" -> "Herb boxes Guild".
+  [/Herb boxes Guild/g, 'Herbalists\' Guild'],
 ];
