@@ -1,8 +1,10 @@
 /** Dev-only art gallery (npm run dev, then open /gallery.html). Not part of the build. */
-import { CREW, DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
+import { applySetting, CREW, DISCIPLINES, ENEMIES, PROPS, SUMMONS } from '../core';
 import { coverSprite, crewFrame, crewSprite, hostileSprite, POSES, propSprite, unitFrame } from './art/sprites';
 import { spriteImg } from './art/pixels';
 
+// /gallery.html?fantasy shows the fantasy dress.
+if (location.search.includes('fantasy')) applySetting('fantasy');
 const root = document.getElementById('app')!;
 const section = (title: string, items: [string, HTMLCanvasElement][], scale = 6) => {
   const h = document.createElement('h2');

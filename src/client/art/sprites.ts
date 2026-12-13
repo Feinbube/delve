@@ -7,7 +7,7 @@
  * r/R = red, x/y/z = extra.
  */
 import { CAPTAIN_ID, currentSetting, DISCIPLINE_DEFS, type CombatUnit, type Discipline } from '../../core';
-import { FANTASY_CREW_PALETTES, FANTASY_CREW_TEMPLATES, fantasyHostilePalette } from './fantasy';
+import { FANTASY_CREW_PALETTES, FANTASY_CREW_TEMPLATES, FANTASY_PROP_ART, fantasyHostilePalette } from './fantasy';
 import { buildSprite, cached, flipped, shade, silhouette, type Palette } from './pixels';
 
 // ---------------------------------------------------------------------------
@@ -999,7 +999,7 @@ const PROP_ART: Record<string, HostileArt> = {
 
 export function propSprite(propId: string): HTMLCanvasElement {
   return cached(`prop:${propId}`, () => {
-    const art = PROP_ART[propId] ?? PROP_ART['fuel_cell']!;
+    const art = (currentSetting() === 'fantasy' ? FANTASY_PROP_ART[propId] : undefined) ?? PROP_ART[propId] ?? PROP_ART['fuel_cell']!;
     return buildSprite(art.rows, art.palette);
   });
 }

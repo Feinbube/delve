@@ -29,6 +29,7 @@ import { SKILLS } from '../content/skills';
 import { STORIES } from '../content/stories';
 import { BLACK_BOX, CROSSROADS, ENDING_CODA, ENDINGS, GATE_CHOICE } from '../content/saga';
 import { TALKS } from '../content/talks';
+import { PATHS } from '../content/paths';
 import { COMBOS, STATUSES, SURFACES } from '../content/statuses';
 import { SUMMONS } from '../content/summons';
 import { TREES } from '../content/trees';
@@ -193,7 +194,7 @@ function applyFantasy(): void {
     ['props', PROPS], ['crew', CREW], ['implants', IMPLANTS], ['plants', PLANTS], ['modules', MODULES],
     ['artifacts', ARTIFACTS], ['contracts', CONTRACTS], ['origins', ORIGINS], ['careers', CAREERS], ['breaks', BREAKS],
     ['liveries', LIVERIES], ['repairs', REPAIRS], ['parleys', PARLEYS], ['setPieces', SET_PIECES],
-    ['siteLayouts', SITE_LAYOUTS], ['nodes', TREES.flatMap((t) => t.nodes)], ['disciplines', Object.values(DISCIPLINE_DEFS)],
+    ['siteLayouts', SITE_LAYOUTS], ['nodes', TREES.flatMap((t) => t.nodes)], ['paths', Object.values(PATHS).flat()], ['disciplines', Object.values(DISCIPLINE_DEFS)],
   ];
   swapCache ??= nameSwaps();
   for (const [table, items] of tables) {
