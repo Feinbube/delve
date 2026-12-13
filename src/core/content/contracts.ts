@@ -798,7 +798,7 @@ export const CONTRACTS: ContractDef[] = [
       { at: 0.2, members: ['xeno_skitter', 'xeno_stinger', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
       { at: 0.4, members: [named('xeno_ravager', 'ghost', 'Ghost'), 'xeno_skitter', 'xeno_sporecaster', 'xeno_skitter'] },
       { at: 0.6, members: ['xeno_stalker', 'xeno_stinger', 'xeno_spitter', 'xeno_skitter', 'xeno_stalker'], patrol: true },
-      { at: 0.8, members: [named('xeno_alpha', 'alpha', 'The Pack Alpha'), 'xeno_shepherd', 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
+      { at: 0.8, members: [named('xeno_alpha', 'alpha', 'The Pack Alpha'), 'xeno_skitter', 'xeno_skitter', 'xeno_spitter'] },
       { at: 1, members: [named('xeno_brute', 'ram', 'The Ram'), 'xeno_ravager', 'xeno_skitter', 'xeno_skitter', 'xeno_skitter'] },
     ],
     objectives: [
