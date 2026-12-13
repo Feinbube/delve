@@ -181,13 +181,13 @@ export function fantasyHostilePalette(templateId: string, palette: Palette): Pal
 // ---------------------------------------------------------------------------
 
 export const FANTASY_THEMES: Record<EnemyFaction, Theme> = {
-  scavengers: { floor: '#3a332c', wallTop: '#16120e', wallFace: '#5a4a3c', platform: '#5a3e26', accent: '#c8902a', light: '#ffa040', decal: '#5a2a16', ambient: 'rgba(14,8,4,0.5)' },
-  synthetics: { floor: '#34302e', wallTop: '#14110f', wallFace: '#544a42', platform: '#4e3a28', accent: '#e0902a', light: '#ffb050', decal: '#4a3a24', ambient: 'rgba(12,8,4,0.5)' },
-  xenos: { floor: '#2e2e24', wallTop: '#100f0a', wallFace: '#47442f', platform: '#4a3a26', accent: '#8a9a3a', light: '#ffa040', decal: '#3a4a1a', ambient: 'rgba(8,8,4,0.55)' },
-  cult: { floor: '#332a2c', wallTop: '#120c0e', wallFace: '#523c40', platform: '#4e2c2e', accent: '#c83a2a', light: '#ff8040', decal: '#6a1a1e', ambient: 'rgba(14,4,6,0.55)' },
-  hollow: { floor: '#2a2e2c', wallTop: '#0a0c0c', wallFace: '#3e4440', platform: '#3a3a34', accent: '#5adca0', light: '#8affc8', decal: '#1e3a30', ambient: 'rgba(4,10,8,0.6)' },
-  ironmark: { floor: '#36332e', wallTop: '#12110f', wallFace: '#56504a', platform: '#54402a', accent: '#b8262e', light: '#ffb050', decal: '#5a1418', ambient: 'rgba(10,8,6,0.5)' },
-  lattice: { floor: '#2c3230', wallTop: '#0c0f0f', wallFace: '#404c4a', platform: '#3c4646', accent: '#7fe0e8', light: '#ffd890', decal: '#2a4a44', ambient: 'rgba(4,10,10,0.5)' },
+  scavengers: { floor: '#51483f', wallTop: '#16120e', wallFace: '#725e4e', platform: '#725033', accent: '#c8902a', light: '#ffa040', decal: '#5a2a16', ambient: 'rgba(14,8,4,0.35)' },
+  synthetics: { floor: '#494441', wallTop: '#14110f', wallFace: '#6a5e55', platform: '#634b36', accent: '#e0902a', light: '#ffb050', decal: '#4a3a24', ambient: 'rgba(12,8,4,0.35)' },
+  xenos: { floor: '#414134', wallTop: '#100f0a', wallFace: '#5b573e', platform: '#5e4b33', accent: '#8a9a3a', light: '#ffa040', decal: '#3a4a1a', ambient: 'rgba(8,8,4,0.39)' },
+  cult: { floor: '#483c3f', wallTop: '#120c0e', wallFace: '#684e52', platform: '#633a3d', accent: '#c83a2a', light: '#ff8040', decal: '#6a1a1e', ambient: 'rgba(14,4,6,0.39)' },
+  hollow: { floor: '#3c413f', wallTop: '#0a0c0c', wallFace: '#505752', platform: '#4b4b44', accent: '#5adca0', light: '#8affc8', decal: '#1e3a30', ambient: 'rgba(4,10,8,0.42)' },
+  ironmark: { floor: '#4c4841', wallTop: '#12110f', wallFace: '#6d665e', platform: '#6a5238', accent: '#b8262e', light: '#ffb050', decal: '#5a1418', ambient: 'rgba(10,8,6,0.35)' },
+  lattice: { floor: '#3f4744', wallTop: '#0c0f0f', wallFace: '#52615e', platform: '#4e5a5a', accent: '#7fe0e8', light: '#ffd890', decal: '#2a4a44', ambient: 'rgba(4,10,10,0.35)' },
 };
 
 export const FANTASY_ROOM_FLOORS: Record<string, string> = {

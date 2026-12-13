@@ -29,13 +29,13 @@ export interface Theme {
 }
 
 export const THEMES: Record<EnemyFaction, Theme> = {
-  scavengers: { floor: '#232630', wallTop: '#0f1116', wallFace: '#3a3630', platform: '#3a3d48', accent: '#e0a030', light: '#ffb347', decal: '#6a3a1a', ambient: 'rgba(10,8,6,0.5)' },
-  synthetics: { floor: '#1e2633', wallTop: '#0c1119', wallFace: '#2f3c52', platform: '#34445c', accent: '#4fd8ff', light: '#7fe4ff', decal: '#2a5a70', ambient: 'rgba(4,8,16,0.45)' },
-  xenos: { floor: '#1f1e2a', wallTop: '#0e0c14', wallFace: '#2c2638', platform: '#363245', accent: '#b6ff4a', light: '#c6ff7a', decal: '#4a2a5a', ambient: 'rgba(8,4,14,0.55)' },
-  cult: { floor: '#231d24', wallTop: '#100b0f', wallFace: '#3a2630', platform: '#3e3040', accent: '#ff5a5a', light: '#ff7a6a', decal: '#6e2234', ambient: 'rgba(14,4,8,0.55)' },
-  hollow: { floor: '#1b1d26', wallTop: '#07080c', wallFace: '#2a2c3c', platform: '#30334a', accent: '#9a8cff', light: '#c0b4ff', decal: '#2a2050', ambient: 'rgba(6,4,16,0.6)' },
-  ironmark: { floor: '#22262c', wallTop: '#0d0f12', wallFace: '#38404a', platform: '#3c4552', accent: '#ffd23a', light: '#ffe58a', decal: '#4a4020', ambient: 'rgba(6,8,10,0.5)' },
-  lattice: { floor: '#1d2224', wallTop: '#0a0d0e', wallFace: '#2c3a3c', platform: '#344648', accent: '#7fe0e8', light: '#ffe9a8', decal: '#3a5a50', ambient: 'rgba(4,10,10,0.5)' },
+  scavengers: { floor: '#333744', wallTop: '#0f1116', wallFace: '#4b463f', platform: '#4b4f5c', accent: '#e0a030', light: '#ffb347', decal: '#6a3a1a', ambient: 'rgba(10,8,6,0.35)' },
+  synthetics: { floor: '#2d3748', wallTop: '#0c1119', wallFace: '#3e4e68', platform: '#445774', accent: '#4fd8ff', light: '#7fe4ff', decal: '#2a5a70', ambient: 'rgba(4,8,16,0.32)' },
+  xenos: { floor: '#2e2d3c', wallTop: '#0e0c14', wallFace: '#3a3349', platform: '#464258', accent: '#b6ff4a', light: '#c6ff7a', decal: '#4a2a5a', ambient: 'rgba(8,4,14,0.39)' },
+  cult: { floor: '#332b34', wallTop: '#100b0f', wallFace: '#4b333f', platform: '#503f52', accent: '#ff5a5a', light: '#ff7a6a', decal: '#6e2234', ambient: 'rgba(14,4,8,0.39)' },
+  hollow: { floor: '#292b37', wallTop: '#07080c', wallFace: '#383a4e', platform: '#3f435e', accent: '#9a8cff', light: '#c0b4ff', decal: '#2a2050', ambient: 'rgba(6,4,16,0.42)' },
+  ironmark: { floor: '#32373f', wallTop: '#0d0f12', wallFace: '#49525e', platform: '#4e5868', accent: '#ffd23a', light: '#ffe58a', decal: '#4a4020', ambient: 'rgba(6,8,10,0.35)' },
+  lattice: { floor: '#2b3234', wallTop: '#0a0d0e', wallFace: '#3a4b4e', platform: '#445a5c', accent: '#7fe0e8', light: '#ffe9a8', decal: '#3a5a50', ambient: 'rgba(4,10,10,0.35)' },
 };
 
 export interface StaticLight {

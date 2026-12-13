@@ -36,12 +36,12 @@ export function biomeFor(faction: EnemyFaction, seed: number): Biome {
 
 /** Palettes per biome (the faction keeps its banner colour as the accent). */
 export const BIOME_THEMES: Record<Biome, Omit<Theme, 'accent'>> = {
-  castle: { floor: '#3a332c', wallTop: '#16120e', wallFace: '#5a4a3c', platform: '#5a3e26', light: '#ffa040', decal: '#5a2a16', ambient: 'rgba(14,8,4,0.5)' },
-  dwarven: { floor: '#3a3634', wallTop: '#141110', wallFace: '#5e544c', platform: '#4a3e36', light: '#ffb050', decal: '#6a4a1a', ambient: 'rgba(12,8,4,0.45)' },
-  mushroom: { floor: '#2a2420', wallTop: '#0e0a0c', wallFace: '#3e3036', platform: '#4a3a2a', light: '#5affd0', decal: '#3a2a4a', ambient: 'rgba(6,4,12,0.6)' },
-  roots: { floor: '#2a2418', wallTop: '#0c0a06', wallFace: '#3a2e1e', platform: '#4a3420', light: '#d8ff7a', decal: '#2a3a14', ambient: 'rgba(4,8,2,0.62)' },
-  temple: { floor: '#2a3432', wallTop: '#0a100f', wallFace: '#3e4c48', platform: '#3a4642', light: '#7ad8ff', decal: '#1e4a3e', ambient: 'rgba(2,8,12,0.58)' },
-  crystal: { floor: '#28283a', wallTop: '#0c0c14', wallFace: '#3a3a52', platform: '#3e3e56', light: '#b4a0ff', decal: '#3a2a6a', ambient: 'rgba(6,4,16,0.55)' },
+  castle: { floor: '#51483f', wallTop: '#16120e', wallFace: '#725e4e', platform: '#725033', light: '#ffa040', decal: '#5a2a16', ambient: 'rgba(14,8,4,0.35)' },
+  dwarven: { floor: '#514c49', wallTop: '#141110', wallFace: '#766a61', platform: '#5e5046', light: '#ffb050', decal: '#6a4a1a', ambient: 'rgba(12,8,4,0.32)' },
+  mushroom: { floor: '#3c342f', wallTop: '#0e0a0c', wallFace: '#503f46', platform: '#5e4b38', light: '#5affd0', decal: '#3a2a4a', ambient: 'rgba(6,4,12,0.42)' },
+  roots: { floor: '#3c3425', wallTop: '#0c0a06', wallFace: '#4b3d2a', platform: '#5e442c', light: '#d8ff7a', decal: '#2a3a14', ambient: 'rgba(4,8,2,0.43)' },
+  temple: { floor: '#3c4947', wallTop: '#0a100f', wallFace: '#50615c', platform: '#4b5a55', light: '#7ad8ff', decal: '#1e4a3e', ambient: 'rgba(2,8,12,0.41)' },
+  crystal: { floor: '#3a3a51', wallTop: '#0c0c14', wallFace: '#4b4b68', platform: '#50506d', light: '#b4a0ff', decal: '#3a2a6a', ambient: 'rgba(6,4,16,0.39)' },
 };
 
 type Px = (x: number, y: number, color: string, w?: number, h?: number) => void;

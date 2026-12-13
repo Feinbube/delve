@@ -18,11 +18,11 @@ export const SCIFI_BIOME_NAMES: Record<Biome, string> = {
 
 /** Palettes per biome (the faction keeps its accent). The first slot uses the faction's own theme. */
 export const SCIFI_BIOME_THEMES: Record<Exclude<Biome, 'castle'>, Omit<Theme, 'accent'>> = {
-  dwarven: { floor: '#2a2522', wallTop: '#100d0b', wallFace: '#3e3630', platform: '#45403a', light: '#ff9a3a', decal: '#6a3a10', ambient: 'rgba(14,6,2,0.5)' },
-  mushroom: { floor: '#201c26', wallTop: '#0c0a10', wallFace: '#2e2438', platform: '#3a3044', light: '#b6ff4a', decal: '#3a5a1a', ambient: 'rgba(6,10,4,0.55)' },
-  roots: { floor: '#1a1a24', wallTop: '#06060a', wallFace: '#262638', platform: '#2e2e44', light: '#b48cff', decal: '#2a1a4a', ambient: 'rgba(6,2,14,0.62)' },
-  temple: { floor: '#221c20', wallTop: '#0c080a', wallFace: '#3a2830', platform: '#3e2c34', light: '#ff5a4a', decal: '#5a1420', ambient: 'rgba(14,2,4,0.55)' },
-  crystal: { floor: '#1a2226', wallTop: '#080c0e', wallFace: '#283a40', platform: '#30464c', light: '#7fe0e8', decal: '#1e4a50', ambient: 'rgba(2,10,12,0.5)' },
+  dwarven: { floor: '#3c3632', wallTop: '#100d0b', wallFace: '#50463f', platform: '#58524b', light: '#ff9a3a', decal: '#6a3a10', ambient: 'rgba(14,6,2,0.35)' },
+  mushroom: { floor: '#2f2a37', wallTop: '#0c0a10', wallFace: '#3d3149', platform: '#4b3f57', light: '#b6ff4a', decal: '#3a5a1a', ambient: 'rgba(6,10,4,0.39)' },
+  roots: { floor: '#272734', wallTop: '#06060a', wallFace: '#333349', platform: '#3d3d57', light: '#b48cff', decal: '#2a1a4a', ambient: 'rgba(6,2,14,0.43)' },
+  temple: { floor: '#322a2f', wallTop: '#0c080a', wallFace: '#4b363f', platform: '#503a44', light: '#ff5a4a', decal: '#5a1420', ambient: 'rgba(14,2,4,0.39)' },
+  crystal: { floor: '#273237', wallTop: '#080c0e', wallFace: '#364b52', platform: '#3f5a61', light: '#7fe0e8', decal: '#1e4a50', ambient: 'rgba(2,10,12,0.35)' },
 };
 
 type Px = (x: number, y: number, color: string, w?: number, h?: number) => void;

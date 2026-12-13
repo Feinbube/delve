@@ -306,8 +306,8 @@ export class ExpeditionScreen implements Screen {
   private fit(): void {
     const rect = this.viewport.getBoundingClientRect();
     if (rect.width === 0) return;
-    // Show roughly 24 x 15 tiles by default.
-    const k = Math.max(2, Math.min(5, Math.floor(Math.min(rect.width / (TILE * 24), rect.height / (TILE * 15)))));
+    // Show roughly 20 x 12 tiles by default: close enough to read faces and floor marks.
+    const k = Math.max(2, Math.min(5, Math.floor(Math.min(rect.width / (TILE * 20), rect.height / (TILE * 12)))));
     this.setZoom(k);
   }
 

@@ -281,7 +281,8 @@ export function sealedRoom(meta: MetaState, room: SealedRoom): string | null {
   if (!meta.captain) return null;
   switch (room) {
     case 'archive':
-      return meta.known.some((id) => !starterSkills.has(id)) ? null : 'Opens with your first new pattern or schematic: siphon a carrier below half HP and extract alive.';
+      // Opens with the first contract: the hunt for patterns starts there.
+      return meta.known.some((id) => !starterSkills.has(id)) || tookContract(meta) ? null : 'Opens with your first contract (or your first new pattern): the hunt for skills starts there.';
     case 'hydroponics':
       return meta.ship.plants.length > 0 ? null : 'Opens with your first plant: some contracts pay seeds and cuttings.';
     case 'modules':
