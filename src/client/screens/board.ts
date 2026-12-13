@@ -22,40 +22,63 @@ import { h } from '../dom';
 import { FACTION_NAME } from '../format';
 import { icon } from './combatHud';
 
+/** Folds of the board list the player opened (kept while the game runs). */
+const boardFolds = new Set<string>();
+
 /** The bounty board: contracts on offer, the brief, the party, launch. */
 export function renderBoard(app: App): HTMLElement {
   const meta = app.meta;
   const entries = boardContracts(meta);
   const firstOpen = entries.find((e) => e.status.available && !e.status.completed) ?? entries[0];
   const selectedId = app.contractId && entries.some((e) => e.contract.id === app.contractId) ? app.contractId : firstOpen?.contract.id ?? null;
-  const list = h('div', { class: 'board-list' });
-  for (const { contract, status } of entries) {
+  const row = ({ contract, status }: (typeof entries)[number]) => {
     const record = meta.contracts[contract.id];
-    list.append(
-      h(
-        'button',
-        {
-          class: `contract${contract.id === selectedId ? ' selected' : ''}${status.available ? '' : ' locked'}${status.completed ? ' done' : ''}`,
-          onclick: () => {
-            app.contractId = contract.id;
-            app.refresh();
-            // On the one-column layout the brief sits below the list: bring it into view.
-            if (window.matchMedia('(max-width: 1250px)').matches) {
-              requestAnimationFrame(() => document.querySelector('.brief')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-            }
-          },
+    return h(
+      'button',
+      {
+        class: `contract${contract.id === selectedId ? ' selected' : ''}${status.available ? '' : ' locked'}${status.completed ? ' done' : ''}`,
+        onclick: () => {
+          app.contractId = contract.id;
+          app.refresh();
+          // On the one-column layout the brief sits below the list: bring it into view.
+          if (window.matchMedia('(max-width: 1250px)').matches) {
+            requestAnimationFrame(() => document.querySelector('.brief')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+          }
         },
-        h('span', { class: `tier t${contract.tier}` }, `T${contract.tier}`),
-        h(
-          'span',
-          { class: 'contract-name' },
-          contract.name,
-          h('small', null, status.available ? `${contract.client}${contract.tutorial ? ' · lesson' : ''}` : status.missing.join(' · ')),
-        ),
-        status.completed ? h('span', { class: 'badge known' }, `done${record && record.attempts > 1 ? ` ×${record.attempts}` : ''}`) : status.available ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge' }, 'locked'),
+      },
+      h('span', { class: `tier t${contract.tier}` }, `T${contract.tier}`),
+      h(
+        'span',
+        { class: 'contract-name' },
+        contract.name,
+        h('small', null, status.available ? `${contract.client}${contract.tutorial ? ' · lesson' : ''}` : status.missing.join(' · ')),
       ),
+      status.completed ? h('span', { class: 'badge known' }, `done${record && record.attempts > 1 ? ` ×${record.attempts}` : ''}`) : status.available ? h('span', { class: 'badge new' }, 'NEW') : h('span', { class: 'badge' }, 'locked'),
     );
-  }
+  };
+  // Open work first. Finished contracts and locked tiers fold away: one line each until opened.
+  const open = entries.filter((e) => e.status.available && !e.status.completed);
+  const done = entries.filter((e) => e.status.completed);
+  const locked = entries.filter((e) => !e.status.available && !e.status.completed);
+  const fold = (key: string, label: string, items: typeof entries) => {
+    const holdsSelected = items.some((e) => e.contract.id === selectedId);
+    const details = h('details', { class: 'board-fold', ...(holdsSelected || boardFolds.has(key) ? { open: true } : {}) }, h('summary', null, label), ...items.map(row));
+    details.addEventListener('toggle', () => (details.open ? boardFolds.add(key) : boardFolds.delete(key)));
+    return details;
+  };
+  const tiers = [...new Set(locked.map((e) => e.contract.tier))].sort((a, b) => a - b);
+  const list = h(
+    'div',
+    { class: 'board-list' },
+    ...(open.length ? open.map(row) : [h('p', { class: 'muted' }, 'Nothing open right now: the locked tiers below say what opens them.')]),
+    done.length ? fold('done', `Done · ${done.length} (replay for XP)`, done) : null,
+    ...tiers.map((tier) => {
+      const items = locked.filter((e) => e.contract.tier === tier);
+      const needs = [...new Set(items.flatMap((e) => e.status.missing.filter((m) => /core/i.test(m))))];
+      const need = needs[0]?.replace(/^Needs an? /, 'needs ').replace(/ power core$/, '');
+      return fold(`tier${tier}`, `Tier ${tier} · ${items.length} locked${need ? ` · ${need}` : ''}`, items);
+    }),
+  );
   return h(
     'section',
     { class: 'panel board' },
@@ -68,10 +91,12 @@ export function renderBoard(app: App): HTMLElement {
 function captainLog(app: App): HTMLElement | null {
   const log = captainsLog(app.meta);
   if (!log || log.every((i) => i.done)) return null;
+  // One line: the next goal. The rest open on a click.
+  const next = log.find((i) => !i.done)!;
   return h(
-    'div',
+    'details',
     { class: 'captain-log' },
-    h('h3', null, `Captain's log · ${log.filter((i) => i.done).length}/${log.length}`),
+    h('summary', null, h('h3', null, `Captain's log · ${log.filter((i) => i.done).length}/${log.length}`), h('span', null, `Next: ${next.label}`)),
     h('ul', null, ...log.map((i) => h('li', { class: i.done ? 'done' : '' }, i.label))),
   );
 }

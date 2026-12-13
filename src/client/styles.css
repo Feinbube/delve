@@ -697,3 +697,18 @@ img.face.big { border-color: var(--crew); box-shadow: 0 0 18px rgba(79, 216, 255
   .parley-line { font-size: 0.86rem; }
   .popover { width: min(290px, calc(100vw - 16px)); }
 }
+
+/* Board folds: finished contracts and locked tiers, one line each until opened. */
+.board-fold { margin-top: 4px; }
+.board-fold > summary { cursor: pointer; padding: 0.4rem 0.6rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); background: #070b13; list-style: none; }
+.board-fold > summary::before { content: '▸ '; }
+.board-fold[open] > summary::before { content: '▾ '; }
+.board-fold > summary:hover { color: #fff; }
+.board-fold > .contract { margin-top: 4px; }
+.crew-tabs { margin: 0.6rem 0 0.2rem; }
+.crew-tabs .badge { margin-left: 0.4rem; }
+.tree-more { font-size: 0.72rem; margin: 0.3rem 0 0 0.6rem; }
+.tree-toggle { margin-top: 0.5rem; }
+.captain-log > summary { display: flex; gap: 1rem; align-items: baseline; cursor: pointer; list-style: none; font-size: 0.85rem; color: #e8eef8; }
+.captain-log > summary h3 { margin: 0; }
+.captain-log[open] > summary { margin-bottom: 0.3rem; }

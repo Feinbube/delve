@@ -84,7 +84,7 @@ export class ShipScreen implements Screen {
     const left = meta.captain?.leftBehind ? getCrewSeed(meta.captain.leftBehind).name.split(' ')[0] : null;
     const guideText =
       guide === 'crew'
-        ? 'Everyone is level 2 now. Open the crew quarters: spend the first skill points, put the new skill on the bar and check the belt.'
+        ? 'Everyone is level 2 now. Open the crew quarters: spend the first skill points and put the new skill on the bar.'
         : guide === 'board'
           ? `Now the bridge: take the first contract from the bounty board.${left ? ` It goes back for ${left}.` : ''}`
           : null;
@@ -98,14 +98,15 @@ export class ShipScreen implements Screen {
         h(
           'div',
           { class: 'resources' },
+          // Only what the ship has: empty counters are noise until the first find.
           res('Core', CORE_TIERS[meta.ship.core - 1]!.name, `Party of ${partySize(meta)}`),
           res('Med-gel', String(medgel), 'per contract'),
-          res('Psi', String(meta.inventory.psi), 'points'),
-          res('Runes', String(meta.inventory.runes), 'void'),
-          res('Implants', String(meta.inventory.implants.length), 'unfitted'),
-          res('Artifacts', String(meta.inventory.artifacts.length), 'spare'),
-          res('Modules', `${meta.ship.modules.length}/${MODULES.length}`, 'restored'),
           res('Patterns', String(meta.known.length), 'known'),
+          meta.inventory.psi > 0 ? res('Psi', String(meta.inventory.psi), 'points') : null,
+          meta.inventory.runes > 0 ? res('Runes', String(meta.inventory.runes), 'void') : null,
+          meta.inventory.implants.length > 0 ? res('Implants', String(meta.inventory.implants.length), 'unfitted') : null,
+          meta.inventory.artifacts.length > 0 ? res('Artifacts', String(meta.inventory.artifacts.length), 'spare') : null,
+          meta.ship.modules.length > 0 ? res('Modules', `${meta.ship.modules.length}/${MODULES.length}`, 'restored') : null,
         ),
         h(
           'nav',
@@ -147,8 +148,8 @@ export class ShipScreen implements Screen {
   };
 
   private fit(): void {
-    // Integer scales keep the pixel art crisp; the hub never takes more than ~40% of the height.
-    const size = shipCssSize(this.stage.clientWidth - 8, window.innerHeight * 0.42, 4);
+    // Integer scales keep the pixel art crisp; the hub is a banner over the station, not the page.
+    const size = shipCssSize(this.stage.clientWidth - 8, window.innerHeight * 0.3, 4);
     this.art.canvas.style.width = `${size.w}px`;
     this.art.canvas.style.height = `${size.h}px`;
   }

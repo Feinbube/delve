@@ -120,19 +120,36 @@ function detail(app: App, m: CrewMember): HTMLElement {
       ),
     ),
   );
+  const tab = (id: CrewTab, label: string, note?: string) =>
+    h(
+      'button',
+      {
+        class: `tab${crewTab === id ? ' on' : ''}`,
+        onclick: () => {
+          crewTab = id;
+          app.refresh();
+        },
+      },
+      label,
+      note ? h('span', { class: 'badge new' }, note) : null,
+    );
+  const points = skillPoints(m);
   return h(
     'div',
     { class: 'crew-detail' },
     head,
-    barEditor(app, m),
-    tree(app, m, m.discipline),
-    secondaryPicker(app, m),
-    m.secondary ? tree(app, m, m.secondary) : null,
-    belt(app, m),
-    implants(app, m),
-    artifactSocket(app, m),
+    h('nav', { class: 'tabs crew-tabs' }, tab('skills', 'Skills', points > 0 ? `${points} pt` : undefined), tab('gear', 'Belt and gear')),
+    ...(crewTab === 'skills'
+      ? [barEditor(app, m), tree(app, m, m.discipline), secondaryPicker(app, m), m.secondary ? tree(app, m, m.secondary) : null]
+      : [belt(app, m), implants(app, m), artifactSocket(app, m)]),
   );
 }
+
+type CrewTab = 'skills' | 'gear';
+/** Which half of the crew quarters is open: the bar and trees, or belt, implants and artifact. */
+let crewTab: CrewTab = 'skills';
+/** Show every node of the trees, not just those in reach. */
+let wholeTree = false;
 
 /** Belt: which supply kinds this crew member packs from the ship's stores at launch. */
 function belt(app: App, m: CrewMember): HTMLElement {
@@ -292,12 +309,21 @@ function tree(app: App, m: CrewMember, discipline: Discipline): HTMLElement {
   const t = getTree(discipline);
   const secondary = discipline !== m.discipline;
   const points = skillPoints(m);
+  // In reach: unlocked nodes and the ones right under them. The rest fold into a count.
+  const inReach = (n: TreeNode) => wholeTree || m.nodes.includes(n.id) || n.parent === null || m.nodes.includes(n.parent);
+  let hidden = 0;
   const columns = t.branches.map((branch, b) => {
     const nodes = t.nodes.filter((n) => n.branch === b);
     const col = h('div', { class: 'branch' }, h('h4', null, branch));
+    let folded = 0;
     // Depth-first: every node sits under its parent, indented one step per level.
     const visit = (parent: string | null, depth: number) => {
       for (const n of nodes.filter((x) => x.parent === parent).sort((x, y) => x.row - y.row)) {
+        if (!inReach(n)) {
+          folded += 1;
+          visit(n.id, depth + 1);
+          continue;
+        }
         const row = h('div', { class: `tree-node depth-${Math.min(depth, 5)}` }, nodeButton(app, m, n));
         row.style.setProperty('--depth', String(depth));
         col.append(row);
@@ -305,6 +331,8 @@ function tree(app: App, m: CrewMember, discipline: Discipline): HTMLElement {
       }
     };
     visit(null, 0);
+    if (folded > 0) col.append(h('p', { class: 'tree-more muted' }, `${folded} more further down`));
+    hidden += folded;
     return col;
   });
   return h(
@@ -332,8 +360,21 @@ function tree(app: App, m: CrewMember, discipline: Discipline): HTMLElement {
     ),
     secondary
       ? h('p', { class: 'muted' }, 'Skills only: passives of a secondary class stay locked.')
-      : h('p', { class: 'muted' }, 'Two points per level: skills cost 1 (elites 2), passives 2. Nodes with a key also need the pattern, schematic, rune or psi points from a contract: the board shows where.'),
+      : h('p', { class: 'muted' }, 'Two points a level. Skills cost 1 (elites 2), passives 2. A node with a key also needs a find from a contract.'),
     h('div', { class: 'branches' }, ...columns),
+    hidden > 0 || wholeTree
+      ? h(
+          'button',
+          {
+            class: 'small tree-toggle',
+            onclick: () => {
+              wholeTree = !wholeTree;
+              app.refresh();
+            },
+          },
+          wholeTree ? 'Show only what is in reach' : `Show the whole tree (${hidden} more)`,
+        )
+      : null,
   );
 }
 

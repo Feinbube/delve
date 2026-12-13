@@ -299,12 +299,13 @@ export class CreatorScreen implements Screen {
               'Play the prologue',
               h('small', null, missing.length ? `Choose ${missing.join(' and ')}` : 'Recommended: three short chapters that teach the game'),
             ),
-            h('button', { class: this.quick ? 'on' : '', onclick: () => ((this.quick = !this.quick), this.render()) }, 'Quick start', h('small', null, 'Every choice on this screen, then the hub')),
+            h('button', { class: this.quick ? 'on' : '', onclick: () => this.toggleQuick() }, 'Quick start', h('small', null, 'Every choice on this screen, then the hub')),
           ),
           this.quick
             ? h(
                 'div',
                 { class: 'quick' },
+                h('p', { class: 'muted' }, 'Anything you had not picked was chosen at random. Change whatever you like.'),
                 h('h2', null, '3. The break'),
                 h('p', { class: 'muted' }, 'What ended that life. A keepsake for your artifact socket.'),
                 h('div', { class: 'pick-grid' }, ...BREAKS.map((b) => breakCard(b.id, d.break === b.id, pick({ break: b.id })))),
@@ -326,6 +327,22 @@ export class CreatorScreen implements Screen {
       ),
     );
     window.scrollTo(0, scroll);
+  }
+
+  /** Open the quick start with every blank filled at random, so one click starts the game. */
+  private toggleQuick(): void {
+    this.quick = !this.quick;
+    if (this.quick) {
+      const any = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
+      const d = this.draft;
+      d.origin ??= any(ORIGINS).id;
+      d.career ??= any(CAREERS).id;
+      d.break ??= any(BREAKS).id;
+      d.companion ??= any(COMPANIONS);
+      d.repair ??= any(REPAIRS).id;
+      if (!d.name.trim()) d.name = any(RANDOM_NAMES);
+    }
+    this.render();
   }
 
   private begin(): void {

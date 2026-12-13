@@ -1110,7 +1110,7 @@ export class ExpeditionScreen implements Screen {
     const c = this.contract;
     this.top.append(
       h('div', { class: 'where' }, h('span', { class: 'room-kind' }, c.name), h('span', { class: 'muted' }, `${c.client} · Tier ${c.tier}`)),
-      h('div', { class: 'exp-help muted' }, 'Click to move · Shift-click: move alone · C: sneak · Z: wait · 1-8: ambush skill · V: sight cones · drag / WASD: pan · wheel: zoom'),
+      h('div', { class: 'exp-help muted' }, 'Click to move · C sneak · Z wait · 1-8 ambush · ? every key'),
       h(
         'div',
         { class: 'top-controls' },
