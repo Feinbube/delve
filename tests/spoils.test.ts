@@ -9,6 +9,7 @@ import {
   isCompanionSkill,
   offerSpoils,
   pendingSpoils,
+  regenCap,
   regenPerTick,
   SKILLS,
   SPOILS_LOOT,
@@ -79,30 +80,56 @@ describe('spoils after every won fight', () => {
     for (const [item, n] of Object.entries(offer.loot)) expect(c.belt![item]).toBe((before[item] ?? 0) + n);
   });
 
-  it('secured patterns and XP come home even after a wipe', () => {
+  it('spoils are part of the haul: a wipe loses traces and XP', () => {
     const { meta, exp } = launch();
     const rat = exp.hostiles.find((h) => h.group === 0)!;
     rat.skills = ['flashbang'];
     winFirstFight(exp);
     takeSpoils(exp, { kind: 'pattern', skill: 'flashbang' });
-    // A second fight: take the XP this time.
     offerSpoils(exp, [rat.id], 20);
     takeSpoils(exp, { kind: 'xp' });
-    expect(exp.spoils!.xp).toBe(20);
+    expect(exp.spoils!.xp).toBe(10);
     const xpBefore = meta.roster.map((m) => m.xp);
     exp.phase = 'wiped';
     const result = applyResult(meta, exp);
-    expect(meta.known).toContain('flashbang');
-    expect(result.spoilsXp).toBeGreaterThanOrEqual(20);
-    expect(result.xp).toBeGreaterThanOrEqual(result.spoilsXp);
+    expect(meta.known).not.toContain('flashbang');
+    expect(meta.traces?.flashbang ?? 0).toBe(0);
+    expect(result.spoilsXp).toBe(0);
     meta.roster.forEach((m, i) => expect(m.xp).toBe(xpBefore[i]! + result.xp));
+  });
+
+  it('two traces of a skill make its pattern, across contracts', () => {
+    const first = launch();
+    const rat = first.exp.hostiles.find((h) => h.group === 0)!;
+    rat.skills = ['flashbang'];
+    winFirstFight(first.exp);
+    takeSpoils(first.exp, { kind: 'pattern', skill: 'flashbang' });
+    first.exp.phase = 'extracted';
+    const r1 = applyResult(first.meta, first.exp);
+    expect(r1.traces).toEqual([{ skill: 'flashbang', have: 1, learned: false }]);
+    expect(first.meta.known).not.toContain('flashbang');
+    expect(first.meta.traces?.flashbang).toBe(1);
+    // A second contract: the second trace completes the pattern.
+    const meta = first.meta;
+    const exp = startExpedition(meta, 'shakedown', meta.roster.map((m) => m.id));
+    const rat2 = exp.hostiles.find((h) => h.group === 0)!;
+    rat2.skills = ['flashbang'];
+    winFirstFight(exp);
+    expect(pendingSpoils(exp)!.patterns).toContain('flashbang');
+    takeSpoils(exp, { kind: 'pattern', skill: 'flashbang' });
+    exp.phase = 'extracted';
+    const r2 = applyResult(meta, exp);
+    expect(r2.traces).toEqual([{ skill: 'flashbang', have: 2, learned: true }]);
+    expect(r2.patterns).toContainEqual({ skill: 'flashbang', isNew: true });
+    expect(meta.known).toContain('flashbang');
+    expect(meta.traces?.flashbang).toBeUndefined();
   });
 
   it('an unclaimed offer merges into the next one', () => {
     const { exp } = launch();
     const ids = exp.hostiles.filter((h) => h.group === 0).map((h) => h.id);
-    offerSpoils(exp, ids, 10);
-    offerSpoils(exp, ids, 15);
+    offerSpoils(exp, ids, 20);
+    offerSpoils(exp, ids, 30);
     expect(pendingSpoils(exp)!.xp).toBe(25);
   });
 
@@ -115,7 +142,7 @@ describe('spoils after every won fight', () => {
 });
 
 describe('healing out of combat', () => {
-  it('wounds close a little on every tick of exploring', () => {
+  it('wounds close a little on every tick of exploring, up to half HP', () => {
     const { exp } = launch();
     const rook = exp.crew[0]!;
     rook.hp = 1;
@@ -123,8 +150,18 @@ describe('healing out of combat', () => {
     const events = wait(exp, 4);
     const ticks = (exp.clock ?? 0) - clock;
     expect(ticks).toBeGreaterThan(0);
-    expect(rook.hp).toBe(Math.min(rook.stats.maxHp, 1 + ticks * regenPerTick(rook.stats.maxHp)));
+    expect(rook.hp).toBe(Math.min(regenCap(rook.stats.maxHp), 1 + ticks * regenPerTick(rook.stats.maxHp)));
     expect(events).toContainEqual(expect.objectContaining({ type: 'recovered' }));
+    for (let i = 0; i < 10; i++) wait(exp, 4);
+    expect(rook.hp).toBe(regenCap(rook.stats.maxHp));
+  });
+
+  it('crew above half HP do not regenerate', () => {
+    const { exp } = launch();
+    const rook = exp.crew[0]!;
+    rook.hp = rook.stats.maxHp - 2;
+    wait(exp, 4);
+    expect(rook.hp).toBe(rook.stats.maxHp - 2);
   });
 
   it('never heals past max HP', () => {

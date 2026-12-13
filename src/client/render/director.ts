@@ -264,7 +264,7 @@ export class Director {
       case 'attackRoll':
         if (!e.hit) {
           this.at(0, () => {
-            fx.float('MISS', '#9aa4b1', this.unitPt(e.targetId));
+            fx.float(e.graze ? 'GRAZE' : 'MISS', e.graze ? '#d8c39a' : '#9aa4b1', this.unitPt(e.targetId));
             this.sfx('miss', this.unitPt(e.targetId));
           });
           this.advance(220);

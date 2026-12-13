@@ -189,6 +189,8 @@ export type CombatEvent =
       advantage: number;
       hit: boolean;
       crit: boolean;
+      /** A near miss that still deals the skill's lowest damage (no riders). */
+      graze?: boolean;
     }
   /** `skillId` names the skill, or the prop whose burst forced the save (`propId` set). */
   | { type: 'saveRoll'; targetId: UnitId; skillId: SkillId; propId?: PropId; save: SaveKind; natural: number; total: number; dc: number; success: boolean }

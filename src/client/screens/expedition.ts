@@ -13,6 +13,8 @@ import {
   pendingSpoils,
   spoilsBlocker,
   takeSpoils,
+  tracesHeld,
+  TRACES_PER_PATTERN,
   endFight,
   extract,
   extractBlocker,
@@ -1003,12 +1005,14 @@ export class ExpeditionScreen implements Screen {
       switch (c.kind) {
         case 'pattern': {
           const skill = getSkill(c.skill);
-          return ['Capture', h('span', null, icon(c.skill, 2), ` ${skill.name}`), `Pattern for the archive, secured now. ${skill.description}`];
+          const have = tracesHeld(this.exp, c.skill) + 1;
+          const done = have >= TRACES_PER_PATTERN;
+          return ['Trace', h('span', null, icon(c.skill, 2), ` ${skill.name} (${Math.min(have, TRACES_PER_PATTERN)}/${TRACES_PER_PATTERN})`), `${done ? 'Completes the pattern when you extract.' : `${TRACES_PER_PATTERN} traces make the pattern; a siphon takes it whole.`} ${skill.description}`];
         }
         case 'loot':
           return ['Loot', loot, `Onto ${who}'s belt now (click a crew card to choose who).`];
         case 'xp':
-          return ['XP', `+${offer.xp} XP for everyone`, 'Secured now: paid even if the crew falls later.'];
+          return ['XP', `+${offer.xp} XP for everyone`, 'Paid when you extract, with the rest of the haul.'];
       }
     };
     append(box, [
@@ -1034,9 +1038,9 @@ export class ExpeditionScreen implements Screen {
     if (spoilsBlocker(this.exp, choice)) return;
     takeSpoils(this.exp, choice);
     this.sound(choice.kind === 'pattern' ? 'objective' : 'click');
-    if (choice.kind === 'xp') this.toast('XP secured for the crew.', 'info');
+    if (choice.kind === 'xp') this.toast('XP added to the haul.', 'info');
     else if (choice.kind === 'loot') this.toast(`Loot packed onto ${this.exp.crew.find((c) => c.id === choice.crewId)?.name ?? 'a belt'}.`, 'info');
-    else this.toast(`${getSkill(choice.skill).name}: pattern secured for the archive.`, 'capture', choice.skill);
+    else this.toast(`${getSkill(choice.skill).name}: trace ${Math.min(tracesHeld(this.exp, choice.skill), TRACES_PER_PATTERN)} of ${TRACES_PER_PATTERN} in the haul.`, 'capture', choice.skill);
     this.app.persist();
     this.renderExplore();
   }
@@ -1183,8 +1187,10 @@ export class ExpeditionScreen implements Screen {
         h(
           'div',
           null,
-          h('h4', null, 'Secured spoils (kept even if the crew falls)'),
-          secured.length ? h('div', { class: 'archive-skills' }, ...secured.map((id) => h('span', { class: 'chip huntable' }, icon(id, 2), getSkill(id).name))) : null,
+          h('h4', null, 'Spoils'),
+          secured.length
+            ? h('div', { class: 'archive-skills' }, ...[...new Set(secured)].map((id) => h('span', { class: 'chip' }, icon(id, 2), `${getSkill(id).name} trace ${Math.min(tracesHeld(exp, id), TRACES_PER_PATTERN)}/${TRACES_PER_PATTERN}`)))
+            : null,
           exp.spoils?.xp ? h('p', { class: 'muted' }, `+${exp.spoils.xp} XP`) : null,
         ),
       );

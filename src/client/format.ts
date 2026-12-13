@@ -73,7 +73,7 @@ export function describeEvent(state: CombatState, e: CombatEvent): string | null
       return `${name(e.unitId)} takes an opportunity attack on ${name(e.targetId)}!`;
     case 'attackRoll': {
       const adv = e.advantage > 0 ? ' (adv)' : e.advantage < 0 ? ' (dis)' : '';
-      const verdict = e.crit ? 'CRIT!' : e.hit ? 'hit' : 'miss';
+      const verdict = e.crit ? 'CRIT!' : e.hit ? 'hit' : e.graze ? 'graze' : 'miss';
       return `  roll ${e.rolls.join('/')}${adv} → ${e.total} vs DEF ${e.defense}: ${verdict}`;
     }
     case 'saveRoll':

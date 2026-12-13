@@ -6,6 +6,9 @@ import {
   createCombat,
   getSkill,
   getUnit,
+  GRAZE_MARGIN,
+  grazeChance,
+  grazeDamage,
   hitChance,
   mapFromAscii,
   validateCommand,
@@ -102,7 +105,7 @@ describe('action economy and cooldowns', () => {
 });
 
 describe('attacks and damage', () => {
-  it('only deals damage on hits, and logs every roll', () => {
+  it('only deals damage on hits and grazes, and logs every roll', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const state = arena(
         OPEN_ROOM,
@@ -114,7 +117,7 @@ describe('attacks and damage', () => {
       const roll = events.find((e) => e.type === 'attackRoll');
       expect(roll).toBeDefined();
       const damaged = events.some((e) => e.type === 'damaged' && e.unitId === 'b');
-      expect(damaged).toBe(roll!.type === 'attackRoll' && roll!.hit);
+      expect(damaged).toBe(roll!.type === 'attackRoll' && (roll!.hit || !!roll!.graze));
     }
   });
 
@@ -282,5 +285,36 @@ describe('siphon, downs and outcomes', () => {
     }
     expect(state.outcome).toBe('victory');
     expect(validateCommand(state, { type: 'endTurn', unitId: 'a' })).toMatch(/over/);
+  });
+});
+
+describe('grazes', () => {
+  it('a miss by 2 or less deals the skill lowest damage, and nothing else', () => {
+    let grazes = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const state = arena(OPEN_ROOM, [spawn('a', 'crew', { x: 2, y: 1 }, ['rail_rifle']), spawn('b', 'hostile', { x: 8, y: 1 }, [], { defense: 16 })], seed);
+      giveTurn(state, 'a');
+      const before = getUnit(state, 'b').hp;
+      const events = applyCommand(state, { type: 'useSkill', unitId: 'a', skillId: 'rail_rifle', target: { x: 8, y: 1 } });
+      const roll = events.find((e) => e.type === 'attackRoll');
+      if (!roll || roll.type !== 'attackRoll' || roll.hit) continue;
+      const lost = before - getUnit(state, 'b').hp;
+      if (roll.graze) {
+        grazes++;
+        expect(roll.natural).not.toBe(1);
+        expect(roll.total).toBeGreaterThanOrEqual(roll.defense - GRAZE_MARGIN);
+        expect(lost).toBe(grazeDamage(getUnit(state, 'a'), getSkill('rail_rifle')));
+      } else {
+        expect(roll.natural === 1 || roll.total < roll.defense - GRAZE_MARGIN).toBe(true);
+        expect(lost).toBe(0);
+      }
+    }
+    expect(grazes).toBeGreaterThan(0);
+  });
+
+  it('the preview shows the graze chance', () => {
+    const ctx = { bonus: 4, defense: 16, advantage: 0, notes: [] };
+    expect(hitChance(ctx)).toBeCloseTo(0.45);
+    expect(grazeChance(ctx)).toBeCloseTo(0.1);
   });
 });

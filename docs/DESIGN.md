@@ -481,19 +481,22 @@ the artifact's name when one fires, and the inspector lists every unit's artifac
   cooldowns recover.
 - **Objectives** are marked once seen. Walk onto an item to take it. Captures happen in
   combat.
-- **Wounds close out of combat:** every tick of exploring (a step, or a Wait) each crew
-  member gets back 5% of their max HP (at least 1). Waiting heals, but patrols keep walking.
+- **Wounds close out of combat, up to half HP:** every tick of exploring (a step, or a
+  Wait) each crew member below half their max HP gets back 5% of it (at least 1). Past
+  half, only med-gel, a medic or the Med Bay Mk II (three quarters) heal, so damage taken
+  in one fight still matters in the next. Waiting heals, but patrols keep walking.
 - **Med-gel** heals one crew member by half their max HP at once, out of combat.
 - **Spoils after every won fight:** the crew takes one reward on the spot, the rest stays
   behind:
-  - *Capture* a skill pattern a beaten rank-and-file foe carried (up to three on offer).
-    Elite, boss and Hunt patterns are not on offer: those still need Neural Siphon.
+  - *Trace* of a skill a beaten rank-and-file foe carried (up to three on offer). Two
+    traces of the same skill make its pattern; the ship keeps a single trace between
+    contracts. Neural Siphon takes a pattern whole, and elite, boss and Hunt patterns are
+    never on offer: the hunt is the fast road, traces the slow one.
   - *Loot*: the beaten foes' leftover items plus a supply find, onto one crew member's belt
     right away.
-  - *XP*: the fight's kill XP again, for everyone on the contract.
-  Patterns and XP taken as spoils are **secured**: they come home even if the crew is wiped
-  later. Loot follows the belt rules. Extraction waits until the spoils are taken. Prologue
-  chapters offer none.
+  - *XP*: half the fight's kill XP, for everyone on the contract.
+  Traces and XP go into the haul: a wipe loses them. Loot follows the belt rules.
+  Extraction waits until the spoils are taken. Prologue chapters offer none.
 - **Extraction:** return to the airlock and extract.
 
 ### Stealth: doors, patrols, sneaking, noise ✅

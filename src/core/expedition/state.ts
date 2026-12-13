@@ -29,6 +29,8 @@ export interface ExpeditionPerkState {
   summonTurns: number;
   /** The site's layout is known on arrival (Sensor Suite Mk II). */
   layout?: boolean;
+  /** Wounds close while exploring up to this share of max HP (missing: half). */
+  regenCap?: number;
 }
 
 /**
@@ -102,7 +104,7 @@ export interface ExpeditionObjective {
 
 /** What the crew can take after a won fight (expedition/spoils.ts): one of the three. */
 export interface SpoilsOffer {
-  /** Patterns beaten rank-and-file foes carried that the ship lacks. */
+  /** Skills beaten rank-and-file foes carried that the ship lacks: one trace of each is on offer. */
   patterns: SkillId[];
   /** Supplies for one crew member's belt (item skill -> charges). */
   loot: Record<SkillId, number>;
@@ -115,9 +117,9 @@ export type SpoilsChoice = { kind: 'pattern'; skill: SkillId } | { kind: 'loot';
 export interface SpoilsState {
   /** Waiting for a choice (set when a fight is won). */
   offer: SpoilsOffer | null;
-  /** Patterns taken: secured, they come home even after a wipe. */
+  /** Pattern traces taken (one per entry). In the haul: lost on a wipe. */
   patterns: SkillId[];
-  /** Bonus XP taken: secured too. */
+  /** Bonus XP taken. In the haul: lost on a wipe. */
   xp: number;
 }
 
@@ -141,6 +143,8 @@ export interface ExpeditionState {
   explored: number[];
   /** Patterns the ship knew when the contract started. */
   known: SkillId[];
+  /** Pattern traces the ship held at launch (skill -> count; TRACES_PER_PATTERN make the pattern). */
+  traces?: Record<SkillId, number>;
   haul: {
     /** Objectives completed (rewards come home on extraction). */
     objectives: string[];

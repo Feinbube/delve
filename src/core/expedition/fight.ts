@@ -93,7 +93,7 @@ function buildCombat(exp: ExpeditionState, groups: number[], ambush?: { opener: 
     map: exp.map,
     units,
     seed,
-    archive: [...exp.known, ...exp.haul.patterns, ...(exp.spoils?.patterns ?? [])],
+    archive: [...exp.known, ...exp.haul.patterns],
     hunts: openHunts(exp, hostiles.map((h) => h.id)),
     ...(ambush ? { opener: ambush.opener, surprised: hostiles.filter((h) => !ambush.surprised || ambush.surprised.includes(h.group)).map((h) => h.id) } : {}),
   });

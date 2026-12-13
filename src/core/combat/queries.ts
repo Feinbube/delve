@@ -9,6 +9,7 @@ import { elevationAt, inBounds, isWalkable, propAt, surfaceAt, tileInfo, type Gr
 import { floodFill, type PathNode } from '../grid/path';
 import type { DamageBonus, SaveKind, SkillDef, SkillId, SkillSlot, StatusFlag } from '../types';
 import type { CombatState, CombatUnit, UnitId } from './state';
+import { minDice } from '../dice';
 
 // ---------------------------------------------------------------------------
 // Units
@@ -518,6 +519,22 @@ export function hitChance(ctx: AttackContext): number {
   if (ctx.advantage > 0) return 1 - (1 - p) * (1 - p);
   if (ctx.advantage < 0) return p * p;
   return p;
+}
+
+/** A miss by this much or less (not a natural 1) still grazes: the skill's lowest damage. */
+export const GRAZE_MARGIN = 2;
+
+/** Probability that an attack grazes: misses, but by no more than GRAZE_MARGIN. */
+export function grazeChance(ctx: AttackContext): number {
+  const withGraze = hitChance({ ...ctx, defense: ctx.defense - GRAZE_MARGIN });
+  return Math.max(0, withGraze - hitChance(ctx));
+}
+
+/** Damage a graze deals with this skill: its first damage effect at its lowest roll (0 if none). */
+export function grazeDamage(caster: CombatUnit, skill: SkillDef): number {
+  const effect = skill.effects.find((e) => e.type === 'damage');
+  if (!effect || effect.type !== 'damage') return 0;
+  return Math.max(1, minDice(effect.dice) + (effect.scaling ? stat(caster, 'power') : 0));
 }
 
 export function critChance(ctx: AttackContext): number {

@@ -23,6 +23,8 @@ import {
   damageBonuses,
   hasLastStand,
   getUnit,
+  GRAZE_MARGIN,
+  grazeDamage,
   isActive,
   newSkillsOn,
   predictForcedMove,
@@ -482,6 +484,7 @@ export function resolveAgainst(
     const total = natural + ctx.bonus;
     crit = natural === 20;
     const hit = crit || (natural !== 1 && total >= ctx.defense);
+    const graze = !hit && natural !== 1 && total >= ctx.defense - GRAZE_MARGIN && grazeDamage(caster, skill) > 0;
     events.push({
       type: 'attackRoll',
       attackerId: caster.id,
@@ -494,7 +497,12 @@ export function resolveAgainst(
       advantage: ctx.advantage,
       hit,
       crit,
+      ...(graze ? { graze: true } : {}),
     });
+    if (graze) {
+      const effect = skill.effects.find((e) => e.type === 'damage');
+      if (effect?.type === 'damage') dealDamage(state, target, grazeDamage(caster, skill), effect.damageType, caster.id, events);
+    }
     if (!hit) return;
   } else if (res.kind === 'save') {
     const dc = saveDC(caster, skill);

@@ -1,12 +1,12 @@
 /**
- * Spoils: after every won fight the crew takes one reward on the spot, instead of waiting
- * for the end of the contract:
- * - a skill pattern one of the beaten rank-and-file foes carried (elites, bosses and Hunt
- *   patterns still need Neural Siphon),
+ * Spoils: after every won fight the crew takes one reward on the spot:
+ * - a pattern trace of a skill one of the beaten rank-and-file foes carried: two traces of
+ *   the same skill, brought home on two contracts or one, make the pattern. Neural Siphon
+ *   takes the whole pattern in one go, and is the only way to take elite, boss and Hunt
+ *   patterns: the hunt is the fast road, traces the slow one.
  * - loot: supplies onto one crew member's belt, usable right away,
- * - or bonus XP for everyone on the contract (the fight's kill XP again).
- * Patterns and XP taken here are secured: they come home even if the crew is wiped later.
- * Loot goes on a belt, so it follows the belt rules (a wipe loses it).
+ * - or bonus XP for everyone on the contract (half the fight's kill XP).
+ * Traces and XP go into the haul: a wipe loses them like everything else.
  */
 import { getContract, getSkill, SUPPLY_IDS } from '../content';
 import type { CrewId, SkillId } from '../types';
@@ -16,6 +16,15 @@ import type { ExpeditionState, ExploreEvent, SpoilsChoice, SpoilsOffer, SpoilsSt
 export const SPOILS_PATTERNS = 3;
 /** Charges of the fight's supply find. */
 export const SPOILS_LOOT = 2;
+/** Traces of one skill that make its pattern. */
+export const TRACES_PER_PATTERN = 2;
+/** Share of the fight's kill XP the XP spoil pays. */
+export const SPOILS_XP_SHARE = 0.5;
+
+/** Traces of a skill the crew holds now: the ship's, plus those taken on this contract. */
+export function tracesHeld(exp: ExpeditionState, skill: SkillId): number {
+  return (exp.traces?.[skill] ?? 0) + (exp.spoils?.patterns.filter((s) => s === skill).length ?? 0);
+}
 
 export function spoilsState(exp: ExpeditionState): SpoilsState {
   exp.spoils ??= { offer: null, patterns: [], xp: 0 };
@@ -31,9 +40,10 @@ function huntSkills(exp: ExpeditionState): SkillId[] {
   });
 }
 
-/** Patterns a beaten hostile could give: capturable, not elite, new to the ship and to this contract. */
+/** Traces a beaten hostile could give: capturable, not elite, not yet a pattern the crew holds. */
 function patternsFrom(exp: ExpeditionState, beatenIds: string[]): SkillId[] {
-  const have = new Set([...exp.known, ...exp.haul.patterns, ...(exp.spoils?.patterns ?? []), ...huntSkills(exp)]);
+  const complete = (exp.spoils?.patterns ?? []).filter((id) => tracesHeld(exp, id) >= TRACES_PER_PATTERN);
+  const have = new Set([...exp.known, ...exp.haul.patterns, ...complete, ...huntSkills(exp)]);
   const out: SkillId[] = [];
   for (const id of beatenIds) {
     const h = exp.hostiles.find((x) => x.id === id);
@@ -63,7 +73,7 @@ export function offerSpoils(exp: ExpeditionState, beatenIds: string[], xp: numbe
     for (const [item, n] of Object.entries(h?.charges ?? {})) add(item, n);
   }
   add(SUPPLY_IDS[exp.stats.fights % SUPPLY_IDS.length]!, SPOILS_LOOT);
-  const fresh: SpoilsOffer = { patterns: patternsFrom(exp, beatenIds), loot, xp: Math.max(5, xp) };
+  const fresh: SpoilsOffer = { patterns: patternsFrom(exp, beatenIds), loot, xp: Math.max(5, Math.round(xp * SPOILS_XP_SHARE)) };
   const old = spoils.offer;
   if (old) {
     for (const [item, n] of Object.entries(old.loot)) add(item, n);

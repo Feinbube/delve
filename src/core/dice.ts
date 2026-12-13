@@ -41,6 +41,12 @@ export function rollDice(rng: RngState, expr: string, diceMultiplier = 1): numbe
   return Math.max(0, total);
 }
 
+/** The lowest a dice expression can roll. */
+export function minDice(expr: string): number {
+  const spec = parseDice(expr);
+  return Math.max(0, spec.count + spec.bonus);
+}
+
 export function averageDice(expr: string): number {
   const spec = parseDice(expr);
   return spec.count * ((spec.sides + 1) / 2) + spec.bonus;

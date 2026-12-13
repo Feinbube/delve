@@ -18,6 +18,8 @@ import {
   getStatus,
   getSurface,
   getUnit,
+  grazeChance,
+  grazeDamage,
   hitChance,
   isHarmful,
   moveDestinations,
@@ -517,7 +519,9 @@ export class CombatHud {
     for (const target of affectedUnits(state, unit, skill, tile, unit.pos)) {
       if (skill.resolution.kind === 'attack') {
         const ctx = attackContext(state, unit, target, skill);
-        lines.push(['', `${target.name}: ${Math.round(hitChance(ctx) * 100)}% to hit${ctx.notes.length ? ` (${ctx.notes.join(', ')})` : ''}`]);
+        const graze = grazeDamage(unit, skill) > 0 ? Math.round(grazeChance(ctx) * 100) : 0;
+        const grazeNote = graze > 0 ? `, ${graze}% graze for ${grazeDamage(unit, skill)}` : '';
+        lines.push(['', `${target.name}: ${Math.round(hitChance(ctx) * 100)}% to hit${grazeNote}${ctx.notes.length ? ` (${ctx.notes.join(', ')})` : ''}`]);
       } else if (skill.resolution.kind === 'save') {
         lines.push(['', `${target.name}: ${Math.round(saveFailChance(unit, target, skill) * 100)}% fails ${skill.resolution.save} (DC ${saveDC(unit, skill)})`]);
       } else lines.push(['', `${target.name}: affected`]);
@@ -887,7 +891,7 @@ export class CombatHud {
     }
     if (seen.size === 0) return;
     const list = [...seen].map(([id, from]) => `${getSkill(id).name} (${from})`).join(', ');
-    this.host.toast(`New patterns here: ${list}. Wound a ◆ carrier below half HP, then siphon.`, 'capture', undefined, 8000);
+    this.host.toast(`New patterns here: ${list}. Wound a ◆ carrier below half HP, then siphon it to take the pattern whole.`, 'capture', undefined, 8000);
     if ([...this.host.hunted()].some((id) => this.state.units.some((u) => u.id === id))) this.host.hint('hunt');
   }
 

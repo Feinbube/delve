@@ -16,6 +16,8 @@ export interface ExpeditionPerks {
   summonTurns: number;
   /** The site's layout is known on arrival (Sensor Suite Mk II). */
   layout?: boolean;
+  /** Wounds close while exploring up to this share of max HP instead of half (Med Bay Mk II). */
+  regenCap?: number;
 }
 
 export const NO_PERKS: ExpeditionPerks = { vision: 0, downedHp: 0, summonTurns: 0 };
@@ -91,5 +93,6 @@ export function expeditionPerks(meta: MetaState): ExpeditionPerks {
     downedHp: hasModule(meta, 'med_bay_2') ? 0.5 : hasModule(meta, 'med_bay') ? 0.25 : 0,
     summonTurns: count(meta, 'fabricator', 'fabricator_2'),
     ...(hasModule(meta, 'sensor_suite_2') ? { layout: true } : {}),
+    ...(hasModule(meta, 'med_bay_2') ? { regenCap: 0.75 } : {}),
   };
 }

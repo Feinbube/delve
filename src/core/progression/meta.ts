@@ -83,6 +83,8 @@ export interface MetaState {
   roster: CrewMember[];
   /** Skill patterns and schematics the ship owns: shared knowledge for the trees. */
   known: SkillId[];
+  /** Pattern traces from spoils: skill -> traces held (TRACES_PER_PATTERN make the pattern). */
+  traces?: Record<SkillId, number>;
   inventory: {
     psi: number;
     runes: number;

@@ -93,7 +93,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'machine_shop', name: 'Machine Shop', description: 'The quartermaster restocks a stun grenade, an EMP grenade and a shield cell after every contract.' },
   { id: 'shuttle_bay', name: 'Shuttle Bay', description: 'Each kind on a crew member\'s belt packs 3 charges instead of 2.' },
   { id: 'escape_pods', name: 'Escape Pods', description: 'A wipe still brings home the XP for every foe defeated (never the haul).' },
-  { id: 'med_bay_2', name: 'Med Bay Mk II', upgrades: 'med_bay', description: 'Another +1 med-gel per contract, and downed crew get up with half their HP.' },
+  { id: 'med_bay_2', name: 'Med Bay Mk II', upgrades: 'med_bay', description: 'Another +1 med-gel per contract, downed crew get up with half their HP, and wounds close up to three quarters of max HP while exploring.' },
   { id: 'sensor_suite_2', name: 'Sensor Suite Mk II', upgrades: 'sensor_suite', description: 'Another +1 tile of vision, and the crew know every site\'s layout on arrival.' },
   { id: 'fabricator_2', name: 'Fabricator Mk II', upgrades: 'fabricator', description: 'Crew summons last another turn longer (2 in all).' },
   { id: 'armory_2', name: 'Armory Mk II', upgrades: 'armory', description: 'Every crew member +1 power as well.' },

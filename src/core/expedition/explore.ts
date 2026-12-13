@@ -115,6 +115,7 @@ export function startExpedition(meta: MetaState, contractId: ContractId, party: 
     caches: site.caches.map((c) => ({ ...c, pos: { ...c.pos }, taken: false })),
     explored: new Array<number>(site.map.width * site.map.height).fill(0),
     known: [...meta.known],
+    traces: { ...(meta.traces ?? {}) },
     haul: { objectives: [], patterns: [] },
     killXp: 0,
     medgel,
@@ -338,9 +339,20 @@ export function regenPerTick(maxHp: number): number {
   return Math.max(1, Math.round(maxHp * REGEN_PER_TICK));
 }
 
-/** Out of combat, wounds close on their own: every tick heals each crew member a little. */
+/** Wounds close on their own only up to this share of max HP: past it, med-gel and medics. */
+export const REGEN_CAP = 0.5;
+
+/** The HP that walking it off reaches: half of max HP, rounded up. */
+export function regenCap(maxHp: number, share = REGEN_CAP): number {
+  return Math.ceil(maxHp * share);
+}
+
+/** Out of combat, wounds close on their own: every tick heals each crew member a little, up to half HP. */
 function recover(exp: ExpeditionState): void {
-  for (const c of exp.crew) c.hp = Math.min(c.stats.maxHp, c.hp + regenPerTick(c.stats.maxHp));
+  for (const c of exp.crew) {
+    const cap = regenCap(c.stats.maxHp, exp.perks?.regenCap);
+    if (c.hp < cap) c.hp = Math.min(cap, c.hp + regenPerTick(c.stats.maxHp));
+  }
 }
 
 /** One `recovered` event for the HP gained since `before` (crew id -> HP), if any. */
