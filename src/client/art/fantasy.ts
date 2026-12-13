@@ -162,7 +162,7 @@ export const FANTASY_CREW_PALETTES: Record<Discipline, Palette> = {
     v: '#2a1c12', x: '#7ed05a', e: '#e8ffb0', k: '#4a3220',
   },
   necrotech: {
-    a: '#121014', b: '#2a2630', c: '#6a2a3a', e: '#b4ffc4', E: '#3ee08a', s: '#d8ccc0', v: '#3ee08a',
+    a: '#1a161e', b: '#3a3442', c: '#7a2a3e', e: '#b4ffc4', E: '#3ee08a', s: '#d8ccc0', v: '#3ee08a',
     k: '#4a3a2a',
   },
 };
